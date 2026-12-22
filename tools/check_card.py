@@ -44,10 +44,30 @@ def mac_sidecar(path):
             and offset == start + length and offset + remainder == info.st_size)
 
 
+def verify_file(name, data):
+    size, digest = FILES[name]
+    found = hashlib.sha256(data).hexdigest()
+    need(len(data) == size and found == digest, 'Mismatch: ' + name)
+    return found
+
+
 def check(source):
     need(not source.is_symlink(),'Use the real path, not a symlink')
     if source.is_dir():
         entries={f.name for f in source.iterdir()}
+        # Several camera models use the same names. Reporting a missing CFG
+        # first could suggest adding it to an incompatible pair of boot files.
+        verified = {}
+        conflicts = []
+        for name, (size, _) in FILES.items():
+            if name not in entries:
+                continue
+            try:
+                verified[name] = verify_file(name, read(source/name, size))
+            except ValueError:
+                conflicts.append(name)
+        need(not conflicts, 'Mismatch with GFX50S II 2.12 R23 RC1: ' + ', '.join(conflicts)
+             + '. Do not mix or overwrite boot files.')
         need(set(FILES)<=entries,'Missing: '+', '.join(sorted(set(FILES)-entries)))
         other=[]
         for name in entries-set(FILES):
@@ -60,18 +80,15 @@ def check(source):
             if name.upper().endswith(('.BIN','.DAT','.CFG','.OK')) or name.upper().startswith('FF'):
                 other.append(name)
         need(not other,'Unexpected root entries. Use a clean test folder/card: '+', '.join(sorted(other)))
-        data={n:read(source/n,FILES[n][0]) for n in FILES}
     else:
         import io
         raw=read(source,274078)
         need(hashlib.sha256(raw).hexdigest()==ZIP_SHA,'Wrong ZIP digest')
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             need(z.namelist()==list(FILES),'Unexpected ZIP contents')
-            data={n:z.read(n) for n in FILES}
-    for name,(size,digest) in FILES.items():
-        found=hashlib.sha256(data[name]).hexdigest()
-        need(len(data[name])==size and found==digest,'Mismatch: '+name)
-        print(name,size,found)
+            verified={n:verify_file(n,z.read(n)) for n in FILES}
+    for name, found in verified.items():
+        print(name,FILES[name][0],found)
     print('PASS  R23 RC1 files only. This does not establish authenticity, bootability or hardware safety.')
 
 

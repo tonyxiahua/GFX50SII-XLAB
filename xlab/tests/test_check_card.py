@@ -69,6 +69,24 @@ class CardRoot(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing'):
             self.check()
 
+    def test_foreign_pair_takes_priority_over_missing_config(self):
+        (self.root / 'FFMOD.CFG').unlink()
+        init = self.root / 'FFINIT.BIN'
+        boot = self.root / 'FFBOOT.BIN'
+        init.write_bytes(b'?' * len(init.name))
+        boot.write_bytes(b'longer boot for a different camera')
+        with self.assertRaisesRegex(ValueError, 'Mismatch') as caught:
+            self.check()
+        for msg in ('GFX50S II', 'FFINIT.BIN', 'FFBOOT.BIN', 'Do not mix'):
+            self.assertIn(msg, str(caught.exception))
+        self.assertNotIn('Missing', str(caught.exception))
+        self.assertFalse((self.root / 'FFMOD.CFG').exists())
+        self.assertEqual(boot.read_bytes(), b'longer boot for a different camera')
+        init.write_bytes(init.name.encode('ascii'))
+        boot.write_bytes(boot.name.encode('ascii'))
+        with self.assertRaisesRegex(ValueError, 'Missing: FFMOD.CFG'):
+            self.check()
+
     def test_only_recognize_bounded_appledouble_for_an_exact_companion(self):
         header = struct.pack('>II16sH', 0x51607, 0x20000, b'Mac OS X        ', 2)
         data = header + struct.pack('>6I', 9, 50, 3760, 2, 3810, 286) + bytes(4046)
