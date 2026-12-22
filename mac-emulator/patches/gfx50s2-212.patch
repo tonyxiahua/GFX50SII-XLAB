@@ -1,5 +1,5 @@
 diff --git a/crates/emulator-cli/src/bin/fujimod-emulator.rs b/crates/emulator-cli/src/bin/fujimod-emulator.rs
-index b588697..2986331 100644
+index b588697..8267daa 100644
 --- a/crates/emulator-cli/src/bin/fujimod-emulator.rs
 +++ b/crates/emulator-cli/src/bin/fujimod-emulator.rs
 @@ -1205,7 +1205,6 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
@@ -160,7 +160,7 @@ index b588697..2986331 100644
      state["cpu_backend"] = serde_json::json!(cpu_backend);
      if let Some(output) = output {
          let report = serde_json::to_string_pretty(&state).map_err(|error| error.to_string())?;
-@@ -1595,15 +1669,79 @@ fn run() -> Result<Outcome, String> {
+@@ -1595,15 +1669,87 @@ fn run() -> Result<Outcome, String> {
      }
  }
 
@@ -218,14 +218,22 @@ index b588697..2986331 100644
 +            || std::env::var("GFX50S2_FRAME_ID").as_deref() != Ok("1")
 +            || std::env::var("GFX50S2_MOVIE_SIZE").as_deref() != Ok("2656x1494")
 +            || [
-+                "GFX50S2_422", "GFX50S2_X264_INPUT", "GFX50S2_X264_OUTPUT",
-+                "GFX50S2_PACKED422", "GFX50S2_MOVIE_FPS", "GFX50S2_STRESS_HZ",
-+                "GFX50S2_GRAIN_SIDE", "GFX50S2_ARM_BUDGET",
-+            ].iter().any(|v| std::env::var_os(v).is_some())
++                "GFX50S2_422",
++                "GFX50S2_X264_INPUT",
++                "GFX50S2_X264_OUTPUT",
++                "GFX50S2_PACKED422",
++                "GFX50S2_MOVIE_FPS",
++                "GFX50S2_STRESS_HZ",
++                "GFX50S2_GRAIN_SIDE",
++                "GFX50S2_ARM_BUDGET",
++            ]
++            .iter()
++            .any(|v| std::env::var_os(v).is_some())
 +        {
 +            return Err("ARM422 needs an isolated, numbered 2656x1494 cold recording".into());
 +        }
-+        return boot::with_guest422(|| run_application(boot));
++        let sweep = std::env::var("GFX50S2_ARM_SWEEP").as_deref() == Ok("1");
++        return boot::with_guest422(sweep, || run_application(boot));
 +    }
      if boot.gui && path != StartupPath::Xp5 {
          return run_window(boot);
@@ -769,7 +777,7 @@ index e6aedcc..9e78a3a 100644
                      row["compute"] = json!(true);
                      row["lens_distortion"] = json!(true);
 diff --git a/crates/emulator-xp4-board/src/still.rs b/crates/emulator-xp4-board/src/still.rs
-index 30bfd27..1fba895 100644
+index 30bfd27..c74e63d 100644
 --- a/crates/emulator-xp4-board/src/still.rs
 +++ b/crates/emulator-xp4-board/src/still.rs
 @@ -1513,9 +1513,6 @@ impl Engine {
@@ -782,7 +790,7 @@ index 30bfd27..1fba895 100644
          let ((sh, sw), (oh, ow)) = (size(self.word(0x00c)), size(self.word(0x018)));
          let (Some(hx), Some(hy)) = (step(self.word(0x01c)), step(self.word(0x020))) else {
              return Err(format!("{name} has no step"));
-@@ -1523,6 +1520,35 @@ impl Engine {
+@@ -1523,6 +1520,46 @@ impl Engine {
          let address = |high, low| u64::from(self.word(high) & 3) << 32 | u64::from(self.word(low));
          let (source, spitch) = (address(0x0c0, 0x0c4), self.word(0x0d0) as usize);
          let (output, opitch) = (address(0x0d4, 0x0d8), self.word(0x0e4) as usize);
@@ -794,12 +802,23 @@ index 30bfd27..1fba895 100644
 +            if matches!(self.contract.output, Output::NotComputed)
 +                || self.lens_distortion && Distortion::from_words(|o| self.word(o)).is_some()
 +                || (hx, hy) != (1.0, 1.0)
-+                || sw > 4098 || sh > 4096 || sw % 6 != 0 || sh % 2 != 0
-+                || active.0 != sh || active.1 % 2 != 0 || active.1.next_multiple_of(6) != sw
-+                || !(ow == active.1 || ow == sw) || !(oh == sh || oh == sh.next_multiple_of(4))
-+                || spitch < line || opitch < line || spitch > 16384 || opitch > 16384
++                || sw > 4098
++                || sh > 4096
++                || sw % 6 != 0
++                || sh % 2 != 0
++                || active.0 != sh
++                || active.1 % 2 != 0
++                || active.1.next_multiple_of(6) != sw
++                || !(ow == active.1 || ow == sw)
++                || !(oh == sh || oh == sh.next_multiple_of(4))
++                || spitch < line
++                || opitch < line
++                || spitch > 16384
++                || opitch > 16384
 +            {
-+                return Err(format!("{name} packed 0x111 {sw}x{sh}/{spitch} -> {ow}x{oh}/{opitch}, active {active:?}, step {hx}/{hy}"));
++                return Err(format!(
++                    "{name} packed 0x111 {sw}x{sh}/{spitch} -> {ow}x{oh}/{opitch}, active {active:?}, step {hx}/{hy}"
++                ));
 +            }
 +            let rows = cx.ram_bytes(source, spitch * (sh - 1) + line)?;
 +            let digest = fujimod_emulator_xp4_video::mali_v61::packed422_sha(
@@ -818,7 +837,7 @@ index 30bfd27..1fba895 100644
          let sline = if packed10 {
              sw.div_ceil(6) * 16
          } else {
-@@ -1545,7 +1571,23 @@ impl Engine {
+@@ -1545,7 +1582,23 @@ impl Engine {
              ));
          }
          let rows = sh.div_ceil(input.lines());
@@ -843,7 +862,7 @@ index 30bfd27..1fba895 100644
          // 10-bit Y, Cb and Cr of a source pixel; a packed pixel takes its
          // pair's chroma.
          let sample = |x: usize, y: usize| match input {
-@@ -1577,17 +1619,52 @@ impl Engine {
+@@ -1577,17 +1630,52 @@ impl Engine {
                  }
              }
          };
@@ -896,7 +915,7 @@ index 30bfd27..1fba895 100644
          Ok(())
      }
      /// The register page, then each parameter page.
-@@ -1731,7 +1808,13 @@ impl Device for Engine {
+@@ -1731,7 +1819,13 @@ impl Device for Engine {
              return;
          }
          self.state.due = None;
@@ -910,7 +929,7 @@ index 30bfd27..1fba895 100644
              Output::NotComputed => {}
              Output::Resize => {
                  if let Err(error) = self.resize(cx) {
-@@ -2889,6 +2972,51 @@ mod tests {
+@@ -2889,6 +2983,52 @@ mod tests {
          bytes
      }
 
@@ -928,9 +947,9 @@ index 30bfd27..1fba895 100644
 +            fujimod_emulator_xp4_video::mali_v61::packed422_sha(&pixels, 32, 10, 2).unwrap(),
 +            "dbba6dd3e27eeb302daa234fb46cc25f22947cab421f59b609dff7c7206473bf"
 +        );
-+        assert!(fujimod_emulator_xp4_video::mali_v61::packed422_sha(
-+            &pixels[..63], 32, 10, 2
-+        ).is_err());
++        assert!(
++            fujimod_emulator_xp4_video::mali_v61::packed422_sha(&pixels[..63], 32, 10, 2).is_err()
++        );
 +        h.ram[..64].copy_from_slice(&pixels);
 +        let run = |h: &mut RecordingHost, pitch, step| {
 +            let mut e = Engine::new(Kind::Resz, RESZ, RESZ_IRQ, 20)
@@ -948,7 +967,7 @@ index 30bfd27..1fba895 100644
 +            resize_job(&mut e, h, &words)
 +        };
 +        assert!(run(&mut h, 48, 0x1000).is_some());
-+        fujimod_emulator_xp4_video::mali_v61::with_guest422(|| {
++        fujimod_emulator_xp4_video::mali_v61::with_guest422(false, || {
 +            assert_eq!(run(&mut h, 48, 0x1000), None);
 +            assert_eq!(&h.ram[0x400..0x420], &pixels[..32]);
 +            assert_eq!(&h.ram[0x420..0x430], &[0xad; 16]);
@@ -956,7 +975,8 @@ index 30bfd27..1fba895 100644
 +            assert!(run(&mut h, 31, 0x1000).is_some());
 +            assert!(run(&mut h, 48, 0x2000).is_some());
 +            Ok(())
-+        }).unwrap();
++        })
++        .unwrap();
 +    }
 +
      /// A format 1 source: to packed 8-bit lines (0x101, samples >> 2) and
@@ -2149,7 +2169,7 @@ index 3c05a29..ad9c6cd 100644
      fn a_stop_cancels_the_run_and_reads_idle() {
          let mut d = FaceDetector::new(BASE, 123, 10).unwrap();
 diff --git a/crates/emulator-xp4-video/src/mali_v61.rs b/crates/emulator-xp4-video/src/mali_v61.rs
-index 29cba28..0283932 100644
+index 29cba28..d88c039 100644
 --- a/crates/emulator-xp4-video/src/mali_v61.rs
 +++ b/crates/emulator-xp4-video/src/mali_v61.rs
 @@ -43,7 +43,9 @@
@@ -2172,7 +2192,7 @@ index 29cba28..0283932 100644
      #[serde(default)]
      pub h264: Option<H264>,
      /// Encode each frame as a stand-in H.265 picture: a fixed IDR slice NAL
-@@ -116,12 +118,409 @@ pub struct Options {
+@@ -116,12 +118,428 @@ pub struct Options {
  #[derive(Clone, Debug, Deserialize)]
  #[serde(deny_unknown_fields)]
  pub struct H264 {
@@ -2396,31 +2416,34 @@ index 29cba28..0283932 100644
 +// each access unit. This mode accepts only the declared packet, never an
 +// extra chroma plane or a host encoder. 0xf122 is not a hardware format.
 +thread_local! {
-+    static GUEST422: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++    static GUEST422: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 +}
 +
 +/// Hash only the visible Y, Cb and Cr samples at the RESZ input in planar
 +/// LE order. This witness is not used by the codec or by the output queues.
-+pub fn packed422_sha(
-+    pixels: &[u8], pitch: usize, w: usize, h: usize,
-+) -> Result<String, String> {
++pub fn packed422_sha(pixels: &[u8], pitch: usize, w: usize, h: usize) -> Result<String, String> {
 +    use sha2::{Digest, Sha256};
-+    if w == 0 || w > 4096 || w % 2 != 0 || h == 0 || h > 4096 ||
-+        pitch > 16384 || pitch < w.div_ceil(6) * 16 ||
-+        pixels.len() < (h - 1) * pitch + w.div_ceil(6) * 16
++    if w == 0
++        || w > 4096
++        || w % 2 != 0
++        || h == 0
++        || h > 4096
++        || pitch > 16384
++        || pitch < w.div_ceil(6) * 16
++        || pixels.len() < (h - 1) * pitch + w.div_ceil(6) * 16
 +    {
 +        return Err("Incomplete packed 4:2:2 source".into());
 +    }
 +    let mut hash = Sha256::new();
-+    let mut plane = vec![0u8; 2*w];
++    let mut plane = vec![0u8; 2 * w];
 +    for (first, step) in [(1, 2), (0, 4), (2, 4)] {
-+        let line = &mut plane[..4*w/step];
++        let line = &mut plane[..4 * w / step];
 +        for row in pixels.chunks(pitch).take(h) {
 +            for (i, out) in line.chunks_exact_mut(2).enumerate() {
-+                let k = first + step*i;
++                let k = first + step * i;
 +                let pos = k / 3 * 4;
-+                let word = u32::from_le_bytes(row[pos..pos+4].try_into().unwrap());
-+                out.copy_from_slice(&(((word >> (10 * (k%3))) & 1023) as u16).to_le_bytes());
++                let word = u32::from_le_bytes(row[pos..pos + 4].try_into().unwrap());
++                out.copy_from_slice(&(((word >> (10 * (k % 3))) & 1023) as u16).to_le_bytes());
 +            }
 +            hash.update(&*line);
 +        }
@@ -2429,32 +2452,42 @@ index 29cba28..0283932 100644
 +}
 +
 +pub fn guest422_active() -> bool {
-+    GUEST422.with(std::cell::Cell::get)
++    GUEST422.with(|s| s.get().is_some())
++}
++
++pub fn guest422_sweep() -> bool {
++    GUEST422.with(|s| s.get() == Some(true))
 +}
 +
 +pub fn wants_422() -> bool {
 +    guest422_active() || PIPES.with_borrow(|p| p.is_some())
 +}
 +
-+pub fn with_guest422<T>(job: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
++pub fn with_guest422<T>(sweep: bool, job: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
 +    if wants_422() {
 +        return Err("4:2:2 recording already active".into());
 +    }
 +    struct Scope;
 +    impl Drop for Scope {
 +        fn drop(&mut self) {
-+            GUEST422.with(|s| s.set(false));
++            GUEST422.with(|s| s.set(None));
 +        }
 +    }
-+    GUEST422.with(|s| s.set(true));
++    GUEST422.with(|s| s.set(Some(sweep)));
 +    let _guard = Scope;
 +    job()
 +}
 +
 +fn guest422_request(f: &[u32]) -> Result<u64, String> {
-+    if f.len() != FRAME_WORDS || f[6] != (2656 << 16 | 1494) || f[7] != 0xf122
-+        || f[8] == 0 || f[9] != 0 || f[14] != 7168 || f[15] != 0
-+        || f[17] != (1494 << 16 | 2656) || f[8].checked_add(0xa50000) != Some(f[10])
++    if f.len() != FRAME_WORDS
++        || f[6] != (2656 << 16 | 1494)
++        || f[7] != 0xf122
++        || f[8] == 0
++        || f[9] != 0
++        || f[14] != 7168
++        || f[15] != 0
++        || f[17] != (1494 << 16 | 2656)
++        || f[8].checked_add(0xa50000) != Some(f[10])
 +        || f[10].checked_add(1 << 20).is_none()
 +    {
 +        return Err("Unexpected guest 4:2:2 frame descriptor".into());
@@ -2464,11 +2497,17 @@ index 29cba28..0283932 100644
 +
 +fn guest422_sizes(h: &[u32; 8], seq: u64) -> Result<[usize; 3], String> {
 +    let count = h[5..].iter().map(|&v| u64::from(v)).sum::<u64>();
-+    if h[0] != 0x32323447 || u64::from(h[1]) != seq || count != 166 * 94
-+        || !(6..=1024).contains(&h[2]) || !(6..=1024).contains(&h[3])
-+        || !(6..=1<<20).contains(&h[4]) || 32 + h[2] + h[3] + h[4] > 1 << 20
++    if h[0] != 0x32323447
++        || u64::from(h[1]) != seq
++        || count != 166 * 94
++        || !(6..=1024).contains(&h[2])
++        || !(6..=1024).contains(&h[3])
++        || !(6..=1 << 20).contains(&h[4])
++        || 32 + h[2] + h[3] + h[4] > 1 << 20
 +    {
-+        return Err(format!("Missing, stale or invalid guest 4:2:2 packet {seq}: {h:?}"));
++        return Err(format!(
++            "Missing, stale or invalid guest 4:2:2 packet {seq}: {h:?}"
++        ));
 +    }
 +    Ok([h[2] as usize, h[3] as usize, h[4] as usize])
 +}
@@ -2582,7 +2621,7 @@ index 29cba28..0283932 100644
  const WINDOW: u64 = 0x1000;
  /// Message codes.
  const JOB: u32 = 0x3f1;
-@@ -195,6 +594,20 @@ fn is_zero(v: &u64) -> bool {
+@@ -195,6 +613,20 @@ fn is_zero(v: &u64) -> bool {
      *v == 0
  }
 
@@ -2603,7 +2642,7 @@ index 29cba28..0283932 100644
  #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
  #[serde(deny_unknown_fields)]
  struct State {
-@@ -212,6 +625,19 @@ struct State {
+@@ -212,6 +644,19 @@ struct State {
      /// (ticks, page, header) of the first messages each way.
      #[serde(default, skip_serializing_if = "Vec::is_empty")]
      history: Vec<(u64, u8, u32)>,
@@ -2623,7 +2662,7 @@ index 29cba28..0283932 100644
      /// Encode: output buffers waiting for a frame (whole messages).
      #[serde(default, skip_serializing_if = "Vec::is_empty")]
      streams: Vec<Vec<u32>>,
-@@ -265,6 +691,7 @@ struct State {
+@@ -265,6 +710,7 @@ struct State {
  }
 
  pub struct MaliV61 {
@@ -2631,7 +2670,7 @@ index 29cba28..0283932 100644
      options: Options,
      state: State,
      /// SPS, PPS and the two IDR pictures (idr_pic_id 0 and 1), start codes included.
-@@ -301,7 +728,56 @@ impl MaliV61 {
+@@ -301,7 +747,56 @@ impl MaliV61 {
          {
              return Err("Invalid XP4 Mali-V61 options".into());
          }
@@ -2689,7 +2728,7 @@ index 29cba28..0283932 100644
              Some(Nals {
                  headers: vec![
                      h265_nal(32, &[0x0c, 0x01, 0xff, 0xff]),
-@@ -320,6 +796,7 @@ impl MaliV61 {
+@@ -320,6 +815,7 @@ impl MaliV61 {
              })
          };
          Ok(Self {
@@ -2697,7 +2736,7 @@ index 29cba28..0283932 100644
              options,
              state: State::default(),
              nals,
-@@ -335,6 +812,11 @@ impl MaliV61 {
+@@ -335,6 +831,11 @@ impl MaliV61 {
              || state.rung >> LSIDS != 0
              || state.outbox_lsid >= LSIDS
              || state.history.len() > HISTORY
@@ -2709,7 +2748,7 @@ index 29cba28..0283932 100644
              || state.outbox.iter().any(|(page, _, payload)| {
                  !matches!(page, 1 | 3 | 5) || payload.len() >= RING as usize
              })
-@@ -749,11 +1231,167 @@ impl MaliV61 {
+@@ -749,11 +1250,180 @@ impl MaliV61 {
          self.plan_picture(cx, lsid);
          Ok(())
      }
@@ -2798,8 +2837,14 @@ index 29cba28..0283932 100644
 +    /// Return guest-produced SPS, PPS and IDR through the usual output queues.
 +    /// Read only from the packet VA. Never sample the pixels or encode here.
 +    fn relay_guest422(&mut self, cx: &mut Cx<'_>, lsid: u32, frame: &[u32]) -> Result<(), String> {
-+        let profile = self.options.h264.as_ref().ok_or("Missing recording profile")?;
-+        if self.encoder.is_some() || (profile.width, profile.height, profile.level) != (2656,1494,51) {
++        let profile = self
++            .options
++            .h264
++            .as_ref()
++            .ok_or("Missing recording profile")?;
++        if self.encoder.is_some()
++            || (profile.width, profile.height, profile.level) != (2656, 1494, 51)
++        {
 +            return Err("Invalid guest 4:2:2 configuration".into());
 +        }
 +        let seq = self.state.encoded + self.state.previous_movie.as_ref().map_or(0, |v| v.encoded);
@@ -2808,14 +2853,18 @@ index 29cba28..0283932 100644
 +        }
 +        let va = guest422_request(frame)?;
 +        let raw = self.read_va(cx, lsid, va, 32)?;
-+        let h = std::array::from_fn(|i| u32::from_le_bytes(raw[i*4..i*4+4].try_into().unwrap()));
++        let h =
++            std::array::from_fn(|i| u32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap()));
 +        let sizes = guest422_sizes(&h, seq)?;
 +        let mut nals = [Vec::new(), Vec::new(), Vec::new()];
 +        let mut start = va + 32;
 +        for (i, kind) in [0x67, 0x68, 0x65].into_iter().enumerate() {
 +            let unit = self.read_va(cx, lsid, start, sizes[i])?;
-+            if unit[..5] != [0,0,0,1,kind] ||
-+                (i == 0 && (unit.len() < 10 || unit[5..9] != [122,16,51,0xb6] || unit[9] & 0xc0 != 0xc0))
++            if unit[..5] != [0, 0, 0, 1, kind]
++                || (i == 0
++                    && (unit.len() < 10
++                        || unit[5..9] != [122, 16, 51, 0xb6]
++                        || unit[9] & 0xc0 != 0xc0))
 +            {
 +                return Err("Invalid guest 4:2:2 Annex B unit".into());
 +            }
@@ -2829,7 +2878,10 @@ index 29cba28..0283932 100644
 +            .chain_update((h[4] - 4).to_be_bytes())
 +            .chain_update(&nals[2][4..])
 +            .finalize();
-+        eprintln!("GFX ARM422 {seq} {} {} {} {} {tag:x}", h[4], h[5], h[6], h[7]);
++        eprintln!(
++            "GFX ARM422 {seq} {} {} {} {} {tag:x}",
++            h[4], h[5], h[6], h[7]
++        );
 +        self.set_movie_nals(nals)
 +    }
 +
@@ -2877,7 +2929,7 @@ index 29cba28..0283932 100644
                  self.state.frames_seen += 1;
                  self.state.frames.push(m);
              }
-@@ -791,6 +1429,11 @@ impl MaliV61 {
+@@ -791,6 +1461,11 @@ impl MaliV61 {
              let stream = self.state.streams.remove(j);
              self.state.frames.remove(i);
              let tag = (frame[1], frame[2]);
@@ -2889,7 +2941,7 @@ index 29cba28..0283932 100644
              if !self.state.headers_sent {
                  self.state.headers_sent = true;
                  let headers = std::mem::take(&mut self.state.headers);
-@@ -813,6 +1456,39 @@ impl MaliV61 {
+@@ -813,6 +1488,39 @@ impl MaliV61 {
          }
          Ok(())
      }
@@ -2929,7 +2981,7 @@ index 29cba28..0283932 100644
      /// One pass for a session whose doorbell rang.
      fn serve(&mut self, cx: &mut Cx<'_>, lsid: u32) -> Result<(), String> {
          // With `decode`, each session is served by its mode: decoding until its
-@@ -831,12 +1507,20 @@ impl MaliV61 {
+@@ -831,12 +1539,20 @@ impl MaliV61 {
                      self.send(cx, lsid, 1, SWITCHED_IN, Vec::new())?;
                      return self.serve(cx, lsid);
                  }
@@ -2951,7 +3003,7 @@ index 29cba28..0283932 100644
                      self.send(cx, lsid, 1, STATE_CHANGE, vec![STOPPED])?
                  }
                  _ => {}
-@@ -1227,6 +1911,7 @@ mod tests {
+@@ -1227,6 +1943,7 @@ mod tests {
      fn h264() -> Options {
          Options {
              h264: Some(H264 {
@@ -2959,7 +3011,7 @@ index 29cba28..0283932 100644
                  width: 64,
                  height: 48,
                  level: 51,
-@@ -1304,6 +1989,7 @@ mod tests {
+@@ -1304,6 +2021,7 @@ mod tests {
          let v = MaliV61::new(options()).unwrap();
          assert_eq!(v.windows(), [(BASE, BASE + WINDOW)]);
          let flat = |width, height| H264 {
@@ -2967,7 +3019,7 @@ index 29cba28..0283932 100644
              width,
              height,
              level: 51,
-@@ -1350,6 +2036,284 @@ mod tests {
+@@ -1350,6 +2068,306 @@ mod tests {
          );
      }
 
@@ -3031,27 +3083,49 @@ index 29cba28..0283932 100644
 +    #[test]
 +    fn guest422_requires_current_complete_bounded_one_plane_packet() {
 +        let mut f = vec![0; FRAME_WORDS];
-+        (f[6], f[7], f[8], f[10], f[14], f[17]) =
-+            (2656 << 16 | 1494, 0xf122, 0x50000000, 0x50a50000, 7168, 1494 << 16 | 2656);
++        (f[6], f[7], f[8], f[10], f[14], f[17]) = (
++            2656 << 16 | 1494,
++            0xf122,
++            0x50000000,
++            0x50a50000,
++            7168,
++            1494 << 16 | 2656,
++        );
 +        assert_eq!(guest422_request(&f), Ok(0x50a50000));
-+        for (i, value) in [(6, 0), (7, 0x121), (7, 0x122), (8, 0), (9, 1),
-+                            (10, 0x50000000), (14, 11264), (17, 0)] {
++        for (i, value) in [
++            (6, 0),
++            (7, 0x121),
++            (7, 0x122),
++            (8, 0),
++            (9, 1),
++            (10, 0x50000000),
++            (14, 11264),
++            (17, 0),
++        ] {
 +            let mut bad = f.clone();
 +            bad[i] = value;
 +            assert!(guest422_request(&bad).is_err());
 +        }
 +        let h = [0x32323447, 5, 27, 8, 155000, 201, 15000, 403];
 +        assert_eq!(guest422_sizes(&h, 5), Ok([27, 8, 155000]));
-+        for (i, value) in [(0, 0), (1, 4), (2, 5), (3, 1025), (4, 1<<20),
-+                            (5, u32::MAX), (6, 15001)] {
++        for (i, value) in [
++            (0, 0),
++            (1, 4),
++            (2, 5),
++            (3, 1025),
++            (4, 1 << 20),
++            (5, u32::MAX),
++            (6, 15001),
++        ] {
 +            let mut bad = h;
 +            bad[i] = value;
 +            assert!(guest422_sizes(&bad, 5).is_err());
 +        }
 +        assert!(!wants_422());
-+        let result = with_guest422(|| -> Result<(), String> {
++        let result = with_guest422(true, || -> Result<(), String> {
 +            assert!(wants_422() && guest422_active() && !reads_packed_422());
-+            assert!(with_guest422(|| Ok(())).is_err());
++            assert!(guest422_sweep());
++            assert!(with_guest422(false, || Ok(())).is_err());
 +            Err("test abort".into())
 +        });
 +        assert!(result.is_err() && !wants_422());
@@ -3281,7 +3355,7 @@ index de9216a..d1fa126 100644
 
  [[package]]
 diff --git a/crates/emulator-xp4-board/src/devices.rs b/crates/emulator-xp4-board/src/devices.rs
-index 1a3fd5a..c622bab 100644
+index 1a3fd5a..8402e62 100644
 --- a/crates/emulator-xp4-board/src/devices.rs
 +++ b/crates/emulator-xp4-board/src/devices.rs
 @@ -1007,12 +1007,16 @@ impl Devices {
@@ -3314,7 +3388,7 @@ index 1a3fd5a..c622bab 100644
      ) -> Result<(), String> {
          for (base, irq, reset, period, luma) in outputs {
              if self
-@@ -1117,6 +1126,20 @@ impl Devices {
+@@ -1117,6 +1126,23 @@ impl Devices {
                  fujimod_emulator_xp4_display::movdc::Movdc::new(base, irq, reset, period, luma)?;
              if packed10 {
                  model = model.accept_packed10();
@@ -3325,6 +3399,9 @@ index 1a3fd5a..c622bab 100644
 +                        && let Some(size) = chart_size
 +                    {
 +                        model = model.with_chart_size(size)?.with_grain(grain_side)?;
++                        if fujimod_emulator_xp4_video::mali_v61::guest422_sweep() {
++                            model = model.with_sweep()?;
++                        }
 +                    }
 +                    if base == 0xfff73000
 +                        && let Some(at) = movie_preview_at
@@ -3335,7 +3412,7 @@ index 1a3fd5a..c622bab 100644
              }
              // The output processes the imaging sensor's frames: in a readout whose frame
              // length is decoded it completes each just after the sensor frame ends.
-@@ -1145,6 +1168,7 @@ impl Devices {
+@@ -1145,6 +1171,7 @@ impl Devices {
          frame_timing: Option<fujimod_emulator_sensor_input::sensor::GeneratorTiming>,
          still_scene: Option<crate::definition::ImagingStillScene>,
          single_read_descriptor: bool,
@@ -3343,7 +3420,7 @@ index 1a3fd5a..c622bab 100644
      ) -> Result<(), String> {
          use fujimod_emulator_sensor_input::{sensor, slvs};
          let (command_base, receiver_base, normal_irqs, error_irqs, timing_irqs, raw_dma_irqs) = map;
-@@ -1241,6 +1265,9 @@ impl Devices {
+@@ -1241,6 +1268,9 @@ impl Devices {
              active,
          )?;
          let mut extra: Vec<(u64, u64, Box<dyn Device>)> = vec![];
@@ -3353,7 +3430,7 @@ index 1a3fd5a..c622bab 100644
          let has_input_buffer = ibuf.is_some();
          if let Some((base, irq, reset, sram, bank_size, scene)) = ibuf {
              use fujimod_emulator_sensor_input::{
-@@ -2183,6 +2210,7 @@ impl Devices {
+@@ -2183,6 +2213,7 @@ impl Devices {
          &mut self,
          block: crate::definition::XppRegisterBlock,
          image: Option<(u32, [u8; 3])>,
@@ -3361,7 +3438,7 @@ index 1a3fd5a..c622bab 100644
      ) -> Result<(), String> {
          let frames = block.frames.map(|f| fujimod_emulator_xpp::blocks::Frames {
              start: f.start,
-@@ -2202,7 +2230,12 @@ impl Devices {
+@@ -2202,7 +2233,12 @@ impl Devices {
              })?;
          }
          if block.audio_converter {
@@ -3375,7 +3452,7 @@ index 1a3fd5a..c622bab 100644
          }
          if !block.fixed.is_empty() {
              model = model.with_fixed(block.fixed)?;
-@@ -2515,6 +2548,7 @@ mod imaging_admission_tests {
+@@ -2515,6 +2551,7 @@ mod imaging_admission_tests {
                          None,
                          None,
                          false,
@@ -3383,7 +3460,7 @@ index 1a3fd5a..c622bab 100644
                      )
                      .is_err()
              );
-@@ -2533,6 +2567,7 @@ mod imaging_admission_tests {
+@@ -2533,6 +2570,7 @@ mod imaging_admission_tests {
                      None,
                      None,
                      false,
@@ -3391,7 +3468,7 @@ index 1a3fd5a..c622bab 100644
                  )
                  .unwrap();
              assert_eq!(devices.windows.len(), 2);
-@@ -2554,6 +2589,7 @@ mod imaging_admission_tests {
+@@ -2554,6 +2592,7 @@ mod imaging_admission_tests {
                          None,
                          None,
                          false,
@@ -3399,7 +3476,7 @@ index 1a3fd5a..c622bab 100644
                      )
                      .is_err(),
                  "line {line}"
-@@ -2578,6 +2614,7 @@ mod imaging_admission_tests {
+@@ -2578,6 +2617,7 @@ mod imaging_admission_tests {
                  None,
                  None,
                  false,
@@ -3407,7 +3484,7 @@ index 1a3fd5a..c622bab 100644
              )
              .unwrap();
          let mut command = devices.models[0].take().unwrap();
-@@ -2630,6 +2667,7 @@ mod imaging_admission_tests {
+@@ -2630,6 +2670,7 @@ mod imaging_admission_tests {
                  timing,
                  None,
                  false,
@@ -3415,7 +3492,7 @@ index 1a3fd5a..c622bab 100644
              )
              .unwrap();
          let mut command = devices.models[0].take().unwrap();
-@@ -2753,6 +2791,7 @@ mod graph_tests {
+@@ -2753,6 +2794,7 @@ mod graph_tests {
                      audio_converter: false,
                  },
                  None,
@@ -3424,7 +3501,7 @@ index 1a3fd5a..c622bab 100644
              .unwrap();
          devices.spi(0xfff32000, true).unwrap();
 diff --git a/crates/emulator-xp4-display/src/movdc.rs b/crates/emulator-xp4-display/src/movdc.rs
-index 788ab56..bdc6e23 100644
+index 788ab56..f96d436 100644
 --- a/crates/emulator-xp4-display/src/movdc.rs
 +++ b/crates/emulator-xp4-display/src/movdc.rs
 @@ -10,6 +10,8 @@ struct State {
@@ -3436,7 +3513,7 @@ index 788ab56..bdc6e23 100644
      pending: bool,
      frames: u64,
  }
-@@ -24,6 +26,12 @@ pub struct Movdc {
+@@ -24,6 +26,13 @@ pub struct Movdc {
      luma: u8,
      /// See [`Movdc::accept_packed10`]; construction input, not state.
      packed10: bool,
@@ -3446,10 +3523,11 @@ index 788ab56..bdc6e23 100644
 +    grain_side: usize,
 +    numbered: bool,
 +    chroma_target: bool,
++    sweep: bool,
      /// See [`Movdc::with_frame_source`]; construction input, not state.
      frame_source: Option<FrameSource>,
      state: State,
-@@ -51,6 +59,12 @@ impl Movdc {
+@@ -51,6 +60,13 @@ impl Movdc {
              period_ticks,
              luma,
              packed10: false,
@@ -3459,10 +3537,11 @@ index 788ab56..bdc6e23 100644
 +            grain_side: 0,
 +            numbered: false,
 +            chroma_target: false,
++            sweep: false,
              frame_source: None,
              state: State {
                  regs: vec![0; 0x10c / 4],
-@@ -74,6 +88,11 @@ impl Movdc {
+@@ -74,6 +90,11 @@ impl Movdc {
      /// it processes while the source has a frame clock ([`Movdc::with_frame_source`]), else one
      /// stand-in period later.
      fn next_frame(&self, after: u64) -> Option<u64> {
@@ -3474,7 +3553,7 @@ index 788ab56..bdc6e23 100644
          match self.frame_source.as_ref().and_then(|source| source(after)) {
              Some(end) => end.checked_add(1),
              None => after.checked_add(self.period_ticks),
-@@ -82,14 +101,23 @@ impl Movdc {
+@@ -82,14 +103,23 @@ impl Movdc {
      fn arm(&mut self, cx: &mut Cx<'_>) {
          if !self.active() {
              self.state.frame_deadline = None;
@@ -3498,7 +3577,7 @@ index 788ab56..bdc6e23 100644
      fn produce(&mut self, cx: &mut Cx<'_>) -> Result<(), String> {
          // 011117ac selects +d4[18:16] by divisibility of the output width
          // by (8 << exponent) for this format. 01f31664/01f31aa8 select
-@@ -112,29 +140,37 @@ impl Movdc {
+@@ -112,29 +142,37 @@ impl Movdc {
          // accepted only with `accept_packed10`.
          let exponent = (self.r(0xd4) >> 16) & 7;
          let selector = [3, 3, 3, 2, 1, 0].get(exponent as usize);
@@ -3541,7 +3620,7 @@ index 788ab56..bdc6e23 100644
          }
          if !frame::paint_scene(
              cx,
-@@ -159,6 +195,52 @@ impl Movdc {
+@@ -159,6 +197,52 @@ impl Movdc {
          self.irq(cx);
          Ok(())
      }
@@ -3594,7 +3673,7 @@ index 788ab56..bdc6e23 100644
      /// Format 1 output: the declared luma (widened to 10 bits) with neutral
      /// chroma (512), as 10-bit 4:2:2 lines of `width / 6 x 16` bytes at the
      /// programmed stride. Each six pixels are four little-endian words of
-@@ -187,9 +269,73 @@ impl Movdc {
+@@ -187,9 +271,81 @@ impl Movdc {
          let (y, c) = (u32::from(self.luma) << 2, 512);
          let word = |a: u32, b: u32, d: u32| (a | b << 10 | d << 20).to_le_bytes();
          let group = [word(c, y, c), word(y, c, y), word(c, y, c), word(y, c, y)].concat();
@@ -3667,11 +3746,19 @@ index 788ab56..bdc6e23 100644
 +            if chroma && (16..48).contains(&y) {
 +                Self::chroma_422_target(&mut row, y, self.state.frames);
 +            }
-+            cx.ram_write(address + y as u64 * u64::from(stride), &row)?;
++            let dest = address + y as u64 * u64::from(stride);
++            if self.sweep && y / 48 == (self.state.frames % 1792) as usize / 56 {
++                // Never feed the marker back into the cached clean line.
++                let mut marked = row.clone();
++                Self::sweep_row(&mut marked, y, self.state.frames);
++                cx.ram_write(dest, &marked)?;
++            } else {
++                cx.ram_write(dest, &row)?;
++            }
          }
          self.state.frames += 1;
          self.state.pending = true;
-@@ -215,6 +361,139 @@ impl Movdc {
+@@ -215,6 +371,178 @@ impl Movdc {
          self.packed10 = true;
          self
      }
@@ -3694,6 +3781,45 @@ index 788ab56..bdc6e23 100644
 +    pub fn with_chroma_target(mut self, enabled: bool) -> Self {
 +        self.chroma_target = enabled;
 +        self
++    }
++
++    /// Frame-numbered 48 x 48 low-bit precision sweep. A complete scan
++    /// takes 56 x 32 DMA frames, including the last partial row and column.
++    pub fn with_sweep(mut self) -> Result<Self, String> {
++        if self.chart_size != Some([2656, 1494])
++            || self.movie_ticks != Some(1_801_800)
++            || !self.numbered
++            || !self.chroma_target
++            || self.grain_side != 0
++        {
++            return Err("Invalid ARM422 sweep chart".into());
++        }
++        self.sweep = true;
++        Ok(self)
++    }
++
++    fn sweep_row(row: &mut [u8], y: usize, seq: u64) -> bool {
++        let point = (seq % (56 * 32)) as usize;
++        let x = point % 56 * 48;
++        // Preserve the 96 x 32 native tile at x=96. It has its own
++        // exact per-row chroma and four-level luma checks.
++        if y / 48 != point / 56 || ((16..48).contains(&y) && (96..192).contains(&x)) {
++            return false;
++        }
++        for n in x * 2..(x + 48).min(2656) * 2 {
++            let (column, plane) = match n % 4 {
++                0 => (n / 4, 1), // Cb
++                2 => (n / 4, 2), // Cr
++                _ => (n / 2, 0), // Y
++            };
++            let low = 1 + (column + 2 * y + plane + (seq % 3) as usize) % 3;
++            let i = n / 3 * 4;
++            let shift = (n % 3) * 10;
++            let v = u32::from_le_bytes(row[i..i + 4].try_into().unwrap());
++            let v = (v & !(3 << shift)) | ((low as u32) << shift);
++            row[i..i + 4].copy_from_slice(&v.to_le_bytes());
++        }
++        true
 +    }
 +
 +    pub fn with_chart_size(mut self, size: [u32; 2]) -> Result<Self, String> {
@@ -3811,7 +3937,7 @@ index 788ab56..bdc6e23 100644
      fn known(offset: u64) -> bool {
          // This is the DMA front end with an explicit processed-frame input.
          // ISP coefficients, crop/filter controls, watermark fields and +e0
-@@ -235,6 +514,16 @@ struct SavedMovdc {
+@@ -235,6 +563,16 @@ struct SavedMovdc {
      luma: u8,
      #[serde(default)]
      packed10: bool,
@@ -3828,7 +3954,7 @@ index 788ab56..bdc6e23 100644
      state: State,
  }
 
-@@ -255,7 +544,16 @@ impl Movdc {
+@@ -255,7 +593,16 @@ impl Movdc {
              self.period_ticks,
              self.luma,
              self.packed10,
@@ -3846,7 +3972,7 @@ index 788ab56..bdc6e23 100644
              || s.regs[1] > 1
              || s.frame_deadline.is_some()
                  != (s.regs[1] == 1
-@@ -354,6 +652,7 @@ impl Device for Movdc {
+@@ -354,6 +701,7 @@ impl Device for Movdc {
              }
              if self.active() {
                  self.state.frame_deadline = self.next_frame(at);
@@ -3854,7 +3980,7 @@ index 788ab56..bdc6e23 100644
                  if self.state.frame_deadline.is_none() {
                      cx.fail("XP4 MOVDC deadline overflow");
                      return;
-@@ -380,6 +679,11 @@ impl Device for Movdc {
+@@ -380,6 +728,11 @@ impl Device for Movdc {
                  period_ticks: self.period_ticks,
                  luma: self.luma,
                  packed10: self.packed10,
@@ -3866,7 +3992,7 @@ index 788ab56..bdc6e23 100644
                  state: self.state.clone(),
              },
          )
-@@ -408,6 +712,11 @@ impl Device for Movdc {
+@@ -408,6 +761,11 @@ impl Device for Movdc {
              period_ticks: self.period_ticks,
              luma: self.luma,
              packed10: self.packed10,
@@ -3878,10 +4004,37 @@ index 788ab56..bdc6e23 100644
              state: s.clone(),
          })?;
          self.state = s;
-@@ -642,6 +951,214 @@ mod tests {
+@@ -642,6 +1000,241 @@ mod tests {
          (d, h)
      }
      #[test]
++    fn guest_sweep_visits_full_groups_and_partial_picture_edges() {
++        let mut row = vec![0u8; 7168];
++        assert!(!Movdc::sweep_row(&mut row, 48, 0));
++        assert!(!Movdc::sweep_row(&mut row, 16, 2)); // reserved colour tile
++        assert_eq!(row, vec![0; 7168]);
++        assert!(Movdc::sweep_row(&mut row, 0, 0));
++        let unpack = |row: &[u8], n: usize| {
++            let i = n / 3 * 4;
++            (u32::from_le_bytes(row[i..i + 4].try_into().unwrap()) >> (10 * (n % 3))) & 1023
++        };
++        assert_eq!(
++            (unpack(&row, 0), unpack(&row, 1), unpack(&row, 2)),
++            (2, 1, 3)
++        );
++        assert_eq!(unpack(&row, 3), 2);
++        assert_eq!(unpack(&row, 96), 0);
++        row.fill(0);
++        assert!(Movdc::sweep_row(&mut row, 1493, 1791));
++        assert_eq!(unpack(&row, 2639 * 2 + 1), 0);
++        for n in 2640 * 2..2656 * 2 {
++            assert!((1..=3).contains(&unpack(&row, n)));
++        }
++        assert_eq!(unpack(&row, 2656 * 2), 0);
++        assert!(row[7088..].iter().all(|b| *b == 0));
++    }
++
++    #[test]
 +    fn chroma_422_target_changes_every_row_and_distinguishes_low_bits() {
 +        let mut line = vec![0; 512];
 +        Movdc::chroma_422_target(&mut line, 16, 0);

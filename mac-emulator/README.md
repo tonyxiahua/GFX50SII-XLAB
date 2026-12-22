@@ -4,7 +4,7 @@
 
 本目录是 [FujiMod](https://github.com/justjake/fujimod) 的 GFX50S II 适配源码、补丁和本地启动器。四核 XP4 使用 Dynarmic 运行。脚本按时间发送摇杆和按键事件，最后保存一张 PNG 和一份运行记录。**当前为脚本回放，未提供可以实时点击相机的图形界面。**
 
-[视频开发日记](../docs/VIDEO-DEVELOPMENT.md) · [当前录制命令](#录制可播放的-mov) · [10-bit 4:2:2 逐段实测](examples/movie-422.json)
+[视频开发日记](../docs/VIDEO-DEVELOPMENT.md) · [2656×1494 模拟 ARM 内录](#模拟-arm-内录) · [主机编码](#录制可播放的-mov) · [主机 4:2:2 实测](examples/movie-422.json)
 
 ## 准备
 
@@ -118,11 +118,20 @@ python3 -IB mac-emulator/verify_422.py --commands arm-minute
 
 已缓存上游时，构建可加 `--offline --source mac-emulator/build/reference`。构建与输出目录都要使用新路径。`--arm-422` 自动选定尺寸、帧率、编号和紧凑缓冲区。每段 2–60 秒，可加 `--takes 2`。虚拟卡提取后会删除，留下 MOV、`screen.png`、`report.json` 和 `arm422.sha256`。最后一个文件每帧分别记录 RESZ 输入的可见样本摘要和 ARM 输出的压缩样本摘要，复核时请保留同一目录的全部文件。传录像目录会先对照逐帧记录，再由 AVFoundation 做整幅画面对照和精确跳转。传已收录的单个 MOV 时按[样片索引](examples/movie-arm422.json)核对。
 
+需要验证每个位置的低两位时，加 `--arm-sweep`。它自动选定 `--arm-422`。同样按 30000/1001p 输出，60 秒档共 1800 帧，成片时长 60.060 秒。运行以下命令前保留至少 2 GiB 可用空间。建议串行录制。每个 MOV 的提取上限为 416 MiB，旧主机路径仍为 256 MiB。
+
+```sh
+python3 -IB mac-emulator/record.py --build out/movie-arm --dat input/GXUP0005.DAT --arm-sweep --seconds 60 --out runs/arm-sweep-minute
+python3 -IB mac-emulator/verify_422.py runs/arm-sweep-minute
+```
+
+在 `report.json` 中查看 `media.arm422`。一分钟完整测试应有 `exact_idr_frames = exact_source_frames = 1800`、`exact_samples = 14285030400`、`sweep_checked_sites = 3968064`、`sweep_full_picture = true`。短片只报告实际扫过的范围。任一像素不符、帧号不连续或交付的压缩样本改变都会使验收失败。丢失旁边的逐帧记录后，单独校验 MOV 只能复核文件和画面。
+
 这条路径仅在模拟器里验证。逐行打包传输用同尺寸的 RESZ 模型，`0xf122` 是模拟器约定的已编码数据通道。模拟 CPU 预算为每周期 4 条指令，MOVDC 宽度字段扩展为 12 位。画面可精确预测的块只写预测模式，其余块写 I_PCM。每帧包最多 1 MiB，复杂画面可能超限。该实验未测试实体传感器、硬件编码器、存储卡或散热，不生成相机升级文件。
 
 ## 录制可播放的 MOV
 
-**新录制默认要求 10-bit 4:2:2。** 需要含本次补丁的构建、`cc`、`pkg-config`、支持 10 位输入的 libx264 开发文件、`ffmpeg` 和 `ffprobe`。使用 Homebrew 时可按需安装 `brew install pkgconf x264 ffmpeg`。先在仓库根目录运行下方检查。最后一项含实际编码与独立解码测试，若提示跳过 codec 测试，先补齐本机依赖。
+**下文使用主机编码，默认要求 10-bit 4:2:2。** 需要含本次补丁的构建、`cc`、`pkg-config`、支持 10 位输入的 libx264 开发文件、`ffmpeg` 和 `ffprobe`。使用 Homebrew 时可按需安装 `brew install pkgconf x264 ffmpeg`。先在仓库根目录运行下方检查。最后一项含实际编码与独立解码测试，若提示跳过 codec 测试，先补齐本机依赖。
 
 ```sh
 pkg-config --modversion x264

@@ -167,7 +167,7 @@ def main():
     parser.add_argument('--size', choices=SIZES,
                         help='Simulated processed chart. Larger sizes use separate virtual buffers')
     parser.add_argument('--chroma', choices=('422', '420'),
-                        help='Default 422 requires 10-bit libx264 and verifies every frame. '
+                        help='Default 422 verifies every frame and uses 10-bit libx264 unless ARM is selected. '
                              '420 only reproduces historic OpenH264 experiments.')
     parser.add_argument('--compact-buffers', action='store_true',
                         help='Restrict a numbered larger chart to the two original movie pool ranges')
@@ -178,6 +178,9 @@ def main():
                         help='Print and verify the MOVDC sequence on the test bars')
     parser.add_argument('--fine-422', action='store_true',
                         help='Color grain only. Request QP 3, verify peak plane MAE <= 0.1, up to 320 Mbps')
+    parser.add_argument('--arm-sweep', action='store_true',
+                        help='Implies --arm-422. Vary and verify the low bits in a moving 48x48 tile. '
+                             '60 seconds covers the whole picture.')
     parser.add_argument('--arm-422', action='store_true',
                         help='Encode 2656x1494 29.97p on the simulated ARM core. No host x264. '
                              'Selects numbered 10-bit 4:2:2, two compact packed pools and full verification.')
@@ -197,6 +200,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     chroma = recording_chroma(args.chroma, args.stress_hz)
+    args.arm_422 = args.arm_422 or args.arm_sweep
     guest.select(args, chroma)
     args.size = args.size or FHD
     use422 = chroma == '422'
@@ -243,7 +247,7 @@ def main():
     if args.packed_422:
         scene = 'packed422'
     if args.arm_422:
-        scene = 'arm422'
+        scene = 'sweep422' if args.arm_sweep else 'arm422'
     exe, receipt = run.check_build(build, scene)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
@@ -269,6 +273,8 @@ def main():
             (d / 'movie.toml').write_bytes(profile)
             if args.arm_422:
                 env.update(GFX50S2_ARM422='1', GFX50S2_MOVIE_AT_MS=str(at))
+                if args.arm_sweep:
+                    env['GFX50S2_ARM_SWEEP'] = '1'
             if hfr:
                 env.update(GFX50S2_MOVIE_FPS=args.fps, GFX50S2_MOVIE_AT_MS=str(at))
             if larger:
@@ -302,6 +308,7 @@ def main():
                         audio_silent_tail=sum(x.get('audio_silent_tail', 0) for x in blocks),
                         audio_skipped=sum(x.get('audio_skipped', 0) for x in blocks))
         if args.arm_422:
+            guest.check_writes(trace.pop('arm_writes'), arm_code, at)
             lines = trace.pop('arm_lines')
             units = guest.receipts(lines, args.takes * per_take)
             evidence = ('\n'.join(lines) + '\n').encode('ascii')
@@ -347,6 +354,8 @@ def main():
                       simulated_audio=audio)
         if args.arm_422:
             report['encoder'] = guest.ENCODER
+            if args.arm_sweep:
+                report.update(arm_sweep=True, input='simulated colour bars with a moving 10-bit precision tile')
         if host422:
             report['x264_preset'] = preset
         if args.grain_side:
@@ -375,7 +384,8 @@ def main():
             label = i * count // (2 if args.fps == '59.94' else 1)
             take['media'] = inspect_clip(clip, count, args.fps, args.frame_id,
                                          args.size, args.grain_side, label, chroma, args.fine_422,
-                                         arm_units=units[i*count:(i+1)*count] if args.arm_422 else None)
+                                         arm_units=units[i*count:(i+1)*count] if args.arm_422 else None,
+                                         sweep=args.arm_sweep)
         if args.takes == 1:
             report.update(takes[0])
         else:

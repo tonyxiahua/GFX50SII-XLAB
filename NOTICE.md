@@ -6,7 +6,9 @@ Mac 仿真器基于 [justjake/fujimod](https://github.com/justjake/fujimod) 的 
 
 2026 年 12 月 18 日整理了[源代码差异](mac-emulator/patches/gfx50s2-212.patch)。其中 13 个 Rust 文件涉及控制输入、设备响应、XP4 图像路径与时序等，另有 5 个机型、按键和启动配置文件。上游提交、子模块版本与修改后摘要见 [pin.json](mac-emulator/pin.json)。请保留上游作者署名、版权说明、修改记录和[GNU GPL 第 2 版](mac-emulator/LICENSE)。FujiMod 及其派生适配代码沿用 GPL-2.0-only。各依赖遵循各自许可。
 
-2026 年 12 月 21 至 22 日新增录像时序、图像传输、连续启停与色度验证，当前补丁共涉及 30 个文件。模拟录像的独立 C 进程在运行时通过本机 `pkg-config` 查找 [VideoLAN x264](https://www.videolan.org/developers/x264.html)。仓库不附带 x264 的库文件、编译产物或主机编码器。旧对照使用上游依赖 OpenH264。技术范围和验证方式见[开发日记](docs/VIDEO-DEVELOPMENT.md)。
+2026 年 12 月 21 至 22 日新增录像时序、图像传输、连续启停与色度验证，当前补丁共涉及 30 个文件。主机编码实验的独立 C 进程在运行时通过本机 `pkg-config` 查找 [VideoLAN x264](https://www.videolan.org/developers/x264.html)。仓库不附带 x264 库文件或编译产物。旧对照使用上游依赖 OpenH264。
+
+2026 年 12 月 22 日新增[模拟 ARM 录像编码源文件](mac-emulator/arm422.c)和[调用入口](mac-emulator/arm422_entry.S)，由本机 Clang 临时编译。此模式下相机模拟器中的 ARM 核运行独立的固定尺寸帧内编码程序，不调用 x264 或 OpenH264。仓库仅收录实现、验证程序和实测摘要。未发布相机升级镜像。技术范围和验证方式见[开发日记](docs/VIDEO-DEVELOPMENT.md#十四把编码移到模拟相机的-arm-核上)。
 
 ## 相机与风格名称
 

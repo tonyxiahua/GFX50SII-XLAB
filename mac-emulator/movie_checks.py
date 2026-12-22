@@ -389,9 +389,10 @@ def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
 
 
 def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0,
-                 chroma='422', fine=False, arm_units=None):
+                 chroma='422', fine=False, arm_units=None, sweep=False):
     """Decode both streams and check display order, duration and picture changes."""
     level = level_for(size, fps, chroma)
+    need(not sweep or arm_units is not None, 'Sweep requires ARM source packets')
     if arm_units is not None:
         import movie_arm422 as guest
         need((size, fps, chroma) == (guest.SIZE, '29.97', '422'), 'Invalid ARM media profile')
@@ -440,7 +441,8 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
         '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], text=True).strip()
     need(digest.startswith('SHA256='), 'Missing video payload hash')
     if arm_units is not None:
-        numbers['arm422'] = guest.check_pixels(path, arm_units)
+        first = numbers['first_dma_id'] if sweep else None
+        numbers['arm422'] = guest.check_pixels(path, arm_units, first)
     return dict(width=w, height=h, codec=v['codec_name'], pixel_format=v['pix_fmt'],
                 profile=v['profile'], bits_per_component=10 if chroma == '422' else 8,
                 h264_level=v['level'], timecode_base=base, timecode_samples=encoded,
@@ -491,6 +493,12 @@ def check_probes(d, result, v, a, w, h, encoded, frame_id, grain_side, chroma):
     return numbers
 
 
+def clip_limit(size, fps, chroma):
+    """The standalone reader sees only a MOV, without its capture report."""
+    import movie_arm422 as guest
+    return guest.LIMIT if (size, fps, chroma) == (guest.SIZE, '29.97', '422') else 256 << 20
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('path', type=Path, help='Unmodified simulator test chart MOV')
@@ -505,7 +513,8 @@ def main():
     parser.add_argument('--first-label', type=int, default=0, help='Expected initial tmcd counter')
     args = parser.parse_args()
     path = local(args.path)
-    need(path.is_file() and 0 < path.stat().st_size <= 256 << 20, 'Expected a local simulator MOV')
+    limit = clip_limit(args.size, args.fps, args.chroma)
+    need(path.is_file() and 0 < path.stat().st_size <= limit, 'Expected a local simulator MOV')
     maximum = max_seconds(args.fps, args.size, args.chroma) * round(RATES[args.fps])
     need(30 <= args.frames <= maximum, f'Expected 30 to {maximum} frames')
     need(0 <= args.first_label <= maximum, 'Invalid initial timecode')

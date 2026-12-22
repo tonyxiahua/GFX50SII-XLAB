@@ -127,7 +127,8 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
             done.result()
         lines = result.stderr.decode('utf-8', errors='replace').splitlines()
         for line in lines:
-            if env.get('GFX50S2_ARM422') == '1' and line.startswith(('GFX SOURCE422 ', 'GFX ARM422 ')):
+            if env.get('GFX50S2_ARM422') == '1' and line.startswith(
+                    ('GFX SOURCE422 ', 'GFX ARM422 ', 'FUJIMOD patch: 0x')):
                 continue
             if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
                 print(line, file=sys.stderr)
@@ -137,6 +138,7 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
             result = json.load(data)
         if env.get('GFX50S2_ARM422') == '1':
             result['arm_lines'] = [s for s in lines if s.startswith(('GFX SOURCE422 ', 'GFX ARM422 '))]
+            result['arm_writes'] = [s for s in lines if s.startswith('FUJIMOD patch: 0x')]
         if env.get('GFX50S2_PACKED422') == '1':
             result['packed_lines'] = [s for s in lines if s.startswith('GFX PACKED422 ')]
         return result
@@ -184,7 +186,8 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    packed = current or meta['patch'] == spec['packed_patch_sha256']
+    arm = current or meta['patch'] == spec['arm_patch_sha256']
+    packed = arm or meta['patch'] == spec['packed_patch_sha256']
     color = packed or meta['patch'] == spec['color_patch_sha256']
     studio = color or meta['patch'] == spec['studio_patch_sha256']
     intra = studio or meta['patch'] == spec['intra_patch_sha256']
@@ -196,7 +199,8 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
-    need(scene != 'arm422' or current, 'Rebuild for the guest ARM422 transport.')
+    need(scene != 'sweep422' or current, 'Rebuild for the ARM422 precision sweep.')
+    need(scene != 'arm422' or arm, 'Rebuild for the guest ARM422 transport.')
     need(scene != 'packed422' or packed, 'Rebuild for packed 4:2:2 readback.')
     need(scene != 'color422' or color, 'Rebuild for native 4:2:2 color grain.')
     need(scene != 'extended422' or studio, 'Rebuild for extended 4:2:2 recording.')

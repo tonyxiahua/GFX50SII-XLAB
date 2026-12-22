@@ -16,6 +16,8 @@
 | 在 Mac 上运行相机菜单 | [构建和启动](../mac-emulator/README.md) | 原厂 2.12 DAT。8T 示例还要有 R23 ZIP |
 | 检查视频时序、时间码和帧编号 | `python3 -IB xlab/tests/test_hfr.py` | Python 3.9+，无需固件 |
 | 模拟录制 1080p60 / 120 MOV | [录制和独立验收](../mac-emulator/README.md#录制-1080p-60-和-120-fps) | 新版构建、原厂 DAT、FFmpeg。单独复验样片可用 Swift |
+| 在模拟 ARM 上录制 2656×1494 29.97p | [模拟 ARM 内录](../mac-emulator/README.md#模拟-arm-内录) | Clang、原厂 DAT、新构建、FFmpeg、ffprobe 和 Swift |
+| 单独执行 ARM 编码入口及越界反例 | `python3 -IB xlab/tests/test_arm422_codec.py` | Clang、FFmpeg、Unicorn Python 绑定，无需固件 |
 
 ## 首次使用的文件检查
 
@@ -148,6 +150,22 @@ python3 -IB mac-emulator/record.py --build out/movie-rows --dat input/GXUP0005.D
 shasum -a 256 runs/replay-simd120/DSCF0001.MOV
 python3 -IB mac-emulator/verify_422.py --full-frame runs/replay-simd120/DSCF0001.MOV
 ```
+
+### 2656×1494 模拟 ARM 内录的独立复核
+
+先按[构建命令](../mac-emulator/README.md#模拟-arm-内录)生成 `out/movie-arm`。以下命令中，`--commands` 只打印录制与复核两条命令，需要再执行它们。纯编码测试会在缺少 Unicorn 时跳过，请检查结尾的跳过计数。
+
+```sh
+python3 -IB xlab/tests/test_movie_arm422.py
+python3 -IB xlab/tests/test_movie_arm_sweep.py
+python3 -IB xlab/tests/test_arm422_codec.py
+python3 -IB mac-emulator/verify_422.py --commands arm-minute
+python3 -IB mac-emulator/verify_422.py --commands arm-sweep60
+```
+
+**检查内容**　录制目录中的 `arm422.sha256` 为每帧保留压缩前和压缩后两份记录。复核时同时核对模拟构建、打包尺寸与行距、源帧和队列序号、卡上每个压缩样本、Y/Cb/Cr 全画面、三条轨道及精确跳转。60 秒移动测试在解码后另算每帧的低位图案和边界。短片报告若把局部覆盖改成全幅，复核也会失败。[测试数据](../mac-emulator/examples/movie-arm422.json)单独统计。已发布摘要的单个 MOV 可以匹配文件、视频载荷与整帧参考。重建逐帧输入证据需要原录制目录。
+
+**故障测试**　[独立 ARM 测试](../xlab/tests/test_arm422_codec.py)向编码入口输入另一幅图，包含全零行、奇偶行极值、末行变化和无效填充。两次使用同一槽，解码结果须逐分量等于原始的三个平面。地址、格式、行距错误或画面不可压缩时，入口必须拒绝交付旧帧及不完整帧。此项不计入 MOV 总帧数。
 
 ## 本轮开发时的记录
 

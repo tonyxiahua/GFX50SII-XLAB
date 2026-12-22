@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 EMU = Path(__file__).resolve().parents[2] / 'mac-emulator'
 sys.path.insert(0, str(EMU))
@@ -55,21 +56,26 @@ class GuestProfile(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile.movie_profile(rate, 95000, arm.SIZE, True, arm_code=b'\x55'*64)
 
-    def test_pre_arm_build_still_replays_packed_but_cannot_select_arm(self):
+    def test_builds_only_replay_routes_available_at_that_revision(self):
         pin = json.loads((EMU/'pin.json').read_bytes())
         with tempfile.TemporaryDirectory() as d:
             build = Path(d)
             exe = build/'fujimod-emulator'
             exe.write_bytes(b'test')
-            for key in ('packed_patch_sha256', 'patch_sha256'):
+            for key in ('packed_patch_sha256', 'arm_patch_sha256', 'patch_sha256'):
                 meta = dict(commit=pin['commit'], patch=pin[key], executable=run.sha(b'test'))
                 (build/'build.json').write_text(json.dumps(meta))
                 self.assertEqual(run.check_build(build, 'packed422')[0], exe)
-                if key == 'patch_sha256':
+                if key != 'packed_patch_sha256':
                     self.assertEqual(run.check_build(build, 'arm422')[0], exe)
                 else:
                     with self.assertRaises(ValueError):
                         run.check_build(build, 'arm422')
+                if key == 'patch_sha256':
+                    self.assertEqual(run.check_build(build, 'sweep422')[0], exe)
+                else:
+                    with self.assertRaises(ValueError):
+                        run.check_build(build, 'sweep422')
 
     def test_arm_mode_cannot_fall_back_to_host_or_other_sizes(self):
         for options in (['--chroma', '420'], ['--packed-422'], ['--x264-preset', 'superfast'],
@@ -80,6 +86,41 @@ class GuestProfile(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('ARM422 requires', result.stderr)
+
+    def test_arm_boot_never_invokes_a_host_encoder_or_inherits_an_old_mode(self):
+        import os
+        import record
+
+        class ReachedGuest(Exception):
+            pass
+
+        def stop_at_boot(cli, directory, env, **kwargs):
+            self.assertEqual(cli[1], 'boot')
+            self.assertEqual(env['GFX50S2_ARM422'], '1')
+            self.assertEqual(env.get('GFX50S2_ARM_SWEEP'), '1' if sweep else None)
+            for key in ('GFX50S2_PACKED422', 'GFX50S2_422', 'GFX50S2_X264_INPUT', 'GFX50S2_X264_OUTPUT'):
+                self.assertNotIn(key, env)
+            self.assertIn('Call the guest ARM encoder', (directory/'movie.toml').read_text())
+            raise ReachedGuest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)/'capture'
+            for sweep in (False, True):
+                flag = '--arm-sweep' if sweep else '--arm-422'
+                cli = ['record.py', '--dat', 'input', '--build', 'build', '--out', str(out), flag]
+                old = dict(GFX50S2_ARM_SWEEP='1', GFX50S2_PACKED422='1', GFX50S2_422='1',
+                           GFX50S2_X264_INPUT='8', GFX50S2_X264_OUTPUT='9')
+                with patch.object(sys, 'argv', cli), patch.dict(os.environ, old), \
+                        patch.object(shutil, 'which', return_value='/tool'), \
+                        patch.object(record, 'prepare'), patch.object(arm, 'build', return_value=bytes(64)), \
+                        patch.object(run, 'check_build', return_value=(Path('sim'), {})) as checker, \
+                        patch.object(run, 'replay', side_effect=stop_at_boot), \
+                        patch.object(record.movie_422, 'replay', side_effect=AssertionError), \
+                        patch.object(record.movie_422, 'preset_for', side_effect=AssertionError), \
+                        patch('builtins.print'), self.assertRaises(ReachedGuest):
+                    record.main()
+                self.assertEqual(checker.call_args.args[1], 'sweep422' if sweep else 'arm422')
+                self.assertEqual(list(Path(tmp).iterdir()), [])
 
     @unittest.skipUnless(shutil.which('clang'), 'requires Clang')
     def test_link_free_arm_text_is_bounded_and_rejects_a_host_object(self):
@@ -93,6 +134,30 @@ class GuestProfile(unittest.TestCase):
 
 
 class ProofChecks(unittest.TestCase):
+    def test_compiled_bytes_and_both_load_times_must_match_the_emulator(self):
+        code = b'\x80\x12\x34\xff' * 8
+        changes = arm.settings(code)
+        early = 'FUJIMOD patch: 0x233c8cc [02, 38, 00, e3] -> [02, 34, 00, e3] at 70200000: init'
+        lines = [early] + [
+            f'FUJIMOD patch: {addr:#x} [{before.hex(",").replace(",", ", ")}] -> '
+            f'[{after.hex(",").replace(",", ", ")}] at 5121900000: test'
+            for addr, before, after, _ in changes[1:]]
+        arm.check_writes(lines, code, 94850)
+        for bad in (lines[1:], lines + [early], lines[:-1], lines[::-1],
+                    [early.replace('70200000', '70200001'), *lines[1:]],
+                    [s.replace('80, 12', '81, 12') for s in lines]):
+            with self.assertRaises(ValueError):
+                arm.check_writes(bad, code, 94850)
+        with self.assertRaises(ValueError):
+            arm.check_writes(lines, code, 96850)
+
+    def test_standalone_mov_checker_accepts_the_minute_only_on_the_target_profile(self):
+        from movie_checks import clip_limit
+        self.assertEqual(clip_limit(arm.SIZE, '29.97', '422'), 416 << 20)
+        for other in (('1920x1080', '29.97', '422'), (arm.SIZE, '60', '422'),
+                      (arm.SIZE, '29.97', '420')):
+            self.assertEqual(clip_limit(*other), 256 << 20)
+
     def test_relay_and_source_require_every_id_in_order_and_exact_card_data(self):
         sample = struct.pack('>IBB', 2, 0x65, 128)
         tag = hashlib.sha256(sample).hexdigest()
@@ -134,14 +199,21 @@ class ProofChecks(unittest.TestCase):
         count = 60
         evidence = ''.join(f'GFX SOURCE422 {i} {tag}\nGFX ARM422 {i} 65536 1 15599 4 {tag}\n'
                            for i in range(count)).encode()
-        counters = dict(arm422=dict(frames=count, evidence_sha256=hashlib.sha256(evidence).hexdigest()),
-                        geometry=dict(resz_format='0x111', packed_stride=arm.PITCH,
+        pin = json.loads((EMU/'pin.json').read_bytes())
+        counters = dict(arm422=dict(frames=count, evidence_sha256=hashlib.sha256(evidence).hexdigest(),
+                                    code_bytes=5384, code_sha256=tag),
+                        geometry=dict(width=2656, height=1494, dma_width=2688, scaler_input_width=2658,
+                                      scaler_output_width=2658, scaler_output_height=1494,
+                                      height_bits=11, dimension_bits=12, resz_jobs=count, relocated_buffers=False,
+                                      resz_format='0x111', packed_stride=arm.PITCH,
                                       packed_output_stride=arm.PITCH, buffers=geom.buffer_layout(arm.SIZE, True, arm=True)),
+                        raw_dma_frames=[0, 0], audio_skipped=0, audio_converted=1, audio_silent_tail=0,
                         receiver_period_ticks=1801800, resz_jobs=count, instructions_per_tick=[arm.BUDGET, 1])
         vpu = dict(frames_seen=count, encoded=count, stop_seen=True,
                    frame=dict(width=arm.WIDTH, height=arm.HEIGHT, stride=arm.PITCH, format=hex(arm.FRAME)))
         report = dict(counters=counters, requested_size=arm.SIZE, requested_fps='29.97', requested_seconds=2,
-                      encoder=arm.ENCODER, vpu=vpu)
+                      build=dict(commit=pin['commit'], patch=pin['arm_patch_sha256'], executable=tag),
+                      compact_buffers=True, encoder=arm.ENCODER, vpu=vpu)
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)/'arm422.sha256'
             path.write_bytes(evidence)
@@ -149,6 +221,13 @@ class ProofChecks(unittest.TestCase):
             for update in (lambda r: r.update(x264_preset='ultrafast'),
                            lambda r: r['counters'].update(packed_readback={}),
                            lambda r: r['counters']['geometry'].update(resz_format='0x131'),
+                           lambda r: r['counters']['geometry'].update(width=1920),
+                           lambda r: r['counters']['geometry'].update(scaler_output_height=1496),
+                           lambda r: r['counters'].update(raw_dma_frames=[1, 0]),
+                           lambda r: r['counters'].update(audio_skipped=1),
+                           lambda r: r['build'].update(patch=pin['packed_patch_sha256']),
+                           lambda r: r.update(arm_sweep=True),
+                           lambda r: r['counters']['arm422'].update(code_bytes=0),
                            lambda r: r['vpu']['frame'].update(format='0x121'),
                            lambda r: r['vpu'].update(stop_seen=False),
                            lambda r: r['counters'].update(receiver_period_ticks=900000)):

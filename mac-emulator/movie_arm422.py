@@ -1,5 +1,6 @@
 """Guest-side AVC recording for a single processed-frame experiment on GFX50S II 2.12."""
 import hashlib
+import json
 from pathlib import Path
 import re
 import struct
@@ -114,6 +115,23 @@ def settings(code):
     ]
 
 
+def check_writes(lines, code, at):
+    """Match the guest program, hook and setup against the simulator's actual writes."""
+    expected = settings(code)
+    addresses = {addr for addr, _, _, _ in expected}
+    seen = []
+    for line in lines:
+        match = re.fullmatch(r'FUJIMOD patch: (0x[0-9a-f]+) \[([0-9a-f, ]+)\] -> '
+                             r'\[([0-9a-f, ]+)\] at (\d+): .*', line)
+        need(match, 'Malformed ARM simulator RAM log')
+        addr, before, after, ticks = match.groups()
+        if int(addr, 16) in addresses:
+            seen.append((int(addr, 16), bytes.fromhex(before.replace(',', '')),
+                         bytes.fromhex(after.replace(',', '')), int(ticks)))
+    need(seen == [(addr, before, after, 54000 * (START if addr == INIT else at))
+                  for addr, before, after, _ in expected], 'ARM program or load time mismatch')
+
+
 def receipts(lines, count):
     """Pair independent pre-RESZ hashes with the corresponding ARM access units."""
     sources, units = [], []
@@ -136,19 +154,71 @@ def receipts(lines, count):
     return units
 
 
-def compare_frames(stream, hashes, frame_bytes):
+SWEEP_SLOTS = 56 * 32
+_LOW = bytes(i & 3 for i in range(256))
+_CYCLE = bytes([1, 2, 3] * 17)
+_LEVELS = struct.pack('<96H', *(448 + x//24 for x in range(96)))
+
+
+def sweep_position(seq):
+    tile = seq % SWEEP_SLOTS
+    return tile % 56 * 48, tile // 56 * 48
+
+
+def coverage(first, count):
+    """Distinct luma sites checked by the sweep and the independent fixed marker."""
+    area = 96 * 32
+    for seq in range(first, first + min(count, SWEEP_SLOTS)):
+        x, y = sweep_position(seq)
+        area += min(48, WIDTH - x) * min(48, HEIGHT - y)
+        if y == 0 and 96 <= x < 192:
+            area -= 48 * 32
+    return area
+
+
+def check_sweep(raw, seq):
+    """Independently recover the two low bits from planar LE samples.
+
+    MOVDC writes Cb Y Cr Y-packed words. The decoder returns three full-height
+    planes. Use decoded frame IDs to locate the marker, including edge tiles.
+    """
+    area = WIDTH * HEIGHT
+    planes = ((0, WIDTH), (2*area, WIDTH//2), (3*area, WIDTH//2))
+    x0, y0 = sweep_position(seq)
+    for y in range(y0, min(y0+48, HEIGHT)):
+        if 16 <= y < 48 and 96 <= x0 < 192:
+            continue
+        for plane, (base, width) in enumerate(planes):
+            left, side = (x0, 48) if plane == 0 else (x0//2, 24)
+            n = min(side, width-left)
+            start = base + 2 * (y*width + left)
+            offset = (left + 2*y + plane + seq) % 3
+            low = raw[start:start+2*n:2].translate(_LOW)
+            need(low == _CYCLE[offset:offset+n], f'Low bits changed at frame {seq}, row {y}, plane {plane}')
+    # No tolerance at the fixed marker, including its first and last lines.
+    for y in range(16, 48):
+        cb, cr = (766, 254) if (seq+y) % 2 else (257, 769)
+        tests = (_LEVELS, struct.pack('<H', cb)*48, struct.pack('<H', cr)*48)
+        for (base, width), expected in zip(planes, tests):
+            start = base + 2*(y*width + (96 if width == WIDTH else 48))
+            need(raw[start:start+len(expected)] == expected, f'Fixed marker changed at frame {seq}, row {y}')
+
+
+def compare_frames(stream, hashes, frame_bytes, sweep_first=None):
     """Hash the exact decoded Y, Cb and Cr bytes before any colour conversion."""
     buf = bytearray(frame_bytes)
     whole = hashlib.sha256()
     for i, expected in enumerate(hashes, 1):
         need(stream.readinto(buf) == frame_bytes, f'Missing decoded ARM frame {i}')
         need(hashlib.sha256(buf).hexdigest() == expected, f'ARM frame {i} differs from packed input')
+        if sweep_first is not None:
+            check_sweep(buf, sweep_first + i - 1)
         whole.update(buf)
     need(not stream.read(1), 'Extra decoded ARM frames')
     return whole.hexdigest()
 
 
-def check_pixels(path, units):
+def check_pixels(path, units, sweep_first=None):
     """Stream one visible frame at a time. The plus prefix forbids pixel conversion."""
     cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-threads', '4', '-i', path,
            '-map', '0:v:0', '-fps_mode', 'passthrough', '-c:v', 'rawvideo', '-threads', '1',
@@ -156,12 +226,18 @@ def check_pixels(path, units):
     with subprocess.Popen(cmd, stdout=subprocess.PIPE) as decoder:
         try:
             digest = compare_frames(decoder.stdout, (u['source_sha256'] for u in units),
-                                    WIDTH * HEIGHT * 4)
+                                    WIDTH * HEIGHT * 4, sweep_first)
         except BaseException:
             decoder.kill()
             raise
         need(decoder.wait() == 0, 'ARM422 decoder failed')
-    return dict(exact_source_frames=len(units), exact_idr_frames=len(units),
+    sweep = {}
+    if sweep_first is not None:
+        sites = coverage(sweep_first, len(units))
+        need(len(units) < SWEEP_SLOTS or sites == WIDTH*HEIGHT, 'Incomplete precision sweep')
+        sweep = dict(sweep_frames=len(units), sweep_checked_sites=sites,
+                     sweep_full_picture=sites == WIDTH*HEIGHT)
+    return dict(exact_source_frames=len(units), exact_idr_frames=len(units), **sweep,
                 exact_samples=len(units)*WIDTH*HEIGHT*2, full_frame_sha256=digest,
                 pcm_macroblocks=sum(u['pcm'] for u in units),
                 vertical_macroblocks=sum(u['vertical'] for u in units),
@@ -171,6 +247,14 @@ def check_pixels(path, units):
 def read_evidence(folder, report):
     """Require both entry points and complete per-frame witnesses on a replay."""
     from movie_geometry import buffer_layout
+    pin = json.loads((HERE / 'pin.json').read_bytes())
+    build = report['build']
+    allowed = {pin['patch_sha256']}
+    sweep = report.get('arm_sweep', False)
+    if not sweep:
+        allowed.add(pin['arm_patch_sha256'])
+    need(type(sweep) is bool and build['commit'] == pin['commit'] and build['patch'] in allowed
+         and re.fullmatch('[0-9a-f]{64}', build['executable']), 'Unknown ARM422 build')
     c = report['counters']
     g = c['geometry']
     meta = c['arm422']
@@ -178,9 +262,19 @@ def read_evidence(folder, report):
     takes = report.get('takes', [report])
     need((report['requested_size'], report['requested_fps'], report['encoder']) ==
          (SIZE, '29.97', ENCODER) and type(seconds) is int and 2 <= seconds <= 60
-         and len(takes) in (1, 2) and 'x264_preset' not in report and 'packed_readback' not in c,
+         and len(takes) in (1, 2) and report['compact_buffers'] is True
+         and all(k not in report for k in ('x264_preset', 'fine_422', 'requested_grain_side'))
+         and 'packed_readback' not in c,
          'Unexpected guest recording mode')
     count = seconds * 30 * len(takes)
+    need(0 < meta['code_bytes'] <= SEQ-CODE and meta['code_bytes'] % 4 == 0
+         and re.fullmatch('[0-9a-f]{64}', meta['code_sha256']), 'Invalid ARM code receipt')
+    need(c['raw_dma_frames'] == [0, 0] and c['audio_converted'] > 0
+         and c['audio_skipped'] == c['audio_silent_tail'] == 0, 'Unexpected ARM chart or audio path')
+    need((g['width'], g['height'], g['dma_width'], g['dimension_bits'], g['height_bits'])
+         == (WIDTH, HEIGHT, 2688, 12, 11) and g['relocated_buffers'] is False
+         and g['scaler_input_width'] == g['scaler_output_width'] == 2658
+         and g['scaler_output_height'] == HEIGHT and g['resz_jobs'] == count, 'ARM geometry mismatch')
     need(c['receiver_period_ticks'] == 1801800 and c['instructions_per_tick'] == [BUDGET, 1]
          and c['resz_jobs'] == meta['frames'] == count and g['resz_format'] == '0x111'
          and g['packed_stride'] == g['packed_output_stride'] == PITCH and 'y0l2_stride' not in g
