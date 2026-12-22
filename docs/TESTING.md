@@ -81,7 +81,7 @@ python3 -IB mac-emulator/verify_422.py --commands color120
 
 ### 原打包帧回读和高码率档
 
-`out/movie-rows` 的七个 Rust 模块通过 551 项测试，带本机编解码依赖运行 Python 全套 104 项通过。回读用例覆盖末行、最后一对像素、行间无效数据、数据截短、有效行被覆盖及地址范围异常。Python 的额外测试在编码器进程中验证了末尾色度截断和高位异常。另按报告逐条重建录制参数，核对同一文件的时间码起点及重复录制签名。新构建仍可用默认暂存方式。GitHub 图表来自已发布的分量数据，运行 `python3 -IB mac-emulator/plot_422.py > docs/movie-422.svg` 可重新生成。
+`out/movie-rows` 的七个 Rust 模块通过 551 项测试，带本机编解码依赖运行 Python 全套 106 项通过。回读用例覆盖末行、最后一对像素、行间无效数据、数据截短、有效行被覆盖及地址范围异常。Python 的额外测试在编码器进程中验证了末尾色度截断和高位异常。另按报告逐条重建录制参数，核对同一文件的时间码起点及重复录制签名。新构建仍可用默认暂存方式。GitHub 图表来自已发布的分量数据，运行 `python3 -IB mac-emulator/plot_422.py > docs/movie-422.svg` 可重新生成。
 
 ```sh
 python3 -IB xlab/tests/test_movie_422_source.py -v
@@ -120,6 +120,14 @@ python3 -IB mac-emulator/verify_422.py --full-frame runs/replay-simd120
 默认的取样比对覆盖每帧色块和完整的动态彩色方块。整帧复核再核对所有可见样本。每帧按 Y、Cb、Cr 排列，行间无填充，恰好读出宽 × 高 × 4 字节。解码后流式计算摘要，检查样本总字节数，无需存下整段未压缩影像。位深不同、色度缺失、数据截断或摘要不同都不能通过。旧片上的差异可能因 CPU 或 FFmpeg 版本变化。上表最后两行各是独立试验。
 
 在[数据文件](../mac-emulator/examples/movie-422.json)中，`recordings.*.probe_sha256` 给出有效取样区摘要。`validation.full_frame.samples` 只列接受了整帧检查的片段。这里的 `sha256` 是 FFmpeg 通用 CPU 解码与 AVFoundation 的共同结果，`host_default_sha256` 为 FFmpeg 默认 CPU 设置的另一次解码。两者都与 MOV 文件摘要、压缩视频载荷摘要分开记录。首帧对照位于 `validation.full_frame.first_frame`，只用于定位差异。
+
+**复现帧号差异图。** 第一行只读 JSON 即可重绘。后两条从本机 MOV 读出第一帧，分别按 FFmpeg 默认和 `-cpuflags 0` 解码，打印各平面不同的分量数和位置。默认解码结果受版本和硬件影响。行列从零开始，`blocks` 中每项为方格列、行和不同的 Y 数量。
+
+```sh
+python3 -IB mac-emulator/decoder_map.py > docs/decoder-422.svg
+python3 -IB mac-emulator/decoder_map.py --measure runs/spec-422/f60/DSCF0001.MOV
+python3 -IB mac-emulator/decoder_map.py --measure runs/spec-422/simd60/DSCF0001.MOV
+```
 
 ## 本轮开发时的记录
 
