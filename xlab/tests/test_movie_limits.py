@@ -300,7 +300,7 @@ class LimitTests(unittest.TestCase):
                 row = bytearray(3840)
                 x = (i % 480) * 8
                 row[x:x+8] = bytes([234]) * 8
-                raw.extend(row * 4)
+                raw.extend(row)
             return raw
         self.assertEqual(movie_checks.check_motion(sweep([479, 480, 481]), 3, 479, 3840), 2)
         with self.assertRaises(ValueError):

@@ -39,6 +39,20 @@ R23 RC1 试机 ZIP 解压后只有两件启动文件和一份配置。启动时�
 
 [4:2:0 阶段的实测表](MOVIE-LIMITS.md)和[逐段验收](../mac-emulator/examples/movie-limits.json)覆盖 84 段、139,140 帧，分开记录构建和失败对照。另取一次 1080p120 双段实验的第二段，给验证器错误的起始计数 0。FFmpeg 脚本和 Swift 校验均在第 1 帧拒绝它，使用计数 360 后通过。逐段记录包括视频负载与完整 MOV 的 SHA-256。原片只保存在本地。
 
+### 逐行色度与低位亮度
+
+2026-12-22 从固定上游重新提取源码，核对全部 29 个修改文件。七个 Rust 模块的 546 项测试通过。包含 Unicorn 依赖的虚拟环境运行 `.venv/bin/python -IB -m unittest discover -s xlab/tests`，64 项通过。Python 单测覆盖构建版本、旧编码器误用、输入截断、时间码、色度、亮度和输出目录清理。使用本机 x264 0.165.3222、FFmpeg 9.0.2 和 macOS 27.0。FFmpeg 在验收阶段解码，模拟器内的相机程序已经完成原片封装。
+
+```sh
+python3 -IB -m unittest discover -s xlab/tests -p 'test_movie*.py'
+python3 -IB xlab/tests/test_record.py
+python3 -IB xlab/tests/test_hfr.py
+python3 -IB mac-emulator/movie_checks.py --fps 60 --frames 300 runs/f60/DSCF0001.MOV
+swift mac-emulator/check_movie.swift 60 300 runs/f60/DSCF0001.MOV
+```
+
+上例假定使用[录制脚本](../mac-emulator/README.md#录制可播放的-mov)以 `--fps 60 --seconds 5 --out runs/f60` 生成样片。`test_movie_422.py` 中的真实编码测试需要本机 C 编译器和 x264 开发文件。缺少依赖会显示跳过，不能作为该编码测试已通过的证据。用旧 4:2:0 文件、降采样、8 位量化、等长替换第 74 帧作反例，详见[开发日记](VIDEO-DEVELOPMENT.md)与[验收数据](../mac-emulator/examples/movie-422.json)。
+
 ## 本轮开发时的记录
 
 下面的数据取自[阶段验收记录](../r23/tests/results.json)。真实照片、完整快照、机身备份和原始启动包未上传，因此下载仓库后不能直接复跑下面全部场景。

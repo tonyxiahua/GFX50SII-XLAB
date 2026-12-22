@@ -97,8 +97,63 @@ func checkSeeks(_ asset: AVAsset, rate: Int32, ticks: Int64, count: Int,
     return checked.count
 }
 
+// Requesting a v210 output alone also accepts an upsampled 4:2:0 movie.
+// Require this encoder's source SPS and the chart in the decoded pixels.
+func checkSource(_ track: AVAssetTrack) async throws {
+    let descriptions = try await track.load(.formatDescriptions)
+    guard descriptions.count == 1, let format = descriptions.first,
+          CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_H264 else {
+        throw CheckError.invalid("expected one AVC description")
+    }
+    var data: UnsafePointer<UInt8>?
+    var length = 0
+    let status = CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+        format, parameterSetIndex: 0, parameterSetPointerOut: &data,
+        parameterSetSizeOut: &length, parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil)
+    // After the NAL, profile, constraint and level bytes, the first four
+    // ue(v) fields are SPS ID 0, chroma 2, and two depth offsets of 2.
+    // Their codes are 1 011 011 011 (ten bits).
+    guard status == noErr, let p = data, length >= 6,
+          p[0] & 31 == 7, p[1] == 122, p[2] & 0x10 != 0,
+          p[4] == 0xb6, p[5] & 0xc0 == 0xc0 else {
+        throw CheckError.invalid("missing 10-bit High 4:2:2 Intra SPS")
+    }
+}
+
+func checkChart(_ image: CVPixelBuffer, previous: Bool?, frame: Int) throws -> Bool {
+    try require(CVPixelBufferLockBaseAddress(image, .readOnly) == kCVReturnSuccess,
+                "unable to lock v210 output")
+    defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
+    let pitch = CVPixelBufferGetBytesPerRow(image)
+    guard let base = CVPixelBufferGetBaseAddress(image), pitch >= 512,
+          CVPixelBufferGetDataSize(image) >= pitch * 28 else {
+        throw CheckError.invalid("invalid v210 buffer")
+    }
+    // First word of a six-pixel v210 group is Cb, Y, Cr. Sample near
+    // the centre of each of the four bands at x = 108, 132, 156, 180.
+    var phase: Bool?
+    for y in 24..<28 {
+        for band in 0..<4 {
+            let offset = pitch * y + (18 + 4 * band) * 16
+            let word = UInt32(littleEndian: base.load(fromByteOffset: offset, as: UInt32.self))
+            let cb = Int(word & 1023)
+            let luma = Int((word >> 10) & 1023)
+            let cr = Int((word >> 20) & 1023)
+            if phase == nil { phase = cb > cr }
+            let high = (phase == true) != (y % 2 == 1)
+            try require(abs(cb - (high ? 766 : 257)) <= 4 &&
+                        abs(cr - (high ? 254 : 769)) <= 4 && luma == 448 + band,
+                        "bad 4:2:2 tile at frame \(frame), row \(y), band \(band), \(cb)/\(luma)/\(cr)")
+        }
+    }
+    guard let phase, phase != previous else {
+        throw CheckError.invalid("unchanged chroma at frame \(frame)")
+    }
+    return phase
+}
+
 func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, Int),
-           firstLabel: Int) async throws {
+           firstLabel: Int, use422: Bool) async throws {
     let asset = AVURLAsset(url: URL(fileURLWithPath: path))
     let playable = try await asset.load(.isPlayable)
     let video = try await asset.loadTracks(withMediaType: .video)
@@ -117,15 +172,19 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
     }
     try await checkTimecode(asset, timecode[0], rate: rate, ticks: ticks, count: count, firstLabel: firstLabel)
 
+    if use422 { try await checkSource(video[0]) }
+    let pixelFormat = use422 ? kCVPixelFormatType_422YpCbCr10 : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
     var frames = 0
+    var phase: Bool?
     try await read(asset, video[0], [
-        kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
+        kCVPixelBufferPixelFormatTypeKey as String: Int(pixelFormat)
     ]) { sample in
         guard let image = CMSampleBufferGetImageBuffer(sample) else {
             throw CheckError.invalid("no decoded pixels")
         }
-        try require((CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image)) == size,
-                    "wrong image dimensions")
+        try require((CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image)) == size &&
+                    CVPixelBufferGetPixelFormatType(image) == pixelFormat, "wrong image layout")
+        if use422 { phase = try checkChart(image, previous: phase, frame: frames + 1) }
         let pts = CMSampleBufferGetPresentationTimeStamp(sample)
         try require(pts == CMTime(value: Int64(frames) * ticks, timescale: rate),
                     "timestamp mismatch at frame \(frames + 1)")
@@ -149,7 +208,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
         seeks = try await checkSeeks(asset, rate: rate, ticks: ticks, count: count, size: size)
     }
     print(path, "AVFoundation OK", frames, "frames + timecodes", fps, "fps", duration.seconds,
-          "s", samples, "PCM", seeks, "exact seeks")
+          "s", samples, "PCM", seeks, "exact seeks", use422 ? "10-bit 4:2:2 verified" : "legacy playback")
 }
 
 let rates: [String: (Int32, Int64)] = [
@@ -160,7 +219,7 @@ let args = CommandLine.arguments
 do {
     guard args.count >= 4, let (rate, ticks) = rates[args[1]],
           let count = Int(args[2]), (1...15000).contains(count) else {
-        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] file.MOV ...")
+        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] [--chroma 422|420] file.MOV ...")
     }
     var size = (1920, 1080)
     var paths = args.dropFirst(3)
@@ -181,8 +240,17 @@ do {
         firstLabel = value
         paths = paths.dropFirst(2)
     }
+    var use422 = true
+    if paths.first == "--chroma" {
+        guard paths.count >= 3, let value = paths.dropFirst().first, ["422", "420"].contains(value) else {
+            throw CheckError.invalid("expected --chroma 422 or --chroma 420")
+        }
+        use422 = value == "422"
+        paths = paths.dropFirst(2)
+    }
     for path in paths {
-        try await check(path, rate: rate, ticks: ticks, count: count, size: size, firstLabel: firstLabel)
+        try await check(path, rate: rate, ticks: ticks, count: count, size: size,
+                        firstLabel: firstLabel, use422: use422)
     }
 } catch {
     print(error)

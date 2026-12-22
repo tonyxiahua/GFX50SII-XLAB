@@ -4,18 +4,15 @@
 
 ## xlab-tools · Mac 模拟器视频开发
 
-**[模拟录像规格探索](docs/MOVIE-LIMITS.md)**　在 Mac 模拟器上，3840×2160 64 fps、2560×1440 144 fps、1920×1080 250 fps 分别录满一分钟，得到 3,840、8,640、15,000 帧。另用带动态颗粒的测试图录制 4K 60 fps，五秒视频流平均 237.42 Mbps。每档单独测试，帧率按虚拟时间计算。[复跑命令](mac-emulator/README.md#探索分辨率与帧率) · [逐段验收](mac-emulator/examples/movie-limits.json)
+**[从首帧全绿到逐行验收 10-bit 4:2:2](docs/VIDEO-DEVELOPMENT.md)**
 
-**机身研究建议**　1920×1440 在原 11 位字段下录出 60.06 秒的 4:3 测试图，先核对比例。16:9 方向建议先查 2560×1440 和 2656×1494 的 29.97p 读出。两档同样录出 1,800 帧，但依赖模拟器扩展到 12 位的尺寸字段。处理窗口估算约为 2660×1496，实际前端读出与编码带宽待确认。[富士公布的机内上限](https://www.fujifilm-x.com/global/products/cameras/gfx50s-ii/)为 1920×1080 29.97p、50 Mbps。
+现在的模拟录像默认输出 H.264 High 4:2:2 Intra、10-bit MOV。FFmpeg 和 macOS AVFoundation 都必须能读出测试图中逐行交替的色度，以及相差一个码值的四级亮度。早期 4:2:0 只作历史对照，验收失败不会自动降级。
 
-**模拟器已能录制可播放的 1080p MOV。** 在原厂 2.12 基线上，60 fps 和 120 fps 各录制了两分钟，分别得到 7,200 帧和 14,400 帧。两段的输入编号逐帧连续，视频、音频和时间码均为 120 秒。
+首批 4:2:2 实测覆盖 1080p29.97、60、120，2656×1494 29.97p 和 3840×2160 60 fps，共 1,440 帧。逐帧检查和 79 次精确跳转通过。[逐段数据与失败对照](mac-emulator/examples/movie-422.json) · [录制与复跑](mac-emulator/README.md#录制可播放的-mov)
 
-- 恢复视频菜单和 R23 的 8T 选片流程，修复首帧未送达、首帧全绿和静音轨混入图像数据的问题。
-- 先按正常时序进入待机，再同步切换预览与录像节拍，增加模拟 CPU 的处理预算。120 fps 现可越过原先停在第 17 至 19 帧的位置，正常停录并封装文件。
+画面由模拟器生成。Mac 保留每对扫描线下行的色度并用 libx264 编码，2.12 相机程序封装 MOV、24 位双声道静音与时间码。**下方 R23 试机包未包含这些改动。** 原厂[机内记录为 8-bit 4:2:0，HDMI 为 10-bit 4:2:2](https://app.fujifilm-dsc.com/en/manual/gfx50s-ii/technical_notes/spec/)。真机高速读出、4:2:2 内录、4K 和 800T 视频效果均未验证。
 
-输入是移动彩条和静音。Mac 用 OpenH264 编码，模拟器中的相机程序负责封装 MOV。**下方 R23 试机包未包含这些改动。** 真机高速读出、编码能力和 800T 视频效果均未验证。
-
-[录制命令](mac-emulator/README.md#录制-1080p-60-和-120-fps) · [故障定位与修复](docs/MOVIE.md#从-60-到-120-的故障定位) · [20 组验收数据](mac-emulator/examples/hfr-checks.json) · [五个开发方向](docs/MOVIE.md#五个开发方向)
+[最早的录像故障定位](docs/MOVIE.md) · [4:2:0 规格实验与约 2660×1496 的窗口估算](docs/MOVIE-LIMITS.md) · [五个开发方向](docs/MOVIE.md#五个开发方向) · [项目交接](PROJECT_HANDOFF.md)
 
 ## [下载 R23 RC1 试机包 · 268 KiB](https://github.com/GrauArchive/GFX50SII-800T/releases/download/r23-rc1/GFX50SII-2.12-R23-800T-RC1.zip)
 

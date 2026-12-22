@@ -13,7 +13,7 @@ import run
 
 
 def sweep(markers):
-    """Four horizontal luma rows from the decoded 1920-pixel colour bars."""
+    """A single joined probe from the lower ramp and upper bars."""
     data = bytearray()
     for tick in markers:
         top = bytearray([218] * 240 + [197] * 1680)
@@ -21,7 +21,7 @@ def sweep(markers):
         if tick is not None:
             for x in range(max(0, tick * 8 - 7), min(1920, tick * 8 + 8)):
                 top[x] = ramp[x] = 218
-        data.extend(top * 3 + ramp)
+        data.extend(ramp[:240] + top[240:])
     return bytes(data)
 
 
@@ -31,6 +31,8 @@ class MotionTests(unittest.TestCase):
             self.assertEqual(movie_checks.check_motion(sweep(frames), len(frames)), len(frames) - 1)
 
     def test_reject_duplicates_skips_and_blank_frames(self):
+        with self.assertRaises(ValueError):
+            movie_checks.check_motion(sweep([11, 12])[:-1], 2)
         for markers in ([11, 11], [100, 102], [None, 15], [2, 1], [7, None]):
             with self.subTest(markers=markers), self.assertRaises(ValueError):
                 movie_checks.check_motion(sweep(markers), 2)

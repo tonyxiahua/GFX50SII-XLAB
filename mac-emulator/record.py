@@ -1,5 +1,6 @@
 """Record a simulated GFX50S II MOV to a temporary virtual card."""
 import argparse
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import shutil
@@ -9,12 +10,30 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import movie_422
 import run
 from images import DAT_HASH, ZIP_HASH, local, need, prepare, sha
 from movie_card import movies_from_card
 from movie_checks import GRAIN_FRAMES, check_bars, inspect_clip, validate_grain
 from movie_geometry import FHD, SIZES, check_geometry
 from movie_profile import RATES, SECOND_STEPS, check_capture, max_seconds, movie_profile, profile_time
+
+
+def recording_chroma(chroma, stress):
+    need(not stress or not chroma, '--stress-hz does not record a MOV or use --chroma')
+    return None if stress else chroma or '422'
+
+
+@contextmanager
+def staging(out):
+    """Keep the card, inputs and partial outputs private, even after an error."""
+    need(not out.exists(), '--out must be a new folder')
+    out.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent, prefix='private-') as tmp:
+        d = Path(tmp)
+        yield d
+        need(not out.exists(), '--out was created during recording')
+        (d / 'deliver').rename(out)
 
 
 def recording_actions(seconds, film, delay_ms=0, fps='29.97', size=FHD):
@@ -106,7 +125,7 @@ def stress_report(vpu, hz, sensor=False):
                 params_3003=vpu.get('movie_params', {}))
 
 
-def recording_queues(current, counters, ratio, fps, seconds, takes, larger):
+def recording_queues(current, counters, ratio, fps, seconds, takes, strict):
     sessions = [current]
     if current.get('previous_movie'):
         sessions.insert(0, current['previous_movie'])
@@ -115,7 +134,7 @@ def recording_queues(current, counters, ratio, fps, seconds, takes, larger):
     for source in sessions:
         queue = queue_report(source)
         queue.update(cadence(source))
-        if fps != '29.97' or larger:
+        if fps != '29.97' or strict:
             queue.update(check_capture(source, counters, ratio, fps, seconds, takes))
         result.append(queue)
     if takes == 2:
@@ -136,6 +155,9 @@ def main():
                         help='Number of separate clips per boot. Seconds apply to each clip.')
     parser.add_argument('--size', choices=SIZES, default=FHD,
                         help='Simulated processed chart. Larger sizes use separate virtual buffers')
+    parser.add_argument('--chroma', choices=('422', '420'),
+                        help='Default 422 requires 10-bit libx264 and verifies every frame. '
+                             '420 only reproduces historic OpenH264 experiments.')
     parser.add_argument('--compact-buffers', action='store_true',
                         help='Restrict a numbered larger chart to the two original movie pool ranges')
     mode = parser.add_mutually_exclusive_group()
@@ -154,6 +176,9 @@ def main():
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
+    chroma = recording_chroma(args.chroma, args.stress_hz)
+    use422 = chroma == '422'
+    args.frame_id = args.frame_id or use422
     if args.seconds is None:
         args.seconds = SECOND_STEPS.get(args.fps, 5)
     actions, ms = recording_actions(args.seconds, args.film_800t, args.shutter_delay_ms,
@@ -171,26 +196,27 @@ def main():
          '--shutter-delay-ms needs a high-speed profile or stress mode')
     need(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Install ffmpeg and ffprobe first')
     build, out = local(args.build), local(args.out)
-    need(not args.frame_id or hfr or larger, '--frame-id needs a high rate or a larger chart')
+    need(not args.frame_id or hfr or larger or use422,
+         '--frame-id needs 422, a high rate or a larger chart')
     need(args.takes == 1 or args.frame_id, 'Two takes require --frame-id')
     extended = larger or args.fps in ('240', '250') or args.takes == 2
     restart = None
-    if hfr or larger:
+    if hfr or larger or args.takes == 2:
         at = profile_time(actions, args.shutter_delay_ms)
         if args.takes == 2:
             actions, ms, offset = two_takes(actions, ms)
             restart = at + offset
-    scene = 'extended' if extended else 'hfr' if hfr else 'record'
+    scene = '422' if use422 else 'extended' if extended else 'hfr' if hfr else 'record'
     exe, receipt = run.check_build(build, scene)
-    out.mkdir(mode=0o700, parents=True)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
     if args.stress_hz:
         env['GFX50S2_STRESS_HZ'] = str(args.stress_hz)
     if args.stress_sensor:
         env['GFX50S2_STRESS_SENSOR'] = '1'
-    with TemporaryDirectory(dir=out, prefix='private-') as tmp:
-        d = Path(tmp)
+    with staging(out) as d:
+        deliver = d / 'deliver'
+        deliver.mkdir(mode=0o700)
         prepare(args.dat, args.r23, build / 'src', d)
         print('Recording in the simulator. Simulated seconds', ms / 1000, flush=True)
         wall = max(420, 120 + (30 if extended else 18) * args.seconds) * args.takes
@@ -211,7 +237,11 @@ def main():
             cli += ['--patch', 'movie.toml']
         if not args.stress_hz:
             cli += ['--save-card', 'card.img']
-        trace = run.replay(cli, d, env, timeout=wall + 60)
+        if use422:
+            expected = args.takes * args.seconds * round(RATES[args.fps])
+            trace = movie_422.replay(cli, d, env, wall + 60, args.size, args.fps, expected)
+        else:
+            trace = run.replay(cli, d, env, timeout=wall + 60)
         need(not trace['state']['failure'] and not trace['discovery_callee_stubs']
              and trace['now'] >= ms * 54000, 'Stopped or incomplete recording session')
         devices = {x['kind']: x.get('state') for x in trace['state']['bus']['devices']}
@@ -235,16 +265,17 @@ def main():
                           timing_words=run.observations('live', trace)['timing_words'])
             if args.shutter_delay_ms:
                 report['shutter_delay_ms'] = args.shutter_delay_ms
-            (d / 'screen.png').rename(out / 'screen.png')
-            (out / 'stress.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+            (d / 'screen.png').rename(deliver / 'screen.png')
+            (deliver / 'stress.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
             print(report)
             return
         ratio = trace['state']['timeline']['ratio']
         queues = recording_queues(devices['xp4-mali-v61'], counters, ratio,
-                                  args.fps, args.seconds, args.takes, larger)
+                                  args.fps, args.seconds, args.takes, larger or use422)
         if hfr or larger:
             counters.update(instructions_per_tick=ratio, switch_ms=at, profile_sha256=sha(profile))
-        if extended:
+        if extended or use422:
+            counters['instructions_per_tick'] = ratio
             counters['geometry'] = check_geometry(devices, args.size, args.compact_buffers)
             counters['sensor_timing_words'] = run.observations('live', trace)['timing_words']
         audio = run.movie_evidence(trace)
@@ -257,7 +288,8 @@ def main():
                       shutter_interval_s=(actions[-4]['at_ms'] - actions[-8]['at_ms']) / 1000,
                       virtual_ms=ms,
                       counters=counters,
-                      input='simulated colour bars', encoder='host OpenH264, IDR only',
+                      input='simulated colour bars', chroma='4:2:2' if use422 else '4:2:0',
+                      encoder='host libx264, High 4:2:2 Intra, 10-bit' if use422 else 'host OpenH264, IDR only',
                       simulated_audio=audio)
         if args.grain_side:
             report.update(input='simulated colour bars with dynamic luma noise',
@@ -267,16 +299,19 @@ def main():
         clips, takes = [], []
         with (d / 'card.img').open('rb') as card:
             for i, (name, data) in enumerate(movies_from_card(card, args.takes)):
-                clip = d / Path(name).name
+                clip = deliver / Path(name).name
                 clip.write_bytes(data)
                 clips.append(clip)
                 takes.append(dict(source=name, bytes=len(data), sha256=sha(data), vpu=queues[i]))
                 del data
+        # The card can be larger than the file, especially in stress runs.
+        # Release it before decoding all pictures and measuring the probes.
+        (d / 'card.img').unlink()
         for i, (clip, take) in enumerate(zip(clips, takes)):
             count = take['vpu']['encoded']
             label = i * count // (2 if args.fps == '59.94' else 1)
             take['media'] = inspect_clip(clip, count, args.fps, args.frame_id,
-                                         args.size, args.grain_side, label)
+                                         args.size, args.grain_side, label, chroma)
         if args.takes == 1:
             report.update(takes[0])
         else:
@@ -285,11 +320,10 @@ def main():
             report.update(takes=takes, second_start_ms=actions[-8]['at_ms'])
         if args.shutter_delay_ms:
             report['shutter_delay_ms'] = args.shutter_delay_ms
-        (d / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-        for file in [*clips, d / 'screen.png', d / 'report.json']:
-            file.rename(out / file.name)
-        for clip, take in zip(clips, takes):
-            print(out / clip.name, take['media'])
+        (deliver / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        (d / 'screen.png').rename(deliver / 'screen.png')
+    for clip, take in zip(clips, takes):
+        print(out / clip.name, take['media'])
 
 
 if __name__ == '__main__':

@@ -1,12 +1,15 @@
 """Replay a short scripted session on a local, virtual GFX50S II. No physical card."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import gzip
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from images import HERE, DAT_HASH, RAM_HASH, ZIP_HASH, prepare, local, sha, need
@@ -105,17 +108,30 @@ def session_env(scene):
     return env
 
 
-def replay(cli, directory, env, timeout=480):
-    """Read the emulator trace locally. Hide only its repetitive scaler log."""
-    trace = directory / 'trace.json'
-    with trace.open('wb') as f:
-        result = subprocess.run(cli, cwd=directory, env=env, stdout=f,
-                                stderr=subprocess.PIPE, timeout=timeout)
-    for line in result.stderr.decode('utf-8', errors='replace').splitlines():
-        if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
-            print(line, file=sys.stderr)
-    result.check_returncode()
-    return json.loads(trace.read_bytes())
+def compress_trace(fd, destination):
+    """Drain stdout concurrently so neither pipe fills while the guest runs."""
+    with os.fdopen(fd, 'rb') as source, gzip.GzipFile(
+            mode='wb', fileobj=destination, compresslevel=1) as compressed:
+        shutil.copyfileobj(source, compressed, 256 * 1024)
+
+
+def replay(cli, directory, env, timeout=480, pass_fds=()):
+    """Keep the verbose board state compressed and private until the CLI exits."""
+    with TemporaryFile(dir=directory) as trace:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            reader, writer = os.pipe()
+            with os.fdopen(writer, 'wb') as sink:
+                done = pool.submit(compress_trace, reader, trace)
+                result = subprocess.run(cli, cwd=directory, env=env, stdout=sink,
+                                        stderr=subprocess.PIPE, timeout=timeout, pass_fds=pass_fds)
+            done.result()
+        for line in result.stderr.decode('utf-8', errors='replace').splitlines():
+            if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
+                print(line, file=sys.stderr)
+        result.check_returncode()
+        trace.seek(0)
+        with gzip.GzipFile(mode='rb', fileobj=trace) as data:
+            return json.load(data)
 
 
 def movie_evidence(trace):
@@ -160,13 +176,15 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    hfr = current or meta['patch'] == spec['hfr_patch_sha256']
+    extended = current or meta['patch'] == spec['limits_patch_sha256']
+    hfr = extended or meta['patch'] == spec['hfr_patch_sha256']
     recorder = hfr or meta['patch'] == spec['record_patch_sha256']
     need(meta['commit']==spec['commit'] and (recorder or legacy or meta['patch']==spec['probe_patch_sha256'])
          and meta['executable']==sha(exe.read_bytes()),'Build does not match its receipt or the project pin.')
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
-    need(scene != 'extended' or current, 'Rebuild for extended movie profiles.')
+    need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
+    need(scene != '422' or current, 'Rebuild for 10-bit 4:2:2 recording.')
     need(not legacy or scene not in MOVIE_SCENES,
          'Movie scenes need the XP4 audio model. Rebuild in a new folder and pass --build.')
     return exe,meta

@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -215,15 +216,11 @@ def check_detail(tiles, frames):
 
 def check_motion(luma, frames, first_id=None, width=1920):
     """The white stripe advances one 8-pixel step per DMA across the chart."""
-    size, cycle = width * 4, width // 8
-    need(len(luma) == size * frames and frames > 1, 'Incomplete motion check')
+    cycle = width // 8
+    need(len(luma) == width * frames and frames > 1, 'Incomplete motion check')
     last = None
     for index in range(frames):
-        offset = index * size
-        # The leftmost bar is white. Read its portion in the dark end of the
-        # lower ramp, and the rest in the non-white part of the upper bars.
-        bottom = offset + 3 * width
-        row = luma[bottom:bottom+cycle] + luma[offset+cycle:offset+width]
+        row = luma[index*width:(index+1)*width]
         stripe = [x for x, value in enumerate(row) if value > 206]
         need(7 <= len(stripe) <= 17 and stripe[-1] - stripe[0] <= 16,
              'Missing or ambiguous motion marker at frame ' + str(index + 1))
@@ -236,9 +233,71 @@ def check_motion(luma, frames, first_id=None, width=1920):
     return frames - 1
 
 
-def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0):
+def check_format(video, width, height, chroma='422'):
+    need(video['codec_name'] == 'h264' and (video['width'], video['height']) == (width, height),
+         'Unexpected video format')
+    if chroma == '422':
+        need(video.get('pix_fmt') == 'yuv422p10le' and
+             video.get('profile') == 'High 4:2:2 Intra' and
+             str(video.get('bits_per_raw_sample')) == '10',
+             'Expected H.264 High 4:2:2 Intra, 10 bits per component')
+    else:
+        need(chroma == '420' and video.get('pix_fmt') == 'yuv420p', 'Expected legacy 8-bit 4:2:0')
+
+
+def check_422_tile(raw, frames, first):
+    """Check four adjacent scanlines at native precision before any conversion."""
+    tile = struct.Struct('<768H')  # 96 x 4 luma, 48 x 4 of each chroma component
+    need(frames > 0 and len(raw) == frames * tile.size, 'Truncated 4:2:2 sample rows')
+    worst = 0
+    for i, samples in enumerate(tile.iter_unpack(raw)):
+        for y in range(4):
+            # Mean of the center of each band must resolve adjacent 10-bit codes.
+            for band in range(4):
+                start = y * 96 + 24 * band + 4
+                error = sum(samples[start:start+16]) - 16 * (448 + band)
+                need(abs(error) < 8, f'Lost 10-bit luma step at frame {i+1}, row {y+1}')
+            cb, cr = (766, 254) if (first + i + y) % 2 else (257, 769)
+            for base, target in [(384, cb), (576, cr)]:
+                offset = base + 48 * y
+                row = samples[offset:offset+48]
+                deviation = max(abs(min(row) - target), abs(max(row) - target))
+                need(deviation <= 4, f'Lost 4:2:2 chroma at frame {i+1}, row {y+1}')
+                worst = max(worst, deviation)
+    return worst
+
+
+def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
+    """One decode feeds the full-frame hash and all independent marker crops."""
+    # Sample the leftmost white bar in the dark part of the lower ramp.
+    # Keep just the tested columns of each row, so 15k frames fit easily.
+    c = w // 8
+    motion = (f'extractplanes=y,scale={w}:4:flags=neighbor,split=2[lower][upper];'
+              f'[lower]crop={c}:1:0:3[a];[upper]crop={w-c}:1:{c}:0[b];[a][b]hstack')
+    outputs = {'bars': ('scale=32:18:flags=area', 'rgb24'),
+               'motion': (motion, 'gray')}
+    if frame_id:
+        outputs['digits'] = (f'crop=320:80:{w-408}:{h-144},extractplanes=y,scale=20:5:flags=area', 'gray')
+    if (w, h) != SIZES[FHD]:
+        outputs['detail'] = (f'crop=32:32:{w-64}:{h-48},extractplanes=y', 'gray')
+    if grain_side:
+        outputs['grain'] = (f'extractplanes=y,crop=64:1:{(w-grain_side)//2}:{h//4}', 'gray')
+    if chroma == '422':
+        outputs['chroma'] = ('crop=96:4:96:24', 'yuv422p10le')
+    command = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-threads', '4',
+               '-filter_threads', '1', '-i', path, '-map', '0:v:0', '-fps_mode', 'passthrough',
+               '-f', 'framemd5', '-', '-map', '0:a:0', '-f', 's24le', directory / 'pcm']
+    for name, (crop, fmt) in outputs.items():
+        command += ['-map', '0:v:0', '-vf', crop, '-fps_mode', 'passthrough',
+                    '-threads', '1', '-pix_fmt', fmt, '-f', 'rawvideo', directory / name]
+    return subprocess.check_output(command, text=True)
+
+
+def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0,
+                 chroma='422'):
     """Decode both streams and check display order, duration and picture changes."""
     level = level_for(size, fps)
+    frame_id = frame_id or chroma == '422'
     validate_grain(grain_side, size, fps, encoded, frame_id)
     w, h = SIZES[size]
     path = Path(path)
@@ -250,9 +309,7 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
     audio = [s for s in probe['streams'] if s['codec_type'] == 'audio']
     need(len(video) == len(audio) == 1, 'Expected video and audio tracks')
     v, a = video[0], audio[0]
-    need(v['codec_name'] == 'h264' and v.get('pix_fmt') == 'yuv420p' and
-         (v['width'], v['height']) == (w, h),
-         'Unexpected video format')
+    check_format(v, w, h, chroma)
     rate = RATES[fps]
     data = path.read_bytes()
     check_headers(data, Fraction(encoded, 1) / rate, fps, (w, h))
@@ -266,79 +323,69 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
     need(a['codec_name'] == 'pcm_s24le' and a['channels'] == 2 and a['sample_rate'] == '48000',
          'Unexpected audio format')
     check_packets(v, a, probe['packets'], rate, encoded)
-    result = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path,
-        '-map', '0:v:0', '-fps_mode', 'passthrough', '-f', 'framemd5', '-',
-        '-map', '0:a:0', '-f', 'null', '-'], text=True)
+    with TemporaryDirectory(prefix='gfx-movie-check-') as stage:
+        d = Path(stage)
+        result = decode_probes(path, w, h, frame_id, grain_side, chroma, d)
+        numbers = check_probes(d, result, v, a, w, h, encoded, frame_id, grain_side, chroma)
+    if grain_side:
+        sizes = [int(p['size']) for p in probe['packets'] if p['stream_index'] == v['index']]
+        hz = int(rate)
+        peak = max(sum(sizes[i:i+hz]) for i in range(encoded - hz + 1)) * 8
+        need(peak <= 240000000, 'Video exceeds the 240 Mbps test budget')
+        numbers.update(largest_video_sample_bytes=max(sizes), peak_one_second_bps=peak)
+    digest = subprocess.check_output([
+        'ffmpeg', '-nostdin', '-v', 'error', '-i', path, '-map', '0:v:0',
+        '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], text=True).strip()
+    need(digest.startswith('SHA256='), 'Missing video payload hash')
+    return dict(width=w, height=h, codec=v['codec_name'], pixel_format=v['pix_fmt'],
+                profile=v['profile'], bits_per_component=10 if chroma == '422' else 8,
+                h264_level=v['level'], timecode_base=base, timecode_samples=encoded,
+                first_timecode_label=first_label, timecode_drop_frame=rate.denominator == 1001,
+                video_payload_sha256=digest[7:],
+                fps=v['avg_frame_rate'], video_seconds=float(v['duration']),
+                video_bps=int(v['bit_rate']), decoded_frames=encoded,
+                bars_passed=encoded, silent_samples_per_channel=int(a['nb_frames']),
+                audio_codec=a['codec_name'], channels=a['channels'], sample_rate=int(a['sample_rate']),
+                audio_seconds=float(a['duration']), **numbers)
+
+
+def check_probes(d, result, v, a, w, h, encoded, frame_id, grain_side, chroma):
     frames = [line.split(',') for line in result.splitlines() if line and not line.startswith('#')]
     pts = [int(row[2]) for row in frames]
     need(30 <= len(frames) == int(v['nb_frames']) == encoded, 'Frame counts disagree')
     need(pts == list(range(len(frames))), 'Non-contiguous video timestamps')
     unique = len({row[-1].strip() for row in frames})
     need(unique > 1, 'Decoded movie has no motion')
-    pixels = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-        '-vf', 'scale=32:18:flags=area', '-fps_mode', 'passthrough',
-        '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'])
-    check_bars(pixels, len(frames))
-    luma = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-        '-vf', f'extractplanes=y,scale={w}:4:flags=neighbor', '-fps_mode', 'passthrough',
-        '-f', 'rawvideo', '-'])
-    numbers = {}
+    check_bars((d / 'bars').read_bytes(), encoded)
+    numbers = dict(unique_frames=unique)
     if frame_id:
-        tiles = subprocess.check_output([
-            'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-            '-vf', f'crop=320:80:{w-408}:{h-144},extractplanes=y,scale=20:5:flags=area',
-            '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
-        first, last = check_frame_ids(tiles, encoded)
+        first, last = check_frame_ids((d / 'digits').read_bytes(), encoded)
         need(unique == encoded, 'Expected a distinct image for each numbered frame')
         numbers.update(first_dma_id=first, last_dma_id=last)
-    transitions = check_motion(luma, len(frames), numbers.get('first_dma_id'), w)
-    if size != FHD:
-        detail = subprocess.check_output([
-            'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-            '-vf', f'crop=32:32:{w-64}:{h-48},extractplanes=y',
-            '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
-        check_detail(detail, encoded)
+    numbers['motion_steps'] = check_motion((d / 'motion').read_bytes(), encoded,
+                                            numbers.get('first_dma_id'), w)
+    if chroma == '422':
+        maximum = check_422_tile((d / 'chroma').read_bytes(), encoded, numbers['first_dma_id'])
+        numbers.update(chroma_frames=encoded, luma_step_frames=encoded, max_chroma_error=maximum)
+    if (w, h) != SIZES[FHD]:
+        check_detail((d / 'detail').read_bytes(), encoded)
         numbers['detail_frames'] = encoded
     if grain_side:
-        grain = subprocess.check_output([
-            'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-            '-vf', f'extractplanes=y,crop=64:1:{(w-grain_side)//2}:{h//4}',
-            '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
-        sizes = [int(p['size']) for p in probe['packets'] if p['stream_index'] == v['index']]
-        hz = int(rate)
-        peak = max(sum(sizes[i:i+hz]) for i in range(encoded - hz + 1)) * 8
-        need(peak <= 240000000, 'Video exceeds the 240 Mbps test budget')
+        grain = (d / 'grain').read_bytes()
         numbers.update(grain_side=grain_side, grain_frames=encoded,
-                       max_grain_mae=check_grain(grain, encoded, numbers['first_dma_id']),
-                       largest_video_sample_bytes=max(sizes), peak_one_second_bps=peak)
-    samples = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:a:0',
-        '-f', 's24le', '-'])
+                       max_grain_mae=check_grain(grain, encoded, numbers['first_dma_id']))
+    samples = (d / 'pcm').read_bytes()
     need(len(samples) == int(a['nb_frames']) * 6 and not any(samples),
          'Expected a complete silent audio track')
-    digest = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-i', path, '-map', '0:v:0',
-        '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], text=True).strip()
-    need(digest.startswith('SHA256='), 'Missing video payload hash')
-    return dict(width=v['width'], height=v['height'], codec=v['codec_name'],
-                h264_level=v['level'], motion_steps=transitions, timecode_base=base,
-                timecode_samples=encoded, first_timecode_label=first_label,
-                timecode_drop_frame=rate.denominator == 1001,
-                video_payload_sha256=digest[7:],
-                fps=v['avg_frame_rate'], video_seconds=float(v['duration']),
-                video_bps=int(v['bit_rate']), decoded_frames=len(frames), unique_frames=unique,
-                bars_passed=len(frames), silent_samples_per_channel=len(samples) // 6,
-                audio_codec=a['codec_name'], channels=a['channels'], sample_rate=int(a['sample_rate']),
-                audio_seconds=float(a['duration']), **numbers)
+    return numbers
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('path', type=Path, help='Unmodified simulator test chart MOV')
     parser.add_argument('--fps', choices=RATES, required=True)
+    parser.add_argument('--chroma', choices=('422', '420'), default='422',
+                        help='Expect 10-bit 4:2:2. Use 420 only for historical measurements.')
     parser.add_argument('--size', choices=SIZES, default=FHD)
     parser.add_argument('--frames', type=int, required=True, help='Expected number of pictures')
     parser.add_argument('--frame-id', action='store_true', help='Verify the five-digit DMA counter')
@@ -351,7 +398,7 @@ def main():
     need(30 <= args.frames <= maximum, f'Expected 30 to {maximum} frames')
     need(0 <= args.first_label <= maximum, 'Invalid initial timecode')
     print(json.dumps(inspect_clip(path, args.frames, args.fps, args.frame_id,
-                                  args.size, args.grain_side, args.first_label), indent=2))
+                                  args.size, args.grain_side, args.first_label, args.chroma), indent=2))
 
 
 if __name__ == '__main__':

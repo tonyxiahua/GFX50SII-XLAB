@@ -1,0 +1,404 @@
+{
+  "as_of": "2026-12-22",
+  "scope": "Mac simulation only. Guest-muxed MOV from numbered synthetic MOVDC charts, host 10-bit libx264 High 4:2:2 Intra, 48 kHz stereo 24-bit PCM silence. No RAW DMA frames or camera tests.",
+  "coverage": "Every take passed frame count, decoded IDs, low luma steps, per-line chroma, unique pictures, motion, video and audio timings, timecode labels, silence, AVFoundation playback and exact seeks. All enlarged charts passed per-frame line pairs. queue_hz is null when full-session cadence was not measured.",
+  "current_build": "5e88650100",
+  "upstream": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+  "dat_sha256": "550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29",
+  "r23_sha256": "cc7dc8d13b5ce8aa595e994d3461afb90dbc6b92d3e5eacf9790ce2cdc463392",
+  "builds": {
+    "5e88650100": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "5e8865010003b51ee1e7d7b3bae30ef730ac78c2531b3aac82218150fcebb3c6",
+      "executable": "2465b393048903ba23eb689145895c8855f7ed622723168e30eca34fe92e2815"
+    }
+  },
+  "totals": {
+    "files": 5,
+    "decoded_frames": 1440,
+    "exact_seeks": 79,
+    "sessions": 5,
+    "two_take_sessions": 0,
+    "current": {
+      "files": 5,
+      "decoded_frames": 1440,
+      "exact_seeks": 79
+    }
+  },
+  "windows": {
+    "1920x1080": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        5675,
+        5676
+      ],
+      "packed_input_width": 1920,
+      "estimated_source": [
+        2660.156,
+        1496.602
+      ],
+      "dma_width": 1920,
+      "dimension_bits": 11
+    },
+    "3840x2160": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        2837,
+        2836
+      ],
+      "packed_input_width": 3840,
+      "estimated_source": [
+        2659.688,
+        1495.547
+      ],
+      "dma_width": 3840,
+      "dimension_bits": 12
+    },
+    "2656x1494": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        4099,
+        4102
+      ],
+      "packed_input_width": 2658,
+      "estimated_source": [
+        2659.947,
+        1496.188
+      ],
+      "dma_width": 2688,
+      "dimension_bits": 12
+    }
+  },
+  "sessions": {
+    "f120": {
+      "build": "5e88650100",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2351,
+      "audio_silent_tail": 0,
+      "files": [
+        "f120"
+      ]
+    },
+    "f60": {
+      "build": "5e88650100",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2303,
+      "audio_silent_tail": 0,
+      "files": [
+        "f60"
+      ]
+    },
+    "stock": {
+      "build": "5e88650100",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "29.97",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 90,
+      "audio_converted": 1866,
+      "audio_silent_tail": 0,
+      "files": [
+        "stock"
+      ]
+    },
+    "u60": {
+      "build": "5e88650100",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2296,
+      "audio_silent_tail": 0,
+      "files": [
+        "u60"
+      ]
+    },
+    "window": {
+      "build": "5e88650100",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2156,
+      "audio_silent_tail": 0,
+      "files": [
+        "window"
+      ]
+    }
+  },
+  "recordings": {
+    "f120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 6241948,
+      "level": 51,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 198.225,
+      "queue_hz": 120.0186,
+      "exact_seeks": 17,
+      "bytes": 10800640,
+      "sha256": "28cdf10ecbd2c2893ee60f9a80c389372f88a53d7a996361ec4984f6f643e569",
+      "video_payload_sha256": "4e319af88630d37c52606b3aabc8a0290e7ec0c1043d5cbeb4971d5a20addf1a",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 600,
+      "luma_step_frames": 600,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 600,
+      "unique_frames": 600,
+      "motion_steps": 599,
+      "avfoundation_v210_verified": true,
+      "input_span_ms": 4990.892,
+      "shortest_interval_ms": 7.586,
+      "longest_interval_ms": 8.951,
+      "last_to_stop_ms": 484.06
+    },
+    "f60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 3077588,
+      "level": 42,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.321,
+      "queue_hz": 60.0011,
+      "exact_seeks": 17,
+      "bytes": 8820736,
+      "sha256": "5b4abc1a0668b909019575ecadf44e4c184066f2a79cab6d6d88a250278a5bfb",
+      "video_payload_sha256": "dbb2f40be0401d01ed94fc1cb3f91071f8616823f4ee4d45639e2b937097f627",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 300,
+      "luma_step_frames": 300,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 300,
+      "unique_frames": 300,
+      "motion_steps": 299,
+      "avfoundation_v210_verified": true,
+      "input_span_ms": 4983.239,
+      "shortest_interval_ms": 15.681,
+      "longest_interval_ms": 18.076,
+      "last_to_stop_ms": 992.602
+    },
+    "stock": {
+      "fps": "30000/1001",
+      "frames": 90,
+      "seconds": 3.003,
+      "video_bps": 1505166,
+      "level": 40,
+      "pcm_per_channel": 144144,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        747
+      ],
+      "go_to_first_ms": 437.986,
+      "queue_hz": 30.0025,
+      "exact_seeks": 13,
+      "bytes": 6885888,
+      "sha256": "d630fa092d40d5a5f7749f7b4fc7f0315be654fdc8c41c7378c7c6d7cbeaa4b6",
+      "video_payload_sha256": "4f8a5d38f0c85f9ad2925a11bcbe3e03f2d6e77c8be9f6f2f2d7928393575e8a",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 90,
+      "luma_step_frames": 90,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 90,
+      "unique_frames": 90,
+      "motion_steps": 89,
+      "avfoundation_v210_verified": true,
+      "input_span_ms": 2966.42,
+      "shortest_interval_ms": 30.066,
+      "longest_interval_ms": 33.906,
+      "last_to_stop_ms": 2071.358
+    },
+    "u60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 3199905,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.599,
+      "queue_hz": 60.0014,
+      "exact_seeks": 17,
+      "bytes": 8896512,
+      "sha256": "9db7ca3fb8c51cff8edf5afec15932e6e826a2efc978fb7e2d81a9dde2a07af1",
+      "video_payload_sha256": "d195779722b9aa0ecd6f7db223e02b76e3bfd73386985173d18431b58b9f0154",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 300,
+      "luma_step_frames": 300,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 300,
+      "unique_frames": 300,
+      "motion_steps": 299,
+      "avfoundation_v210_verified": true,
+      "input_span_ms": 4983.217,
+      "shortest_interval_ms": 14.747,
+      "longest_interval_ms": 18.58,
+      "last_to_stop_ms": 993.738
+    },
+    "window": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 2189832,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 436.383,
+      "queue_hz": 29.9911,
+      "exact_seeks": 15,
+      "bytes": 8267776,
+      "sha256": "af578ad4ee67aa309f49de1e08ce2fd0bd4f13f173392ac77544594fb355390a",
+      "video_payload_sha256": "29dfe6bda25df12e9bd1718f14273b276c5767a4827b2de7daba897dbecc909d",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 150,
+      "luma_step_frames": 150,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 150,
+      "unique_frames": 150,
+      "motion_steps": 149,
+      "avfoundation_v210_verified": true,
+      "input_span_ms": 4968.145,
+      "shortest_interval_ms": 29.835,
+      "longest_interval_ms": 35.652,
+      "last_to_stop_ms": 2105.839
+    }
+  },
+  "validation": {
+    "libx264": "0.165.3222",
+    "ffmpeg": "9.0.2",
+    "macOS": "27.0",
+    "color_marker": {
+      "crop": [
+        96,
+        24,
+        96,
+        4
+      ],
+      "luma": [
+        448,
+        449,
+        450,
+        451
+      ],
+      "cb_cr_by_row_and_dma_parity": [
+        [
+          257,
+          769
+        ],
+        [
+          766,
+          254
+        ]
+      ],
+      "chroma_tolerance": 4
+    },
+    "negative_controls": {
+      "collapsed": "Lost 4:2:2 chroma at frame 1, row 1",
+      "rounded": "Lost 10-bit luma step at frame 1, row 1",
+      "duplicate": {
+        "target_frame": 74,
+        "source_frame": 65,
+        "sample_bytes": 6118
+      },
+      "dup_ffmpeg": "Stopped. Non-contiguous DMA ID at frame 74",
+      "dup_swift": "invalid(\"unchanged chroma at frame 74\")",
+      "legacy_ffmpeg": "Stopped. Expected H.264 High 4:2:2 Intra, 10 bits per component",
+      "legacy_swift": "invalid(\"missing 10-bit High 4:2:2 Intra SPS\")"
+    },
+    "source_clip": "f60"
+  }
+}
