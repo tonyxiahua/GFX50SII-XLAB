@@ -3,6 +3,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import stat
+import struct
 import sys
 import zipfile
 
@@ -26,12 +27,38 @@ def read(path, n):
         return f.read(n+1)
 
 
+def mac_sidecar(path):
+    """Recognize the bounded two-entry AppleDouble layout seen on macOS exFAT."""
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or not 82 <= info.st_size <= 65536:
+        return False
+    with path.open('rb') as f:
+        header = f.read(50)
+    if len(header) != 50:
+        return False
+    signature = struct.unpack_from('>II16sH', header)
+    if signature != (0x51607, 0x20000, b'Mac OS X        ', 2):
+        return False
+    first, start, length, second, offset, remainder = struct.unpack_from('>6I', header, 26)
+    return (first == 9 and start == 50 and length >= 32 and second == 2
+            and offset == start + length and offset + remainder == info.st_size)
+
+
 def check(source):
     need(not source.is_symlink(),'Use the real path, not a symlink')
     if source.is_dir():
         entries={f.name for f in source.iterdir()}
         need(set(FILES)<=entries,'Missing: '+', '.join(sorted(set(FILES)-entries)))
-        other=[n for n in entries-set(FILES) if n.upper().endswith(('.BIN','.DAT','.CFG','.OK')) or n.upper().startswith('FF')]
+        other=[]
+        for name in entries-set(FILES):
+            # FFDB is also found on camera-formatted cards. Only allow a real
+            # directory at that name, without following a link or reading inside.
+            if name.upper()=='FFDB' and stat.S_ISDIR((source/name).lstat().st_mode):
+                continue
+            if name.startswith('._') and name[2:] in FILES and mac_sidecar(source/name):
+                continue
+            if name.upper().endswith(('.BIN','.DAT','.CFG','.OK')) or name.upper().startswith('FF'):
+                other.append(name)
         need(not other,'Unexpected root entries. Use a clean test folder/card: '+', '.join(sorted(other)))
         data={n:read(source/n,FILES[n][0]) for n in FILES}
     else:

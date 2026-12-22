@@ -1,0 +1,102 @@
+"""Card-root checks using local stand-ins only, with no camera files."""
+import contextlib
+import hashlib
+import io
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+import check_card
+
+
+class CardRoot(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        entries = {}
+        for name in check_card.FILES:
+            data = name.encode('ascii')
+            (self.root / name).write_bytes(data)
+            entries[name] = (len(data), hashlib.sha256(data).hexdigest())
+        mocked = patch.object(check_card, 'FILES', entries)
+        mocked.start()
+        self.addCleanup(mocked.stop)
+
+    def check(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            check_card.check(self.root)
+
+    def test_preserve_existing_data_directories(self):
+        for folder, name in (('DCIM', 'file.JPG'), ('FFDB', 'data.DAT'), ('XLAB50S', 'SAMPLE.ZIP')):
+            (self.root / folder).mkdir()
+            (self.root / folder / name).write_bytes(b'existing')
+
+        def contents():
+            return {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+
+        before = contents()
+        self.check()
+        self.assertEqual(contents(), before)
+
+    def test_no_exception_for_an_ffdb_file_link_or_other_root_payload(self):
+        for name in ('FFDB', 'FFDB.BIN', 'OTHER.DAT', 'FFMOD.OLD', 'OTHER.CFG', 'OLD.OK'):
+            with self.subTest(name=name):
+                f = self.root / name
+                f.write_bytes(b'stale')
+                with self.assertRaisesRegex(ValueError, 'Unexpected root entries'):
+                    self.check()
+                f.unlink()
+        (self.root / 'FFDB').symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'Unexpected root entries'):
+            self.check()
+        (self.root / 'FFDB').unlink()
+        (self.root / 'FFOTHER').mkdir()
+        with self.assertRaisesRegex(ValueError, 'Unexpected root entries'):
+            self.check()
+
+    def test_still_requires_exact_payload_with_database_folder_present(self):
+        (self.root / 'FFDB').mkdir()
+        boot = self.root / 'FFBOOT.BIN'
+        boot.write_bytes(b'x' * boot.stat().st_size)
+        with self.assertRaisesRegex(ValueError, 'Mismatch'):
+            self.check()
+        boot.unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            self.check()
+
+    def test_only_recognize_bounded_appledouble_for_an_exact_companion(self):
+        header = struct.pack('>II16sH', 0x51607, 0x20000, b'Mac OS X        ', 2)
+        data = header + struct.pack('>6I', 9, 50, 3760, 2, 3810, 286) + bytes(4046)
+        for name in check_card.FILES:
+            (self.root / ('._' + name)).write_bytes(data)
+        self.check()
+        # These files are metadata, and must not stand in for the payload.
+        path = self.root / 'FFINIT.BIN'
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            self.check()
+        path.write_bytes(b'FFINIT.BIN')
+        foreign = self.root / '._OTHER.BIN'
+        foreign.write_bytes(data)
+        with self.assertRaisesRegex(ValueError, 'Unexpected root entries'):
+            self.check()
+        foreign.unlink()
+        companion = self.root / '._FFBOOT.BIN'
+        for bad in (b'stale', data[:-1], data + bytes(65536), bytes(4096),
+                    header + struct.pack('>6I', 9, 50, 3760, 2, 3809, 287) + bytes(4046)):
+            companion.write_bytes(bad)
+            with self.assertRaisesRegex(ValueError, 'Unexpected root entries'):
+                self.check()
+        companion.unlink()
+        companion.symlink_to(self.root / '._FFINIT.BIN')
+        with self.assertRaisesRegex(ValueError, 'Unexpected root entries'):
+            self.check()
+
+
+if __name__ == '__main__':
+    unittest.main()
