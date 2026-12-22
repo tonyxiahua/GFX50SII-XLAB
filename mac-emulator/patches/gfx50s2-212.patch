@@ -394,7 +394,7 @@ index c310075..89977af 100644
                          if self.enabled(link) {
                              let cause = 0x108 + link as u64 * 0x100;
 diff --git a/crates/emulator-xp4-board/src/catalog.rs b/crates/emulator-xp4-board/src/catalog.rs
-index e6aedcc..ca5b5f7 100644
+index e6aedcc..a03b033 100644
 --- a/crates/emulator-xp4-board/src/catalog.rs
 +++ b/crates/emulator-xp4-board/src/catalog.rs
 @@ -468,6 +468,20 @@ impl Catalog {
@@ -418,7 +418,7 @@ index e6aedcc..ca5b5f7 100644
              } else {
                  plain.push(json!([block.base(), high]));
              }
-@@ -601,6 +615,13 @@ impl Catalog {
+@@ -601,6 +615,21 @@ impl Catalog {
          if let Some(channels) = board["xp4_storage_dma_linked"]["channels"].as_array() {
              out.insert("storage_dma_linked".into(), json!(channels));
          }
@@ -428,6 +428,14 @@ index e6aedcc..ca5b5f7 100644
 +                json!({"transfer_bytes": 65536, "delay_ticks": 64}),
 +            );
 +            out.insert("sensor_single_read_descriptor".into(), json!(true));
++            // Optional GFX50S II queue observation. Borrow XP4 transport
++            // timings only. Leave both codecs unset: no fabricated NALs.
++            if std::env::var("GFX50S2_VPU_PROBE").as_deref() == Ok("1") {
++                out.insert("mali_v61".into(), json!({
++                    "base": 0xffe00000u64, "irq": 138, "ticks": 54000,
++                    "queues": 0x10079000, "go_state_change": true, "stop_state_change": true
++                }));
++            }
 +        }
          let cpu_tick = || {
              self.soc["clocks"]
@@ -742,10 +750,10 @@ index aea6857..b51b2ae 100644
      // Digests are taken on core 0's first entry only: they read all of the requested ranges.
 diff --git a/catalog/bodies/gfx50s2/body.json b/catalog/bodies/gfx50s2/body.json
 new file mode 100644
-index 0000000..5d78b6a
+index 0000000..c467fa1
 --- /dev/null
 +++ b/catalog/bodies/gfx50s2/body.json
-@@ -0,0 +1,449 @@
+@@ -0,0 +1,455 @@
 +{
 +  "$schema": "https://fujimod.com/schemas/body.schema.json",
 +  "schema": 1,
@@ -983,6 +991,12 @@ index 0000000..5d78b6a
 +          "page_ticks": 512
 +        },
 +        "jedec_id": 1727276
++      },
++      "xp4_storage_dma_audio": {
++        "basis": "GFX50S II 2.12 movie entry requests 5760-byte linked blocks on channel 4 from 0xfff4f000. Use the XP4 X-T4 silent audio model for receive and monitoring, with assumed timing and end-of-list interrupts. No hardware audio capture.",
++        "channels": [4, 8],
++        "bytes_per_second": 384000,
++        "irq_at_end": true
 +      },
 +      "spi_inputs": {
 +        "1": {

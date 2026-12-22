@@ -11,7 +11,9 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from images import HERE, DAT_HASH, RAM_HASH, ZIP_HASH, prepare, local, sha, need
 
-SCENES = ('language', 'live', 'menu', 'film', 'halo')
+MOVIE_SCENES = ('movie', 'movie-menu', 'movie-mode', 'movie-film', 'movie-probe')
+R23_SCENES = ('film', 'halo', 'movie-film')
+SCENES = ('language', 'live', 'menu', 'film', 'halo') + MOVIE_SCENES
 
 
 def buttons(keys, start, step=1060):
@@ -38,11 +40,43 @@ def buttons(keys, start, step=1060):
 
 def timeline(scene, extra):
     need(len(extra)<=48 and set(extra)<=set('udlrobsq.'),'Use up to 48 keys from udlrobsq.')
+    if scene == 'movie-probe':
+        need(not extra, 'The bounded VPU probe does not accept extra keys.')
+        actions, end = timeline('menu', '')
+        # Setup > Button/Dial > Shoot without lens > On (virtual settings).
+        seq = 'ldddd....r.dddr..dddddddd..ruo........s'
+        actions += buttons(seq, end + 700, 1250)
+        switch = end + len(seq) * 1250 + 6300
+        actions.append(dict(at_ms=switch, gpio=dict(port=7, pin=5, high=False)))
+        # Full shutter press, with S1 held while S2 is down. Stop observation
+        # early: the model intentionally never returns an encoded picture.
+        start = switch + 8200
+        for delay, pin, released in ((700, 0, False), (1100, 1, False),
+                                     (1400, 1, True), (1500, 0, True)):
+            actions.append(dict(at_ms=start + delay, gpio=dict(port=0, pin=pin, high=released)))
+        return actions, start + 3500
     actions = []
     end = 12000
     if scene!='language':
         actions += buttons('uuuo.bb.o',12700)
         end = 23340
+    if scene in MOVIE_SCENES:
+        # This is a latching switch, not a press/release pair. Wait for the
+        # display restart and the silent audio rings before opening the menu.
+        actions.append(dict(at_ms=24040, gpio=dict(port=7, pin=5, high=False)))
+        end = 31500
+        if scene in ('movie-menu', 'movie-mode'):
+            actions += buttons('o', 32200)
+            end = 34800
+            if scene == 'movie-mode':
+                actions += buttons('r', 35500)
+                end = 38100
+        if scene == 'movie-film':
+            # Movie image quality has a separate film selector. Leave 8T
+            # highlighted so the caller can inspect it or confirm with o.
+            actions += buttons('o..ldr', 32200, 1250)
+            actions += buttons('r.uuuu..', 42800, 1250)
+            end = 55200
     if scene in ('menu','film','halo'):
         actions += buttons('..s..o',24040)
         end = 31500
@@ -58,12 +92,72 @@ def timeline(scene, extra):
     return actions, end
 
 
-def check_build(build):
+def session_env(scene):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('GFX', 'XT5', 'FUJIMOD_'))}
+    env['FUJIMOD_HANDOVER_CACHE'] = '0'
+    if scene == 'movie-probe':
+        env['GFX50S2_VPU_PROBE'] = '1'
+    return env
+
+
+def replay(cli, directory, env):
+    """Read the emulator trace locally. Hide only its repetitive scaler log."""
+    trace = directory / 'trace.json'
+    with trace.open('wb') as f:
+        result = subprocess.run(cli, cwd=directory, env=env, stdout=f,
+                                stderr=subprocess.PIPE, timeout=480)
+    for line in result.stderr.decode('utf-8', errors='replace').splitlines():
+        if not line.startswith('LAB STILL xp4-still-reszl ticks='):
+            print(line, file=sys.stderr)
+    result.check_returncode()
+    return json.loads(trace.read_bytes())
+
+
+def movie_evidence(trace):
+    """Only retain DMA block counts. No guest memory or simulated samples."""
+    devices = trace['state']['bus']['devices']
+    dma = next((d['state'] for d in devices if d['kind'] == 'xp4-dma'), None)
+    need(dma and len(dma['channels']) > 8, 'Missing XP4 audio DMA state')
+    counts = {str(i): dma['channels'][i]['completed'] for i in (4, 8)}
+    need(counts['4'] > 0, 'No simulated movie audio input observed')
+    return dict(completed_blocks=counts, source='XP4 silent audio model')
+
+
+def vpu_evidence(devices):
+    """Count requests only. Keep raw descriptors and guest addresses private."""
+    vpu = next((d['state'] for d in devices if d['kind'] == 'xp4-mali-v61'), None)
+    need(vpu and vpu['received'] > 0, 'No VPU queue requests observed')
+    need(not vpu.get('encoded'), 'Unexpected simulated encoder output')
+    commands = [header & 0xffff for _, page, header in vpu.get('history', []) if page == 0]
+    return dict(received=vpu['received'], sent=vpu['sent'], frames_seen=vpu.get('frames_seen', 0),
+                go=1001 in commands, set_options=commands.count(0x3f2), encoded=0)
+
+
+def observations(scene, trace):
+    """Export just the last two timing words for comparisons, never infer fps."""
+    if scene != 'live' and scene not in MOVIE_SCENES:
+        return {}
+    devices = trace['state']['bus']['devices']
+    sensor = next((d['state'] for d in devices if d['kind'] == 'imaging-sensor'), {})
+    regs = sensor.get('command', {}).get('registers', {})
+    words = {hex(off): '0x%08x' % regs[str(off)] for off in (0x194, 0x198) if str(off) in regs}
+    result = dict(timing_words=words)
+    if scene in MOVIE_SCENES:
+        result['movie_audio'] = movie_evidence(trace)
+    if scene == 'movie-probe':
+        result['vpu'] = vpu_evidence(devices)
+    return result
+
+
+def check_build(build, scene):
     spec=json.loads((HERE/'pin.json').read_bytes())
     meta=json.loads((build/'build.json').read_bytes())
     exe=build/'fujimod-emulator'
-    need(meta['commit']==spec['commit'] and meta['patch']==spec['patch_sha256']
+    legacy = meta['patch'] == spec['previous_patch_sha256']
+    need(meta['commit']==spec['commit'] and (legacy or meta['patch']==spec['patch_sha256'])
          and meta['executable']==sha(exe.read_bytes()),'Build does not match its receipt or the project pin.')
+    need(not legacy or scene not in MOVIE_SCENES,
+         'Movie scenes need the XP4 audio model. Rebuild in a new folder and pass --build.')
     return exe,meta
 
 
@@ -77,15 +171,14 @@ def main():
     p.add_argument('--keys',default='',help='Optional extra keys e.g. dddr.  See README.')
     p.add_argument('--keep',action='store_true',help='Keep a PRIVATE full memory snapshot in the output')
     args=p.parse_args()
-    need(args.r23 or args.scene not in ('film','halo'),'This scene needs --r23')
+    need(args.r23 or args.scene not in R23_SCENES,'This scene needs --r23')
     actions,ms=timeline(args.scene,args.keys)
     build=local(args.build)
-    exe,receipt=check_build(build)
+    exe,receipt=check_build(build,args.scene)
     out=local(args.out)
     need(not out.exists(),'--out must be a new folder')
     out.mkdir(mode=0o700,parents=True)
-    env={k:v for k,v in os.environ.items() if not k.startswith(('GFX','XT5','FUJIMOD_'))}
-    env['FUJIMOD_HANDOVER_CACHE']='0'
+    env=session_env(args.scene)
     with TemporaryDirectory(dir=out,prefix='private-') as tmp:
         d=Path(tmp)
         hashes=prepare(args.dat,args.r23,build/'src',d)
@@ -96,9 +189,7 @@ def main():
             args_cli+=['--actions',json.dumps(actions,separators=(',',':'))]
         if args.keep:
             args_cli+=['--save-snapshot',d/'private.snap']
-        with (d/'trace.json').open('wb') as f:
-            subprocess.run(args_cli,cwd=d,env=env,stdout=f,check=True,timeout=480)
-        run=json.loads((d/'trace.json').read_bytes())
+        run=replay(args_cli,d,env)
         steps=run['instructions']
         need(run['cpu_backend']=='dynarmic' and len(steps)==4 and min(steps)>0,'Incomplete XP4 session')
         need(not run['state']['failure'] and not run['discovery_callee_stubs'],'Stopped or stubbed guest')
@@ -110,6 +201,7 @@ def main():
                     scene=args.scene,extra_keys=args.keys,requested_ms=ms,instructions=steps,
                     cpu_backend=run['cpu_backend'],screen_size=struct.unpack_from('>II',png,16),
                     screen_sha256=sha(png),events=actions)
+        result.update(observations(args.scene, run))
         (d/'screen.png').rename(out/'screen.png')
         if args.keep:
             (d/'private.snap').rename(out/'private.snap')

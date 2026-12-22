@@ -1,14 +1,14 @@
 {
   "upstream": "https://github.com/justjake/fujimod.git",
   "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-  "patch_sha256": "eab1b27adf01760358d11b1791a610460da3ea4a837b4f47b4c174cf11c82ec8",
+  "patch_sha256": "db65e856dae30d5e05664c4af8c29f6e7f5af21830fb58a60928d1614466afe9",
   "files": {
     "crates/emulator-cli/src/bin/fujimod-emulator.rs": "b0c6270afa24f300a4ca6e11cc5a48680b30501b5c7e5f077f3209eca113ce09",
     "crates/emulator-exr2-serial/src/serial_dma.rs": "e6fd52c849943bc6773f980dcc40d7d44d09f6fa4c3312159c8b63a1f78e9def",
     "crates/emulator-ip/src/jpeg.rs": "3ad444a839da507271605a4f63a2aa3ac7073f5b1fdbb5832faec3e1ad09591c",
     "crates/emulator-sensor-input/src/sensor.rs": "faa34b06525c3fc841678de4594ad8273e8f9aab48942888b09229602bc4f0e6",
     "crates/emulator-sensor-input/src/slvs.rs": "0a57eb9927140d00bce73276d86aefd67bd712a8decafd9b38c8b0e6a1ccc744",
-    "crates/emulator-xp4-board/src/catalog.rs": "59e88afb9dd9c1ab3db7f86a18d5deb1b4adfe330e991cbfbd7868fdbd83a7a5",
+    "crates/emulator-xp4-board/src/catalog.rs": "8012654a04cee35a8439493c842dcc4cfc7390e534183dc2f42811cc56193038",
     "crates/emulator-xp4-board/src/still.rs": "8c355c17b5d83676c31c894fa6584ea06ff92e6cd03a6ba51fffeb4d6f6bd68f",
     "crates/emulator-xp4-io/src/checksum_power_serial.rs": "c75f3365cc4a01137d2f39d12af3be3722b27ef196aa37ba3398c2dc096f7461",
     "crates/emulator-xp4-io/src/register_bank.rs": "a9d6ec0d2124127ecc56d6e15dbebab3f30724e9daccdc128d8a996f7e1639c2",
@@ -16,7 +16,7 @@
     "crates/emulator-xp4-storage/src/dotlcd.rs": "1a9bbfcfafc2f16b5e1bd8535cbec32e3bb64ff861330c9d55df2c29998c9733",
     "crates/emulator-xp4-storage/src/storage.rs": "6d6453052883d58961191a358869d24433dc41850cd8e0a70e095d0679f9c671",
     "crates/emulator/src/board/observe.rs": "86bf409f865275913005370c9ead996d11628875cb4abf8e9adb202ba9887df5",
-    "catalog/bodies/gfx50s2/body.json": "62812ba2257a4e21a752c2a60632af4525418a60b87cb861ee5089a99887e012",
+    "catalog/bodies/gfx50s2/body.json": "e9f166037242aba8b7527a828625770c31479e5c89d02aa3c47cc458ba902bff",
     "catalog/bodies/gfx50s2/controls.json": "ac14ce720ffc5541d4b805b296c58360fc2aa68c64a7e073d46d79382f9e3561",
     "catalog/firmware/gfx50s2/2.12/application-startup.generated.json": "44179fb9b299e5be1ef0954e6422d3dfccd0064284285e895a7c94d1dc88ab12",
     "catalog/firmware/gfx50s2/2.12/firmware.json": "f1bbcde8a288ba2a2743112c92eb1141b310b514219a6df8d0ac055f4ee18a92",
@@ -36,5 +36,6 @@
     "crates/emulator-cpu-dynarmic/vendor/dynarmic/externals/zydis/dependencies/zycore": "38d4f0285e6157ee840ea82a9b90aba71c8a705d",
     "crates/emulator-cpu-unicorn/vendor/unicorn": "e9e4219a9c394018a017fe7fe7348bf32d53cc1b",
     "crates/emulator-cpu-unicorn/vendor/unicorn/docs/Unicorn_Engine_Documentation": "db5434ad4e40c6657766aa6a54eafd92af38192e"
-  }
+  },
+  "previous_patch_sha256": "eab1b27adf01760358d11b1791a610460da3ea4a837b4f47b4c174cf11c82ec8"
 }

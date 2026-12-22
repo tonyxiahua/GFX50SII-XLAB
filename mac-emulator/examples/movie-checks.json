@@ -1,0 +1,279 @@
+{
+  "verified_on": "2026-12-21",
+  "scope": "Emulated controls, colour bars and silent DMA. No camera, SD boot or encoded output.",
+  "patch_sha256": {
+    "audio-only": "449917fa9bbd5e826ab501403e005d0c3829c6af4270a2f9dba70066a0dece2f",
+    "probe-capable": "db65e856dae30d5e05664c4af8c29f6e7f5af21830fb58a60928d1614466afe9"
+  },
+  "timing_low16": "Sensor command offsets +0x194 and +0x198 at end of run",
+  "audio_blocks": "Counts for the XP4 DMA channels in the host model",
+  "sessions": {
+    "stock-movie": {
+      "input": "stock",
+      "scene": "movie",
+      "keys": "",
+      "screen_sha256": "dfe56996f7478afd6dcc5f9242e71f87a0072bed0788e690ac1229075c271c35",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 349,
+        "8": 344
+      },
+      "build": "audio-only"
+    },
+    "stock-movie-menu": {
+      "input": "stock",
+      "scene": "movie-menu",
+      "keys": "",
+      "screen_sha256": "0b68acaf40aeb7557b7bc0963d70a8c4e2aebc40495f7bc27340a5a3807c046c",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 567,
+        "8": 562
+      },
+      "build": "audio-only"
+    },
+    "stock-movie-mode": {
+      "input": "stock",
+      "scene": "movie-mode",
+      "keys": "",
+      "screen_sha256": "41d15f8076176010b6853dd3d0792e81d6af4bade82e83c21ac32dd0e5ef2bed",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 785,
+        "8": 780
+      },
+      "build": "audio-only"
+    },
+    "stock-movie-25": {
+      "input": "stock",
+      "scene": "movie-mode",
+      "keys": "do....s",
+      "screen_sha256": "060eea100dcf9328d988a4a2887d05bc336e4d5620032072c2a4bd1c5e49b3ff",
+      "timing_low16": [
+        1728,
+        1250
+      ],
+      "audio_blocks": {
+        "4": 1494,
+        "8": 1489
+      },
+      "build": "audio-only"
+    },
+    "stock-movie-24": {
+      "input": "stock",
+      "scene": "movie-mode",
+      "keys": "ddo....s",
+      "screen_sha256": "174a6af98ece2a10af79c26da290c5be5be2d1ab89c4f7c147443c7e8574aa64",
+      "timing_low16": [
+        1800,
+        1250
+      ],
+      "audio_blocks": {
+        "4": 1577,
+        "8": 1572
+      },
+      "build": "audio-only"
+    },
+    "stock-movie-2398": {
+      "input": "stock",
+      "scene": "movie-mode",
+      "keys": "dddo....s",
+      "screen_sha256": "61cc417bb4b50fc9fd8ebbc0adc3e30f57e833bf71e30083b9a9fdab9b5e64bf",
+      "timing_low16": [
+        1950,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 1659,
+        "8": 1654
+      },
+      "build": "audio-only"
+    },
+    "r23-movie": {
+      "input": "R23 RC1",
+      "scene": "movie",
+      "keys": "",
+      "screen_sha256": "cba59ee5ef8001bda28aed7e38f9f573ebecad703a95fbbe12595c54f49ec52e",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 353,
+        "8": 349
+      },
+      "build": "audio-only"
+    },
+    "r23-movie-menu": {
+      "input": "R23 RC1",
+      "scene": "movie-menu",
+      "keys": "",
+      "screen_sha256": "0b68acaf40aeb7557b7bc0963d70a8c4e2aebc40495f7bc27340a5a3807c046c",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 571,
+        "8": 567
+      },
+      "build": "audio-only"
+    },
+    "r23-movie-mode": {
+      "input": "R23 RC1",
+      "scene": "movie-mode",
+      "keys": "",
+      "screen_sha256": "41d15f8076176010b6853dd3d0792e81d6af4bade82e83c21ac32dd0e5ef2bed",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 789,
+        "8": 785
+      },
+      "build": "audio-only"
+    },
+    "r23-movie-film": {
+      "input": "R23 RC1",
+      "scene": "movie-film",
+      "keys": "",
+      "screen_sha256": "c15c186fd8df818b378cc07c7dddc00e15fae431a841e77594f76f18bf38f455",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 1917,
+        "8": 1913
+      },
+      "build": "audio-only"
+    },
+    "r23-movie-selected": {
+      "input": "R23 RC1",
+      "scene": "movie-film",
+      "keys": "o....s",
+      "screen_sha256": "9f4dafe092d4d877ba30eaac652a51cdf56788004f0bd9d6338450d5ae9d188c",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 2545,
+        "8": 2540
+      },
+      "build": "audio-only"
+    },
+    "movie-final-mode": {
+      "input": "stock",
+      "scene": "movie-mode",
+      "keys": "",
+      "screen_sha256": "41d15f8076176010b6853dd3d0792e81d6af4bade82e83c21ac32dd0e5ef2bed",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 785,
+        "8": 780
+      },
+      "build": "probe-capable"
+    },
+    "movie-final-8t": {
+      "input": "R23 RC1",
+      "scene": "movie-film",
+      "keys": "o....s",
+      "screen_sha256": "9f4dafe092d4d877ba30eaac652a51cdf56788004f0bd9d6338450d5ae9d188c",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 2545,
+        "8": 2540
+      },
+      "build": "probe-capable"
+    },
+    "movie-final-probe": {
+      "input": "stock",
+      "scene": "movie-probe",
+      "keys": "",
+      "screen_sha256": "e6776e9a93efca2fdd6fa2749b01c373d0447b3217e3383b0c59dcad9007eff3",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 469,
+        "8": 464
+      },
+      "build": "probe-capable",
+      "vpu": {
+        "received": 11,
+        "sent": 6,
+        "frames_seen": 0,
+        "go": true,
+        "set_options": 4,
+        "encoded": 0
+      },
+      "requested_ms": 98250
+    },
+    "movie-final-probe-r23": {
+      "input": "R23 RC1",
+      "scene": "movie-probe",
+      "keys": "",
+      "screen_sha256": "6d7bce3fadd9261af7b1e8a05f9816de5f1855972a6b7cb05abf9e6f66fc17e6",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 472,
+        "8": 467
+      },
+      "build": "probe-capable",
+      "vpu": {
+        "received": 11,
+        "sent": 6,
+        "frames_seen": 0,
+        "go": true,
+        "set_options": 4,
+        "encoded": 0
+      },
+      "requested_ms": 98250
+    },
+    "movie-extended-probe": {
+      "input": "stock",
+      "scene": "movie-probe",
+      "keys": "",
+      "screen_sha256": "469fdc5b2e94d60e1f8c0fa8d89bc482568e39aa4cd284be694f75631fa595a9",
+      "timing_low16": [
+        1560,
+        1155
+      ],
+      "audio_blocks": {
+        "4": 469,
+        "8": 464
+      },
+      "build": "probe-capable",
+      "vpu": {
+        "received": 11,
+        "sent": 6,
+        "frames_seen": 0,
+        "go": true,
+        "set_options": 4,
+        "encoded": 0
+      },
+      "requested_ms": 109250
+    }
+  }
+}

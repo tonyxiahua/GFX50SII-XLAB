@@ -14,7 +14,6 @@ says nothing about a real camera.
 """
 import argparse
 import json
-import os
 from pathlib import Path
 import runpy
 import struct
@@ -74,13 +73,12 @@ def main():
     pkg = Package.load(args.package)
     actions, ms = stock.timeline(args.scene, args.keys)
     build = images.local(args.build)
-    exe, receipt = stock.check_build(build)
+    exe, receipt = stock.check_build(build, args.scene)
     out = images.local(args.out)
     require(not out.exists(), '--out must be a new folder')
     images.apply_rc1 = apply_package(pkg, exported_spans(build / 'src'))
     out.mkdir(mode=0o700, parents=True)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('GFX', 'XT5', 'FUJIMOD_'))}
-    env['FUJIMOD_HANDOVER_CACHE'] = '0'
+    env = stock.session_env(args.scene)
     with TemporaryDirectory(dir=out, prefix='private-') as tmp:
         d = Path(tmp)
         hashes = images.prepare(args.dat, args.package, build / 'src', d)
@@ -89,9 +87,7 @@ def main():
                '--seconds', str(ms / 1000), '--wall-seconds', '420', '--screenshot', d / 'screen.png']
         if actions:
             cli += ['--actions', json.dumps(actions, separators=(',', ':'))]
-        with (d / 'trace.json').open('wb') as f:
-            subprocess.run(cli, cwd=d, env=env, stdout=f, check=True, timeout=480)
-        trace = json.loads((d / 'trace.json').read_bytes())
+        trace = stock.replay(cli, d, env)
         steps = trace['instructions']
         require(trace['cpu_backend'] == 'dynarmic' and len(steps) == 4 and min(steps) > 0, 'Incomplete XP4 session')
         require(not trace['state']['failure'] and not trace['discovery_callee_stubs'], 'Stopped or stubbed guest')
@@ -102,6 +98,7 @@ def main():
                       records=len(pkg.records), pool_sha256=sha(pkg.pool), build=receipt, preloads=hashes,
                       scene=args.scene, extra_keys=args.keys, requested_ms=ms, instructions=steps,
                       screen_size=struct.unpack_from('>II', png, 16), screen_sha256=sha(png))
+        report.update(stock.observations(args.scene, trace), events=actions)
         (d / 'screen.png').rename(out / 'screen.png')
         (out / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print('Recorded', out / 'screen.png')

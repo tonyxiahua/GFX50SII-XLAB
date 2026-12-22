@@ -70,12 +70,40 @@ python3 -IB mac-emulator/run.py \
 | `menu` | 图像质量菜单 |
 | `film` | 滚轮中独立的 RA、Fc 和 8T，选框停在 CineStill 800T |
 | `halo` | 拍摄设置里的 800T 红色光晕，关、弱、中、强四档 |
+| `movie` | 将 STILL/MOVIE 拨到 MOVIE 后的待机画面 |
+| `movie-menu` | 进入视频设置 |
+| `movie-mode` | 展开 Full HD 帧率选项 |
+| `movie-film` | R23 的视频胶片模拟选表，光标停在 8T（需试机包） |
+| `movie-probe` | 录像启动诊断，仅观察视频单元请求，不生成视频流，不接受附加键 |
 
 要多走几步，在命令末尾加 `--keys dddo`。以 `halo` 为起点时，这会把光标向下移动三次并确认。`u d l r` 对应上、下、左、右，`o` 确认，`b` 返回，`s` 半按，`q` 为 Q 键，`.` 等待一步。实际参数不含空格，最多 48 步。截图用于人工核对，进程正常退出不等于界面必然正确。
 
+## 视频模式
+
+首次构建可直接用默认路径。已有旧构建时保留它，另选新目录。旧版可以回放原场景，在视频切换时缺少音频 DMA 模型，启动器会提前提示。以下示例利用已有的上游源码、子模块和 Cargo 缓存离线构建。
+
+```sh
+python3 -IB mac-emulator/build.py --offline --source mac-emulator/build/reference --out out/movie-build
+python3 -IB mac-emulator/run.py --build out/movie-build --dat input/GXUP0005.DAT \
+  --scene movie-mode --out runs/stock-movie-mode
+python3 -IB xlab/emu.py --build out/movie-build --dat input/GXUP0005.DAT \
+  --package input/r23/GFX50SII-2.12-R23-800T-RC1.zip --scene movie-mode --out runs/r23-movie-mode
+python3 -IB mac-emulator/run.py --build out/movie-build --dat input/GXUP0005.DAT \
+  --scene movie-mode --keys do....s --out runs/stock-movie-25
+python3 -IB xlab/emu.py --build out/movie-build --dat input/GXUP0005.DAT \
+  --package input/r23/GFX50SII-2.12-R23-800T-RC1.zip --scene movie-film --out runs/r23-movie-film
+python3 -IB mac-emulator/run.py --build out/movie-build --dat input/GXUP0005.DAT \
+  --scene movie-probe --out runs/stock-movie-probe
+python3 -IB xlab/tests/test_movie.py
+```
+
+检查 `screen.png` 的选项和选框。`report.json` 中 `movie_audio.completed_blocks` 是静音模型完成的传输块数。`live` 和视频场景的 `timing_words` 仅记录结束时传感器命令模块的两个时序字，可用于对照模式变化。数值不代表实测帧率。
+
+`movie-probe` 在虚拟机设置中打开无镜头拍摄，再模拟全按快门。只在这个场景启动视频单元的队列模型。请查看报告里的 `vpu`，特别是 `go`、`frames_seen` 和 `encoded`。出现计时器不能证明成功录像。详见[视频实验记录](../docs/MOVIE.md)。
+
 ## 仿真范围和隐私
 
-- 本次适配包含控制输入、机型和应用启动配置、XP4 外设、帧时序与 JPEG 观测。上游版本和修改清单见 [pin.json](pin.json)。计算时基可以影响快门行为，当前演示只操作菜单。
+- 本次适配包含控制输入、机型和应用启动配置、XP4 外设、帧时序与 JPEG 观测。上游版本和修改清单见 [pin.json](pin.json)。计算时基可以影响快门行为，只有 `movie-probe` 会全按虚拟快门。
 - `images.py` 在本地检查输入，准备 64 MiB 合成 NOR、启动交接参数和虚拟卡，再预装应用段。原厂路径预装 10 段，R23 路径预装 11 段。需要原厂文件 `GXUP0005.DAT` 共 50,197,040 字节，SHA-256 为 `550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29`。
 - 这里没有执行真实的 SD 冷启动、物理 DDR 初始化、镜头动作或传感器曝光。界面可运行不证明实机安全，也不证明照片中的光晕效果。完整夜景回放的输入和私有拍摄测试环境不在本仓库。
 - 运行时临时镜像位于新建输出目录内。正常退出后清理。`--keep` 会额外保存 `private.snap`，中断进程也可能留下临时文件。它们包含固件内容，**不要上传到 GitHub 或附在 Issue 里**。排错请仅提供系统版本、场景名和删除本机路径后的报错。
