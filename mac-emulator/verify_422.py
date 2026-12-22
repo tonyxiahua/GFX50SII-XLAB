@@ -90,8 +90,11 @@ def private_clips(folder):
         if arm:
             count = job['count']
             sweep = r.get('arm_sweep', False)
+            side = r.get('arm_grain', 0)
+            need(side == take['media']['arm422'].get('grain_side', 0), 'ARM texture mode changed')
             need(sweep == ('sweep_frames' in take['media']['arm422']), 'Precision sweep mode changed')
             job.update(arm=True, arm_units=units[i*count:(i+1)*count], sweep=sweep,
+                       arm_grain=side,
                        arm_record=take['media']['arm422'],
                        full_reference=take['media']['arm422']['full_frame_sha256'])
         yield path, job
@@ -106,6 +109,8 @@ def record_command(name, s):
     args += ['--arm-422'] if s.get('arm422') else ['--x264-preset', s.get('x264_preset', 'ultrafast')]
     if s.get('arm_sweep'):
         args.append('--arm-sweep')
+    if s.get('arm_grain'):
+        args += ['--arm-grain', str(s['arm_grain'])]
     if s['source'].startswith('R23 '):
         args += ['--r23', 'input/r23/GFX50SII-2.12-R23-800T-RC1.zip']
         if s['source'] == 'R23 8T':
@@ -201,10 +206,10 @@ def compare_full_frames(text, digest, reference=None):
 
 def verify(native, path, size, fps, count, grain, label, payload, fine=False, show_samples=False,
            recorded=None, full_frame=False, full_reference=None, reference_cpu=False,
-           arm=False, arm_units=None, arm_record=None, sweep=False):
+           arm=False, arm_units=None, arm_record=None, sweep=False, arm_grain=0):
     full_frame = full_frame or arm
     result = inspect_clip(path, count, fps, True, size, grain, label, '422', fine,
-                          arm_units=arm_units, sweep=sweep)
+                          arm_units=arm_units, sweep=sweep, arm_grain=arm_grain)
     if arm_units is not None:
         proof = result['arm422']
         need(proof == arm_record, 'ARM422 report disagrees with the decoded recording')
@@ -212,6 +217,8 @@ def verify(native, path, size, fps, count, grain, label, payload, fine=False, sh
         print(f"ARM422 OK {proof['exact_idr_frames']} IDRs, {proof['exact_samples']} exact samples", flush=True)
         if sweep:
             print(f"Verified moving low bits and native tile at {proof['sweep_checked_sites']} sites", flush=True)
+        if arm_grain:
+            print(f"Verified {proof['grain_exact_samples']} moving texture samples", flush=True)
     need(result['video_payload_sha256'] == payload, 'Video payload checksum changed')
     print(f'{path.name} FFmpeg OK {size} {fps} fps, {count} frames, '
           f"max chroma error {result['max_chroma_error']}", flush=True)

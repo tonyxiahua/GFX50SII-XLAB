@@ -186,7 +186,8 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    arm = current or meta['patch'] == spec['arm_patch_sha256']
+    sweep = current or meta['patch'] == spec['sweep_patch_sha256']
+    arm = sweep or meta['patch'] == spec['arm_patch_sha256']
     packed = arm or meta['patch'] == spec['packed_patch_sha256']
     color = packed or meta['patch'] == spec['color_patch_sha256']
     studio = color or meta['patch'] == spec['studio_patch_sha256']
@@ -199,7 +200,8 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
-    need(scene != 'sweep422' or current, 'Rebuild for the ARM422 precision sweep.')
+    need(scene != 'armgrain' or current, 'Rebuild for the ARM422 texture chart.')
+    need(scene != 'sweep422' or sweep, 'Rebuild for the ARM422 precision sweep.')
     need(scene != 'arm422' or arm, 'Rebuild for the guest ARM422 transport.')
     need(scene != 'packed422' or packed, 'Rebuild for packed 4:2:2 readback.')
     need(scene != 'color422' or color, 'Rebuild for native 4:2:2 color grain.')

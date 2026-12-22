@@ -129,6 +129,7 @@ INLINE u32 sample(const u32 *row, unsigned n) { return (row[n / 3] >> ((n % 3) *
 #if defined(__ARM_NEON) && defined(__arm__)
 INLINE int same48(const u32 *src, unsigned col, unsigned y) {
     uintptr_t p = (uintptr_t)(line(src, y - 1) + col / 3 * 32);
+    _Static_assert(H % 2 == 0, "Paired scanlines require an even height");
     unsigned n = H - y < 16 ? H - y : 16;
     /* Eight predictor vectors in q8-q15. Two 64-byte loads per row,
      * OR-reduce all XOR lanes. Unaligned transfers are unnecessary. */
@@ -136,6 +137,7 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
                      "veor q7, q7, q7\n"
                      "add %[p], %[p], #7168\n"
                      "1:\n"
+                     ".rept 2\n"
                      "vldmia %[p]!, {d0-d7}\n"
                      "veor q0, q0, q8\n"
                      "veor q1, q1, q9\n"
@@ -155,7 +157,8 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
                      "vorr q7, q7, q0\n"
                      "vorr q7, q7, q2\n"
                      "add %[p], %[p], %[stride]\n"
-                     "subs %[n], %[n], #1\n"
+                     ".endr\n"
+                     "subs %[n], %[n], #2\n"
                      "bne 1b\n"
                      "vorr d14, d14, d15\n"
                      "vmov %[p], %[n], d14\n"
@@ -167,27 +170,72 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
 }
 #endif
 
+/* A 16-pixel block spans 11 or 12 packed words. Testing 12 never
+ * crosses the final padded group. A mismatch can only cost a fast path. */
+INLINE int same16(const u32 *a, const u32 *b, unsigned x) {
+    unsigned i = (x * 2) / 3;
+#if defined(__ARM_NEON) && defined(__arm__)
+    u32 lo, hi;
+    __asm__ volatile("vldmia %[a], {d0-d5}\n"
+                     "vldmia %[b], {d6-d11}\n"
+                     "veor q0, q0, q3\n"
+                     "veor q1, q1, q4\n"
+                     "veor q2, q2, q5\n"
+                     "vorr q0, q0, q1\n"
+                     "vorr q0, q0, q2\n"
+                     "vorr d0, d0, d1\n"
+                     "vmov %[lo], %[hi], d0\n"
+                     : [lo] "=r"(lo), [hi] "=r"(hi)
+                     : [a] "r"(a + i), [b] "r"(b + i)
+                     : "memory", "q0", "q1", "q2", "q3", "q4", "q5");
+    return !(lo | hi);
+#else
+    u32 diff = 0;
+#pragma clang loop unroll(full)
+    for (unsigned k = 0; k < 12; ++k)
+        diff |= a[i + k] ^ b[i + k];
+    return diff == 0;
+#endif
+}
+
 INLINE int vertical(const u32 *src, unsigned x, unsigned y) {
     if (!y) return 0;
     unsigned start = (x * 2) / 3, stop = ((x + 16) * 2 + 2) / 3;
     const u32 *above = line(src, y - 1);
     for (unsigned j = 0; j < 16 && j + y < H; ++j) {
         const u32 *row = line(src, y + j);
+        if (same16(row, above, x)) continue;
         for (unsigned i = start; i < stop; ++i)
             if (row[i] != above[i]) return 0;
     }
     return 1;
 }
 
-/* A 16-pixel block spans 11 or 12 packed words. Testing 12 never
- * crosses the final padded group. A mismatch can only cost a fast path. */
-INLINE int same16(const u32 *a, const u32 *b, unsigned x) {
-    unsigned i = (x * 2) / 3;
+/* A constant Cb/Y/Cr/Y pair repeats every four packed words (a,b,c,d).
+ * The predictor supplies the first one or two samples before the block.
+ * To reach the next 'a', consume 0/8/4 in-block samples at phases 0/1/2.
+ * After eight full words, compare only the remaining 8/0/4 samples. */
+INLINE int horizontal_row(const u32 *row, unsigned x) {
+    unsigned index = (x * 2) / 3, phase = x * 2 - 3 * index;
+    const u32 *p = row + index;
+    u32 l = sample(row, x * 2 - 1);
+    u32 u = sample(row, x * 2 - 4), v = sample(row, x * 2 - 2);
+    u32 a = u | (l << 10) | (v << 20);
+    u32 b = l | (u << 10) | (l << 20);
+    u32 c = v | (l << 10) | (u << 20);
+    u32 d = l | (v << 10) | (l << 20);
     u32 diff = 0;
-#pragma clang loop unroll(full)
-    for (unsigned k = 0; k < 12; ++k)
-        diff |= a[i + k] ^ b[i + k];
-    return diff == 0;
+    if (phase == 1) diff |= *p++ ^ b;
+    if (phase) diff |= *p++ ^ c;
+    if (phase) diff |= *p++ ^ d;
+    diff |= (p[0] ^ a) | (p[1] ^ b) | (p[2] ^ c) | (p[3] ^ d);
+    diff |= (p[4] ^ a) | (p[5] ^ b) | (p[6] ^ c) | (p[7] ^ d);
+    if (phase != 1) {
+        diff |= p[8] ^ a;
+        diff |= (p[9] ^ b) & (phase == 2 ? 1023 : 0x3fffffff);
+    }
+    if (!phase) diff |= (p[10] ^ c) & 0xfffff;
+    return !(diff & 0x3fffffff);
 }
 
 INLINE int horizontal(const u32 *src, unsigned x, unsigned y) {
@@ -198,20 +246,29 @@ INLINE int horizontal(const u32 *src, unsigned x, unsigned y) {
             row[(x * 2 - 4) / 3] == (row - PITCH)[(x * 2 - 4) / 3] &&
             row[(x * 2 - 1) / 3] == (row - PITCH)[(x * 2 - 1) / 3])
             continue;
-        u32 l = sample(row, x * 2 - 1);
-        u32 u = sample(row, x * 2 - 4), v = sample(row, x * 2 - 2);
-        for (unsigned i = 0; i < 32; i += 4) {
-            unsigned n = x * 2 + i;
-            if (sample(row, n) != u || sample(row, n + 1) != l || sample(row, n + 2) != v ||
-                sample(row, n + 3) != l)
-                return 0;
-        }
+        if (!horizontal_row(row, x)) return 0;
     }
     return 1;
 }
 
 /* Four 10-bit samples give five byte-aligned RBSP octets. */
 INLINE void four(Bits *b, u32 a, u32 c, u32 d, u32 e) {
+    /* The first byte is greater than 3, so the previous byte history
+     * cannot trigger an escape. A nonzero third byte then rules out a
+     * pair of zeros before any of the last three bytes. */
+    u32 high = (a << 22) | (c << 12) | (d << 2) | (e >> 8);
+    if (a >= 16 && (high & 0xff00)) {
+        /* The packet has byte alignment. Keep these as byte stores in
+         * the guest, even when the compiler can merge the first four. */
+        volatile u8 *dst = b->p;
+        dst[0] = (u8)(high >> 24);
+        dst[1] = (u8)(high >> 16);
+        dst[2] = (u8)(high >> 8);
+        dst[3] = (u8)high;
+        dst[4] = (u8)e;
+        b->p += 5;
+        return;
+    }
     byte(b, a >> 2);
     byte(b, a << 6 | c >> 4);
     byte(b, c << 4 | d >> 6);
@@ -226,6 +283,7 @@ INLINE void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
     for (unsigned j = 1; j < 16; ++j) {
         if (same16(line(src, y + j), line(src, y + j - 1), x)) same |= 1u << j;
     }
+#pragma clang loop unroll(full)
     for (unsigned plane = 0; plane < 3; ++plane) {
         unsigned delta = plane ? 4 : 2, base = plane ? 2 * (plane - 1) : 1;
         unsigned copy = 0;
@@ -242,6 +300,7 @@ INLINE void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
                 continue;
             }
             u8 *first = b->p;
+#pragma clang loop unroll(full)
             for (unsigned i = 0; i < 32; i += delta * 4) {
                 unsigned n = x * 2 + i + base;
                 four(b, sample(row, n), sample(row, n + delta), sample(row, n + 2 * delta),

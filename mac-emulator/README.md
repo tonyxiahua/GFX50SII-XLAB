@@ -127,6 +127,19 @@ python3 -IB mac-emulator/verify_422.py runs/arm-sweep-minute
 
 在 `report.json` 中查看 `media.arm422`。一分钟完整测试应有 `exact_idr_frames = exact_source_frames = 1800`、`exact_samples = 14285030400`、`sweep_checked_sites = 3968064`、`sweep_full_picture = true`。短片只报告实际扫过的范围。任一像素不符、帧号不连续或交付的压缩样本改变都会使验收失败。丢失旁边的逐帧记录后，单独校验 MOV 只能复核文件和画面。
 
+用 `--arm-grain` 给每一帧加一块随 DMA 帧号变化的彩色颗粒，检查纹理加重后的连续交帧。它也自动选择 `--arm-422`，与 `--arm-sweep` 互斥。48 和 96 档支持每段 2–60 秒。144、192 和 240 档为控制虚拟卡文件大小，每段限 2–30 秒。参数是方块的边长，录像始终为 2656×1494。主机的 `--grain-side` 不适用于这条路径。
+
+```sh
+python3 -IB mac-emulator/record.py --build out/movie-arm --dat input/GXUP0005.DAT --arm-grain 240 --seconds 5 --out runs/arm-grain-demo
+python3 -IB mac-emulator/verify_422.py runs/arm-grain-demo
+```
+
+上例应读回 150 帧，`media.arm422.grain_exact_samples` 为 17,280,000。程序从解码帧号重建纹理，逐行核对方块里的 Y、Cb、Cr，同时继续核对整帧。若报 `Incomplete ARM422 capture`，保留报错中的目标帧数、RESZ 任务数、入队数、已编码帧数和 STOP 次数。程序不会补帧或退回主机编码。
+
+要直接统计上例 MOV 中的码值，执行 `python3 -IB mac-emulator/measure_arm422.py --texture-stats runs/arm-grain-demo`。这一步只需 Python 和 FFmpeg。输出包含各平面的取值范围、不同码值数量、低两位的四种取值计数和相邻行对应列的差异。完整复核仍需上面的 `verify_422.py`。两段长录的复跑名为 `arm-grain96-60s` 和 `arm-grain240-30s`。
+
+只测一张图时，用安装了 Unicorn 绑定的 Python 运行 `python3 -IB mac-emulator/measure_arm422.py runs/arm-demo`。输入必须是前面的普通 `--arm-422` 录像目录。它会重放第一帧和多档纹理，在标准输出写出 JSON。可加 `--sides 96 240` 缩小范围。对照[单帧测量](examples/movie-arm422-load.json)与[连续录像](examples/movie-arm422.json)时，以实际录制的帧序列和停录结果判断能否持续。
+
 这条路径仅在模拟器里验证。逐行打包传输用同尺寸的 RESZ 模型，`0xf122` 是模拟器约定的已编码数据通道。模拟 CPU 预算为每周期 4 条指令，MOVDC 宽度字段扩展为 12 位。画面可精确预测的块只写预测模式，其余块写 I_PCM。每帧包最多 1 MiB，复杂画面可能超限。该实验未测试实体传感器、硬件编码器、存储卡或散热，不生成相机升级文件。
 
 ## 录制可播放的 MOV

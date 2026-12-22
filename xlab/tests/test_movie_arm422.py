@@ -62,7 +62,7 @@ class GuestProfile(unittest.TestCase):
             build = Path(d)
             exe = build/'fujimod-emulator'
             exe.write_bytes(b'test')
-            for key in ('packed_patch_sha256', 'arm_patch_sha256', 'patch_sha256'):
+            for key in ('packed_patch_sha256', 'arm_patch_sha256', 'sweep_patch_sha256', 'patch_sha256'):
                 meta = dict(commit=pin['commit'], patch=pin[key], executable=run.sha(b'test'))
                 (build/'build.json').write_text(json.dumps(meta))
                 self.assertEqual(run.check_build(build, 'packed422')[0], exe)
@@ -71,11 +71,16 @@ class GuestProfile(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):
                         run.check_build(build, 'arm422')
-                if key == 'patch_sha256':
+                if key in ('sweep_patch_sha256', 'patch_sha256'):
                     self.assertEqual(run.check_build(build, 'sweep422')[0], exe)
                 else:
                     with self.assertRaises(ValueError):
                         run.check_build(build, 'sweep422')
+                if key == 'patch_sha256':
+                    self.assertEqual(run.check_build(build, 'armgrain')[0], exe)
+                else:
+                    with self.assertRaises(ValueError):
+                        run.check_build(build, 'armgrain')
 
     def test_arm_mode_cannot_fall_back_to_host_or_other_sizes(self):
         for options in (['--chroma', '420'], ['--packed-422'], ['--x264-preset', 'superfast'],
@@ -98,6 +103,7 @@ class GuestProfile(unittest.TestCase):
             self.assertEqual(cli[1], 'boot')
             self.assertEqual(env['GFX50S2_ARM422'], '1')
             self.assertEqual(env.get('GFX50S2_ARM_SWEEP'), '1' if sweep else None)
+            self.assertEqual(env.get('GFX50S2_GRAIN_SIDE'), '96' if grain else None)
             for key in ('GFX50S2_PACKED422', 'GFX50S2_422', 'GFX50S2_X264_INPUT', 'GFX50S2_X264_OUTPUT'):
                 self.assertNotIn(key, env)
             self.assertIn('Call the guest ARM encoder', (directory/'movie.toml').read_text())
@@ -105,9 +111,9 @@ class GuestProfile(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)/'capture'
-            for sweep in (False, True):
-                flag = '--arm-sweep' if sweep else '--arm-422'
-                cli = ['record.py', '--dat', 'input', '--build', 'build', '--out', str(out), flag]
+            for sweep, grain in ((False, False), (True, False), (False, True)):
+                flags = ['--arm-grain', '96'] if grain else ['--arm-sweep' if sweep else '--arm-422']
+                cli = ['record.py', '--dat', 'input', '--build', 'build', '--out', str(out), *flags]
                 old = dict(GFX50S2_ARM_SWEEP='1', GFX50S2_PACKED422='1', GFX50S2_422='1',
                            GFX50S2_X264_INPUT='8', GFX50S2_X264_OUTPUT='9')
                 with patch.object(sys, 'argv', cli), patch.dict(os.environ, old), \
@@ -119,7 +125,8 @@ class GuestProfile(unittest.TestCase):
                         patch.object(record.movie_422, 'preset_for', side_effect=AssertionError), \
                         patch('builtins.print'), self.assertRaises(ReachedGuest):
                     record.main()
-                self.assertEqual(checker.call_args.args[1], 'sweep422' if sweep else 'arm422')
+                mode = 'armgrain' if grain else 'sweep422' if sweep else 'arm422'
+                self.assertEqual(checker.call_args.args[1], mode)
                 self.assertEqual(list(Path(tmp).iterdir()), [])
 
     @unittest.skipUnless(shutil.which('clang'), 'requires Clang')
@@ -134,6 +141,15 @@ class GuestProfile(unittest.TestCase):
 
 
 class ProofChecks(unittest.TestCase):
+    def test_stalled_capture_reports_the_last_completed_stage(self):
+        first = dict(frames_seen=60, encoded=60, movie_stop_tick=8)
+        second = dict(frames_seen=3, encoded=2, previous_movie=first)
+        with self.assertRaisesRegex(ValueError,
+                                    'requested=120 RESZ=64 queued=63 encoded=62 STOP=1/2'):
+            arm.require_complete(second, 64, 60, 2)
+        arm.require_complete(first, 60, 60, 1)
+        arm.require_complete(dict(first, previous_movie=first), 120, 60, 2)
+
     def test_compiled_bytes_and_both_load_times_must_match_the_emulator(self):
         code = b'\x80\x12\x34\xff' * 8
         changes = arm.settings(code)
@@ -218,6 +234,14 @@ class ProofChecks(unittest.TestCase):
             path = Path(d)/'arm422.sha256'
             path.write_bytes(evidence)
             self.assertEqual(len(arm.read_evidence(Path(d), report)), 60)
+            textured = dict(report, arm_grain=240, build=dict(report['build'], patch=pin['patch_sha256']))
+            self.assertEqual(len(arm.read_evidence(Path(d), textured)), 60)
+            with self.assertRaises(ValueError):
+                arm.read_evidence(Path(d), dict(textured, arm_sweep=True))
+            for version in ('sweep_patch_sha256', 'arm_patch_sha256'):
+                older = dict(textured, build=dict(report['build'], patch=pin[version]))
+                with self.assertRaises(ValueError):
+                    arm.read_evidence(Path(d), older)
             for update in (lambda r: r.update(x264_preset='ultrafast'),
                            lambda r: r['counters'].update(packed_readback={}),
                            lambda r: r['counters']['geometry'].update(resz_format='0x131'),

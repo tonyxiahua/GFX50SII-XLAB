@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/justjake/fujimod.git",
   "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-  "patch_sha256": "511a9d987d31cb857335627e74eca4800eb68374bd82fdf9ae2e86670756cae6",
+  "patch_sha256": "e7e62474f2a2cb86f669db9630cddbcaa781a5fdf9075de9ba08c6862e8770ff",
   "files": {
-    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "cbdd766edc1a3fed9580de38f60898eb7e77cd5c4bca00898ae58ae6dc90db12",
+    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "c077a6819e5e648c287118378bd648883d5e4f482ff3f6eae59dee20a1ff53ed",
     "crates/emulator-exr2-serial/src/serial_dma.rs": "e6fd52c849943bc6773f980dcc40d7d44d09f6fa4c3312159c8b63a1f78e9def",
     "crates/emulator-ip/src/jpeg.rs": "3ad444a839da507271605a4f63a2aa3ac7073f5b1fdbb5832faec3e1ad09591c",
     "crates/emulator-sensor-input/src/sensor.rs": "faa34b06525c3fc841678de4594ad8273e8f9aab48942888b09229602bc4f0e6",
@@ -25,8 +25,8 @@
     "crates/emulator-xp4-video/src/mali_v61.rs": "d503dc893f37d8bc269f0e0aea808b2f575c70f79193b0f9913b761edf47d8a5",
     "crates/emulator-xp4-video/Cargo.toml": "4aa371f4de8e3e093357e7a173abfbf39eb967906c286961c256350edd5e7eea",
     "Cargo.lock": "e892ec9a7e3fb50f4f0618d389ce13bdcce47dd38b1eb5a8f6ee412ca42fe494",
-    "crates/emulator-xp4-board/src/devices.rs": "3fc41ae0a1d6b5480a6b6c37b3d197aec10e14adeecf2f8289a6f08448a5fe34",
-    "crates/emulator-xp4-display/src/movdc.rs": "5c076df07ab453bfe266ec186cc51c0b0cf4eb1a3527489dfccd026b8af60b31",
+    "crates/emulator-xp4-board/src/devices.rs": "bb2716d51576cbea1f34fad86db883228d0279cc315b5c9e38cda9522d63cea0",
+    "crates/emulator-xp4-display/src/movdc.rs": "d6b7e621479d9b5c18de20e3c664ea535bd03acc3a585d711cc7e3562204f1cd",
     "crates/emulator-xp4-board/src/device_build.rs": "3988cbd060386cfc6b6832d56b85ed00f7f27b6633ac8937223725092dfb8229",
     "crates/emulator-xp4-board/src/definition.rs": "6b631d0a3a18e77b6461e5d8984f281c98ca5e522ff53df4b94de46e0d788709",
     "crates/emulator-cpu/src/timeline.rs": "d95fc10a5e43e5fc36bf2036e0778484e3bf57a2186227c5487497f77741565c",
@@ -58,5 +58,6 @@
   "studio_patch_sha256": "2754a5ea3d1df841f796e247a45f14ba257e3b2b2f282a2f5df6da8852f165e9",
   "color_patch_sha256": "9bcba9d6b19bcf810f80b89a02f758187e41ee936811b259f97b4a9c0e3ee8e9",
   "arm_patch_sha256": "6bbd9478be04890ed4a03b1f542dee8472f08d685ab462f7c1528f245d6a1fff",
+  "sweep_patch_sha256": "511a9d987d31cb857335627e74eca4800eb68374bd82fdf9ae2e86670756cae6",
   "packed_patch_sha256": "3b11eb48c45ca6f714e0a1b7cb341df89a5ba4df8856d94ae81fb8b0d3beb709"
 }

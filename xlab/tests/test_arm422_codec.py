@@ -17,6 +17,88 @@ except ImportError:
     Uc = None
 
 
+@unittest.skipUnless(shutil.which('clang'), 'requires Clang')
+class PackedWordsTest(unittest.TestCase):
+    def check_c(self, source):
+        with tempfile.TemporaryDirectory() as d:
+            binary = Path(d)/'check-packed'
+            subprocess.run(['clang', '-O2', '-std=c11', '-I', guest.HERE, '-x', 'c', '-', '-o', binary],
+                           input=source, text=True, check=True)
+            subprocess.run([binary], check=True)
+
+    def test_horizontal_predictor_tracks_only_the_visible_samples_and_left_neighbors(self):
+        self.check_c(r'''
+#include "arm422.c"
+static void toggle(u32 *row, unsigned n, u32 bits) {
+    row[n / 3] ^= bits << ((n % 3) * 10);
+}
+int main(void) {
+    /* All three phases, the first predicted block and the last block.
+     * Set both unused bits in some words. The previous even luma and
+     * samples beyond this block must not affect the decision. */
+    const unsigned starts[] = {16, 32, 48, W-16};
+    for (unsigned k = 0; k < 4; ++k) {
+        unsigned x = starts[k];
+        u32 row[PITCH] = {0};
+        const u32 values[] = {1023, 547, 2, 547};
+        for (unsigned i = 0; i < PITCH; ++i) row[i] = (i & 3u) << 30;
+        for (unsigned i = 0; i < 36; ++i)
+            toggle(row, 2*x-4+i, values[i%4]);
+        if (!horizontal_row(row, x)) return 1;
+        for (unsigned i = (2*x-4)/3; i <= (2*x+31)/3; ++i) {
+            for (unsigned bit = 30; bit < 32; ++bit) {
+                row[i] ^= 1u << bit;
+                if (!horizontal_row(row, x)) return 3;
+                row[i] ^= 1u << bit;
+            }
+        }
+        for (unsigned i = 0; i < 40; ++i) {
+            unsigned n = 2*x-4+i;
+            for (unsigned bit = 0; bit < 10; ++bit) {
+                toggle(row, n, 1u << bit);
+                int match = horizontal_row(row, x);
+                toggle(row, n, 1u << bit);
+                if (match != (i == 1 || i >= 36)) return 2;
+            }
+        }
+    }
+    return 0;
+}
+''')
+
+    def test_pcm_byte_packing_matches_serial_escaping_across_packet_boundaries(self):
+        # Include all five output positions, all four possible zero histories,
+        # and payload octets on either side of the 00 00 03 escape rule.
+        source = r'''
+#include "arm422.c"
+#include <string.h>
+int main(void) {
+    const u8 values[] = {0, 1, 2, 3, 4, 15, 16, 127, 128, 255};
+    for (int prefix = 0; prefix < 4; ++prefix) {
+        for (int number = 0; number < 100000; ++number) {
+            u8 actual[16] = {prefix & 1, prefix >> 1}, expected[16];
+            memcpy(expected, actual, 2);
+            uint64_t packed = 0;
+            int length = 2, digits = number;
+            for (int j = 0; j < 5; ++j) {
+                u8 x = values[digits % 10];
+                digits /= 10;
+                packed = (packed << 8) | x;
+                if (!expected[length-2] && !expected[length-1] && x < 4)
+                    expected[length++] = 3;
+                expected[length++] = x;
+            }
+            Bits b = {actual + 2, 0, 0};
+            four(&b, packed >> 30, (packed >> 20) & 1023, (packed >> 10) & 1023, packed & 1023);
+            if (b.p != actual + length || memcmp(actual, expected, length)) return 1;
+        }
+    }
+    return 0;
+}
+'''
+        self.check_c(source)
+
+
 @unittest.skipUnless(Uc and shutil.which('clang') and shutil.which('ffmpeg'),
                      'needs Unicorn, Clang and FFmpeg')
 class GuestCodec(unittest.TestCase):

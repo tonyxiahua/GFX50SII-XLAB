@@ -1,5 +1,5 @@
 diff --git a/crates/emulator-cli/src/bin/fujimod-emulator.rs b/crates/emulator-cli/src/bin/fujimod-emulator.rs
-index b588697..8267daa 100644
+index b588697..a221525 100644
 --- a/crates/emulator-cli/src/bin/fujimod-emulator.rs
 +++ b/crates/emulator-cli/src/bin/fujimod-emulator.rs
 @@ -1205,7 +1205,6 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
@@ -160,7 +160,7 @@ index b588697..8267daa 100644
      state["cpu_backend"] = serde_json::json!(cpu_backend);
      if let Some(output) = output {
          let report = serde_json::to_string_pretty(&state).map_err(|error| error.to_string())?;
-@@ -1595,15 +1669,87 @@ fn run() -> Result<Outcome, String> {
+@@ -1595,15 +1669,89 @@ fn run() -> Result<Outcome, String> {
      }
  }
 
@@ -224,7 +224,6 @@ index b588697..8267daa 100644
 +                "GFX50S2_PACKED422",
 +                "GFX50S2_MOVIE_FPS",
 +                "GFX50S2_STRESS_HZ",
-+                "GFX50S2_GRAIN_SIDE",
 +                "GFX50S2_ARM_BUDGET",
 +            ]
 +            .iter()
@@ -233,6 +232,9 @@ index b588697..8267daa 100644
 +            return Err("ARM422 needs an isolated, numbered 2656x1494 cold recording".into());
 +        }
 +        let sweep = std::env::var("GFX50S2_ARM_SWEEP").as_deref() == Ok("1");
++        if sweep && std::env::var_os("GFX50S2_GRAIN_SIDE").is_some() {
++            return Err("Select either ARM precision sweep or ARM texture".into());
++        }
 +        return boot::with_guest422(sweep, || run_application(boot));
 +    }
      if boot.gui && path != StartupPath::Xp5 {
@@ -3355,7 +3357,7 @@ index de9216a..d1fa126 100644
 
  [[package]]
 diff --git a/crates/emulator-xp4-board/src/devices.rs b/crates/emulator-xp4-board/src/devices.rs
-index 1a3fd5a..8402e62 100644
+index 1a3fd5a..69d3780 100644
 --- a/crates/emulator-xp4-board/src/devices.rs
 +++ b/crates/emulator-xp4-board/src/devices.rs
 @@ -1007,12 +1007,16 @@ impl Devices {
@@ -3388,7 +3390,7 @@ index 1a3fd5a..8402e62 100644
      ) -> Result<(), String> {
          for (base, irq, reset, period, luma) in outputs {
              if self
-@@ -1117,6 +1126,23 @@ impl Devices {
+@@ -1117,6 +1126,30 @@ impl Devices {
                  fujimod_emulator_xp4_display::movdc::Movdc::new(base, irq, reset, period, luma)?;
              if packed10 {
                  model = model.accept_packed10();
@@ -3398,7 +3400,14 @@ index 1a3fd5a..8402e62 100644
 +                    if base == 0xfff72000
 +                        && let Some(size) = chart_size
 +                    {
-+                        model = model.with_chart_size(size)?.with_grain(grain_side)?;
++                        model = model.with_chart_size(size)?;
++                        model = if grain_side != 0
++                            && fujimod_emulator_xp4_video::mali_v61::guest422_active()
++                        {
++                            model.with_arm_grain(grain_side)?
++                        } else {
++                            model.with_grain(grain_side)?
++                        };
 +                        if fujimod_emulator_xp4_video::mali_v61::guest422_sweep() {
 +                            model = model.with_sweep()?;
 +                        }
@@ -3412,7 +3421,7 @@ index 1a3fd5a..8402e62 100644
              }
              // The output processes the imaging sensor's frames: in a readout whose frame
              // length is decoded it completes each just after the sensor frame ends.
-@@ -1145,6 +1171,7 @@ impl Devices {
+@@ -1145,6 +1178,7 @@ impl Devices {
          frame_timing: Option<fujimod_emulator_sensor_input::sensor::GeneratorTiming>,
          still_scene: Option<crate::definition::ImagingStillScene>,
          single_read_descriptor: bool,
@@ -3420,7 +3429,7 @@ index 1a3fd5a..8402e62 100644
      ) -> Result<(), String> {
          use fujimod_emulator_sensor_input::{sensor, slvs};
          let (command_base, receiver_base, normal_irqs, error_irqs, timing_irqs, raw_dma_irqs) = map;
-@@ -1241,6 +1268,9 @@ impl Devices {
+@@ -1241,6 +1275,9 @@ impl Devices {
              active,
          )?;
          let mut extra: Vec<(u64, u64, Box<dyn Device>)> = vec![];
@@ -3430,7 +3439,7 @@ index 1a3fd5a..8402e62 100644
          let has_input_buffer = ibuf.is_some();
          if let Some((base, irq, reset, sram, bank_size, scene)) = ibuf {
              use fujimod_emulator_sensor_input::{
-@@ -2183,6 +2213,7 @@ impl Devices {
+@@ -2183,6 +2220,7 @@ impl Devices {
          &mut self,
          block: crate::definition::XppRegisterBlock,
          image: Option<(u32, [u8; 3])>,
@@ -3438,7 +3447,7 @@ index 1a3fd5a..8402e62 100644
      ) -> Result<(), String> {
          let frames = block.frames.map(|f| fujimod_emulator_xpp::blocks::Frames {
              start: f.start,
-@@ -2202,7 +2233,12 @@ impl Devices {
+@@ -2202,7 +2240,12 @@ impl Devices {
              })?;
          }
          if block.audio_converter {
@@ -3452,7 +3461,7 @@ index 1a3fd5a..8402e62 100644
          }
          if !block.fixed.is_empty() {
              model = model.with_fixed(block.fixed)?;
-@@ -2515,6 +2551,7 @@ mod imaging_admission_tests {
+@@ -2515,6 +2558,7 @@ mod imaging_admission_tests {
                          None,
                          None,
                          false,
@@ -3460,7 +3469,7 @@ index 1a3fd5a..8402e62 100644
                      )
                      .is_err()
              );
-@@ -2533,6 +2570,7 @@ mod imaging_admission_tests {
+@@ -2533,6 +2577,7 @@ mod imaging_admission_tests {
                      None,
                      None,
                      false,
@@ -3468,7 +3477,7 @@ index 1a3fd5a..8402e62 100644
                  )
                  .unwrap();
              assert_eq!(devices.windows.len(), 2);
-@@ -2554,6 +2592,7 @@ mod imaging_admission_tests {
+@@ -2554,6 +2599,7 @@ mod imaging_admission_tests {
                          None,
                          None,
                          false,
@@ -3476,7 +3485,7 @@ index 1a3fd5a..8402e62 100644
                      )
                      .is_err(),
                  "line {line}"
-@@ -2578,6 +2617,7 @@ mod imaging_admission_tests {
+@@ -2578,6 +2624,7 @@ mod imaging_admission_tests {
                  None,
                  None,
                  false,
@@ -3484,7 +3493,7 @@ index 1a3fd5a..8402e62 100644
              )
              .unwrap();
          let mut command = devices.models[0].take().unwrap();
-@@ -2630,6 +2670,7 @@ mod imaging_admission_tests {
+@@ -2630,6 +2677,7 @@ mod imaging_admission_tests {
                  timing,
                  None,
                  false,
@@ -3492,7 +3501,7 @@ index 1a3fd5a..8402e62 100644
              )
              .unwrap();
          let mut command = devices.models[0].take().unwrap();
-@@ -2753,6 +2794,7 @@ mod graph_tests {
+@@ -2753,6 +2801,7 @@ mod graph_tests {
                      audio_converter: false,
                  },
                  None,
@@ -3501,7 +3510,7 @@ index 1a3fd5a..8402e62 100644
              .unwrap();
          devices.spi(0xfff32000, true).unwrap();
 diff --git a/crates/emulator-xp4-display/src/movdc.rs b/crates/emulator-xp4-display/src/movdc.rs
-index 788ab56..f96d436 100644
+index 788ab56..6149342 100644
 --- a/crates/emulator-xp4-display/src/movdc.rs
 +++ b/crates/emulator-xp4-display/src/movdc.rs
 @@ -10,6 +10,8 @@ struct State {
@@ -3673,7 +3682,7 @@ index 788ab56..f96d436 100644
      /// Format 1 output: the declared luma (widened to 10 bits) with neutral
      /// chroma (512), as 10-bit 4:2:2 lines of `width / 6 x 16` bytes at the
      /// programmed stride. Each six pixels are four little-endian words of
-@@ -187,9 +271,81 @@ impl Movdc {
+@@ -187,9 +271,90 @@ impl Movdc {
          let (y, c) = (u32::from(self.luma) << 2, 512);
          let word = |a: u32, b: u32, d: u32| (a | b << 10 | d << 20).to_le_bytes();
          let group = [word(c, y, c), word(y, c, y), word(c, y, c), word(y, c, y)].concat();
@@ -3699,11 +3708,14 @@ index 788ab56..f96d436 100644
 +        }
 +        let mut seed = Self::grain_seed(self.state.frames);
 +        let chroma = self.numbered && self.chroma_target;
-+        let color_grain = matches!(self.grain_side, 180 | 264 | 384);
++        let arm_grain = self.chart_size == Some([2656, 1494]) && self.grain_side > 0;
++        let grain_top = if arm_grain { 192 } else { h / 4 };
++        let color_grain = arm_grain || matches!(self.grain_side, 180 | 264 | 384);
 +        for y in 0..h {
 +            // Render one additional clean row after the square. Otherwise
 +            // the cached packed scanline would repeat the last row of noise.
-+            let textured = self.grain_side > 0 && (h / 4..=h / 4 + self.grain_side).contains(&y);
++            let textured =
++                self.grain_side > 0 && (grain_top..=grain_top + self.grain_side).contains(&y);
 +            let tile_y = (y + 1080).saturating_sub(h);
 +            let id_row =
 +                self.numbered && (920..=1032).contains(&tile_y) && (tile_y - 920) % 16 == 0;
@@ -3719,7 +3731,7 @@ index 788ab56..f96d436 100644
 +                let pairs = &mut packed[..2 * w];
 +                let marker = (self.state.frames % w as u64) as usize * 8 % w;
 +                frame::render_422_row(&frame::Scene::Bars, y, w, h, Some(marker), pairs);
-+                if textured && y < h / 4 + self.grain_side && !color_grain {
++                if textured && y < grain_top + self.grain_side && !color_grain {
 +                    self.grain_row(pairs, &mut seed);
 +                }
 +                if id_row && tile_y < 1032 {
@@ -3740,8 +3752,14 @@ index 788ab56..f96d436 100644
 +                    dst[12..16].copy_from_slice(&word(s(8), s(11), s(9)));
 +                }
 +            }
-+            if color_grain && textured && y < h / 4 + self.grain_side {
-+                Self::color_grain_row(&mut row, w, self.grain_side, self.state.frames, y - h / 4);
++            if color_grain && textured && y < grain_top + self.grain_side {
++                Self::color_grain_row(
++                    &mut row,
++                    w,
++                    self.grain_side,
++                    self.state.frames,
++                    y - grain_top,
++                );
 +            }
 +            if chroma && (16..48).contains(&y) {
 +                Self::chroma_422_target(&mut row, y, self.state.frames);
@@ -3758,7 +3776,7 @@ index 788ab56..f96d436 100644
          }
          self.state.frames += 1;
          self.state.pending = true;
-@@ -215,6 +371,178 @@ impl Movdc {
+@@ -215,6 +380,199 @@ impl Movdc {
          self.packed10 = true;
          self
      }
@@ -3861,6 +3879,22 @@ index 788ab56..f96d436 100644
 +        Ok(self)
 +    }
 +
++    /// Test a bounded, frame-numbered texture on the ARM input path.
++    /// The host encoder profiles use with_grain and their own clocks.
++    pub fn with_arm_grain(mut self, side: usize) -> Result<Self, String> {
++        if self.chart_size != Some([2656, 1494])
++            || self.movie_ticks != Some(1_801_800)
++            || !self.numbered
++            || !self.chroma_target
++            || self.sweep
++            || !matches!(side, 48 | 96 | 144 | 192 | 240)
++        {
++            return Err("Expected a supported ARM422 texture".into());
++        }
++        self.grain_side = side;
++        Ok(self)
++    }
++
 +    // Restart the sequence on each row. Write 10-bit Y, Cb and Cr directly
 +    // into the six-pixel packed group, bypassing the 8-bit chart renderer.
 +    fn color_grain_row(line: &mut [u8], w: usize, side: usize, sequence: u64, row: usize) {
@@ -3879,8 +3913,13 @@ index 788ab56..f96d436 100644
 +            let [cb, cr] = sample(897);
 +            [cb, a, cr, b]
 +        };
-+        // Both the active chart and the square are multiples of 12.
-+        let off = (w - side) / 12 * 16;
++        // Keep the ARM patch on both macroblock and packing boundaries.
++        // The larger charts center their squares as before.
++        let off = if w == 2656 {
++            1440 / 6 * 16
++        } else {
++            (w - side) / 12 * 16
++        };
 +        for dst in line[off..off + side / 6 * 16].chunks_exact_mut(16) {
 +            let [a, b, c, d] = pair();
 +            let [e, f, g, h] = pair();
@@ -3937,7 +3976,7 @@ index 788ab56..f96d436 100644
      fn known(offset: u64) -> bool {
          // This is the DMA front end with an explicit processed-frame input.
          // ISP coefficients, crop/filter controls, watermark fields and +e0
-@@ -235,6 +563,16 @@ struct SavedMovdc {
+@@ -235,6 +593,16 @@ struct SavedMovdc {
      luma: u8,
      #[serde(default)]
      packed10: bool,
@@ -3954,7 +3993,7 @@ index 788ab56..f96d436 100644
      state: State,
  }
 
-@@ -255,7 +593,16 @@ impl Movdc {
+@@ -255,7 +623,16 @@ impl Movdc {
              self.period_ticks,
              self.luma,
              self.packed10,
@@ -3972,7 +4011,7 @@ index 788ab56..f96d436 100644
              || s.regs[1] > 1
              || s.frame_deadline.is_some()
                  != (s.regs[1] == 1
-@@ -354,6 +701,7 @@ impl Device for Movdc {
+@@ -354,6 +731,7 @@ impl Device for Movdc {
              }
              if self.active() {
                  self.state.frame_deadline = self.next_frame(at);
@@ -3980,7 +4019,7 @@ index 788ab56..f96d436 100644
                  if self.state.frame_deadline.is_none() {
                      cx.fail("XP4 MOVDC deadline overflow");
                      return;
-@@ -380,6 +728,11 @@ impl Device for Movdc {
+@@ -380,6 +758,11 @@ impl Device for Movdc {
                  period_ticks: self.period_ticks,
                  luma: self.luma,
                  packed10: self.packed10,
@@ -3992,7 +4031,7 @@ index 788ab56..f96d436 100644
                  state: self.state.clone(),
              },
          )
-@@ -408,6 +761,11 @@ impl Device for Movdc {
+@@ -408,6 +791,11 @@ impl Device for Movdc {
              period_ticks: self.period_ticks,
              luma: self.luma,
              packed10: self.packed10,
@@ -4004,7 +4043,7 @@ index 788ab56..f96d436 100644
              state: s.clone(),
          })?;
          self.state = s;
-@@ -642,6 +1000,241 @@ mod tests {
+@@ -642,6 +1030,287 @@ mod tests {
          (d, h)
      }
      #[test]
@@ -4050,6 +4089,52 @@ index 788ab56..f96d436 100644
 +        assert_eq!(word(&line, 96), (766, 448, 254));
 +        Movdc::chroma_422_target(&mut line, 17, 1);
 +        assert_eq!(word(&line, 96), (257, 448, 769));
++    }
++
++    #[test]
++    fn arm_grain_is_scoped_and_does_not_touch_neighbors() {
++        let make = |ticks, size, numbered| {
++            Movdc::new(0xfff72000, 108, 3, 20, 81)
++                .unwrap()
++                .accept_packed10()
++                .with_movie_bars(ticks, numbered)
++                .unwrap()
++                .with_chroma_target(true)
++                .with_chart_size(size)
++                .unwrap()
++        };
++        let new = || make(1_801_800, [2656, 1494], true);
++        for side in [48, 96, 144, 192, 240] {
++            assert!(new().with_arm_grain(side).is_ok());
++            assert!(new().with_grain(side).is_err());
++            assert!(new().with_arm_grain(side).unwrap().with_sweep().is_err());
++            assert!(new().with_sweep().unwrap().with_arm_grain(side).is_err());
++            let mut line = vec![0xff; 7168];
++            Movdc::color_grain_row(&mut line, 2656, side, 658, 0);
++            let begin = 1440 / 6 * 16;
++            let end = begin + side / 6 * 16;
++            assert!(line[..begin].iter().chain(&line[end..]).all(|&v| v == 255));
++            assert_eq!(&line[begin..begin + 4], &[145, 200, 54, 29]);
++            assert_ne!(line[end - 1], 255);
++        }
++        for side in [0, 36, 180, 264, 384, 512] {
++            assert!(new().with_arm_grain(side).is_err());
++        }
++        assert!(
++            make(1_801_800, [2560, 1440], true)
++                .with_arm_grain(48)
++                .is_err()
++        );
++        assert!(
++            make(1_801_800, [2656, 1494], false)
++                .with_arm_grain(48)
++                .is_err()
++        );
++        assert!(
++            make(900_000, [2656, 1494], true)
++                .with_arm_grain(48)
++                .is_err()
++        );
 +    }
 +
 +    #[test]

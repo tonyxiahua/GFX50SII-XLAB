@@ -20,6 +20,16 @@ LIMIT = 416 << 20  # up to one minute at the guest target plus PCM and MOV overh
 INIT = 0x233c8cc
 START = 1300  # after application initialization, before the movie tasks start
 ENCODER = 'guest ARMv7, High 4:2:2 Intra, 10-bit, exact prediction and I_PCM'
+TEXTURES = (48, 96, 144, 192, 240)
+LEFT, TOP = 1440, 192
+PLANES = ((0, WIDTH, 1), (2*WIDTH*HEIGHT, WIDTH//2, 2), (3*WIDTH*HEIGHT, WIDTH//2, 2))
+
+
+def validate_texture(side, sweep, seconds):
+    need(type(side) is int and side in (0, *TEXTURES) and not (side and sweep),
+         'Select one ARM input, sweep or a supported 10-bit texture')
+    limit = 30 if side > 96 else 60
+    need(type(seconds) is int and 2 <= seconds <= limit, f'Use 2 to {limit} seconds for this ARM input')
 
 
 def select(args, chroma):
@@ -27,7 +37,8 @@ def select(args, chroma):
         need(chroma == '422' and args.fps == '29.97' and args.size in (None, SIZE)
              and not (args.packed_422 or args.x264_preset or args.fine_422 or args.grain_side
                       or args.stress_hz or args.stress_sensor),
-             'ARM422 requires 2656x1494, 29.97, 422 and no host, grain or stress options')
+             'ARM422 requires 2656x1494, 29.97, 422 and no host or stress options')
+        validate_texture(args.arm_grain, args.arm_sweep, 5 if args.seconds is None else args.seconds)
         args.size = SIZE
         args.compact_buffers = True
 
@@ -132,6 +143,19 @@ def check_writes(lines, code, at):
                   for addr, before, after, _ in expected], 'ARM program or load time mismatch')
 
 
+def require_complete(queue, scaled, per_take, takes):
+    """Report the last completed stage before discarding an incomplete virtual card."""
+    jobs = [queue['previous_movie'], queue] if queue.get('previous_movie') else [queue]
+    requested = per_take * takes
+    queued = sum(job.get('frames_seen', 0) for job in jobs)
+    encoded = sum(job.get('encoded', 0) for job in jobs)
+    stopped = sum(bool(job.get('movie_stop_tick')) for job in jobs)
+    need(scaled == queued == encoded == requested and stopped == len(jobs) == takes
+         and all(job.get('encoded') == job.get('frames_seen') == per_take for job in jobs),
+         f'Incomplete ARM422 capture: requested={requested} RESZ={scaled} queued={queued} '
+         f'encoded={encoded} STOP={stopped}/{takes}')
+
+
 def receipts(lines, count):
     """Pair independent pre-RESZ hashes with the corresponding ARM access units."""
     sources, units = [], []
@@ -150,7 +174,8 @@ def receipts(lines, count):
                  pcm + vertical + horizontal == 166*94, 'Invalid ARM frame size or macroblocks')
             units.append(dict(idr_bytes=size, pcm=pcm, vertical=vertical, horizontal=horizontal,
                               idr_sha256=fields[7], source_sha256=sources[len(units)]))
-    need(len(sources) == len(units) == count > 0, 'Incomplete ARM422 evidence')
+    need(len(sources) == len(units) == count > 0,
+         f'Incomplete ARM422 evidence: expected={count} sources={len(sources)} packets={len(units)}')
     return units
 
 
@@ -204,21 +229,45 @@ def check_sweep(raw, seq):
             need(raw[start:start+len(expected)] == expected, f'Fixed marker changed at frame {seq}, row {y}')
 
 
-def compare_frames(stream, hashes, frame_bytes, sweep_first=None):
+def texture_row(seq, y, side):
+    """Independent planar reference for the numbered 10-bit MOVDC texture."""
+    state = ((seq + 1) * 2654435761 ^ (y + 1) * 2246822507) & 0xffffffff
+    values = [[], [], []]
+    for i in range(side):
+        state ^= (state << 13) & 0xffffffff
+        state ^= state >> 17
+        state ^= (state << 5) & 0xffffffff
+        levels = 897 if i & 1 else 877
+        values[i & 1].append(64 + (state & 65535) * levels // 65536)
+        values[(i & 1)*2].append(64 + (state >> 16) * levels // 65536)
+    return [struct.pack(f'<{len(v)}H', *v) for v in values]
+
+
+def check_texture(raw, seq, side):
+    need(side in TEXTURES, 'Invalid ARM texture size')
+    for y in range(side):
+        for (base, stride, step), row in zip(PLANES, texture_row(seq, y, side)):
+            pos = base + 2*((TOP+y)*stride + LEFT//step)
+            need(raw[pos:pos+len(row)] == row, f'ARM texture changed at frame {seq}, row {y}')
+
+
+def compare_frames(stream, hashes, frame_bytes, first=None, texture=0):
     """Hash the exact decoded Y, Cb and Cr bytes before any colour conversion."""
     buf = bytearray(frame_bytes)
     whole = hashlib.sha256()
     for i, expected in enumerate(hashes, 1):
         need(stream.readinto(buf) == frame_bytes, f'Missing decoded ARM frame {i}')
         need(hashlib.sha256(buf).hexdigest() == expected, f'ARM frame {i} differs from packed input')
-        if sweep_first is not None:
-            check_sweep(buf, sweep_first + i - 1)
+        if texture:
+            check_texture(buf, first + i - 1, texture)
+        elif first is not None:
+            check_sweep(buf, first + i - 1)
         whole.update(buf)
     need(not stream.read(1), 'Extra decoded ARM frames')
     return whole.hexdigest()
 
 
-def check_pixels(path, units, sweep_first=None):
+def check_pixels(path, units, first=None, texture=0):
     """Stream one visible frame at a time. The plus prefix forbids pixel conversion."""
     cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-threads', '4', '-i', path,
            '-map', '0:v:0', '-fps_mode', 'passthrough', '-c:v', 'rawvideo', '-threads', '1',
@@ -226,18 +275,20 @@ def check_pixels(path, units, sweep_first=None):
     with subprocess.Popen(cmd, stdout=subprocess.PIPE) as decoder:
         try:
             digest = compare_frames(decoder.stdout, (u['source_sha256'] for u in units),
-                                    WIDTH * HEIGHT * 4, sweep_first)
+                                    WIDTH * HEIGHT * 4, first, texture)
         except BaseException:
             decoder.kill()
             raise
         need(decoder.wait() == 0, 'ARM422 decoder failed')
-    sweep = {}
-    if sweep_first is not None:
-        sites = coverage(sweep_first, len(units))
+    details = {}
+    if texture:
+        details = dict(grain_side=texture, grain_exact_samples=len(units)*texture*texture*2)
+    elif first is not None:
+        sites = coverage(first, len(units))
         need(len(units) < SWEEP_SLOTS or sites == WIDTH*HEIGHT, 'Incomplete precision sweep')
-        sweep = dict(sweep_frames=len(units), sweep_checked_sites=sites,
-                     sweep_full_picture=sites == WIDTH*HEIGHT)
-    return dict(exact_source_frames=len(units), exact_idr_frames=len(units), **sweep,
+        details = dict(sweep_frames=len(units), sweep_checked_sites=sites,
+                       sweep_full_picture=sites == WIDTH*HEIGHT)
+    return dict(exact_source_frames=len(units), exact_idr_frames=len(units), **details,
                 exact_samples=len(units)*WIDTH*HEIGHT*2, full_frame_sha256=digest,
                 pcm_macroblocks=sum(u['pcm'] for u in units),
                 vertical_macroblocks=sum(u['vertical'] for u in units),
@@ -251,8 +302,12 @@ def read_evidence(folder, report):
     build = report['build']
     allowed = {pin['patch_sha256']}
     sweep = report.get('arm_sweep', False)
-    if not sweep:
-        allowed.add(pin['arm_patch_sha256'])
+    texture = report.get('arm_grain', 0)
+    validate_texture(texture, sweep, report['requested_seconds'])
+    if not texture:
+        allowed.add(pin['sweep_patch_sha256'])
+        if not sweep:
+            allowed.add(pin['arm_patch_sha256'])
     need(type(sweep) is bool and build['commit'] == pin['commit'] and build['patch'] in allowed
          and re.fullmatch('[0-9a-f]{64}', build['executable']), 'Unknown ARM422 build')
     c = report['counters']

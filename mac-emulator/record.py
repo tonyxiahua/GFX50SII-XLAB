@@ -181,6 +181,9 @@ def main():
     parser.add_argument('--arm-sweep', action='store_true',
                         help='Implies --arm-422. Vary and verify the low bits in a moving 48x48 tile. '
                              '60 seconds covers the whole picture.')
+    parser.add_argument('--arm-grain', type=int, choices=guest.TEXTURES, default=0, metavar='SIDE',
+                        help='Implies --arm-422. Extra moving 10-bit texture, 48/96/144/192/240. '
+                             'Larger patches can miss the recording deadline. No frame substitution.')
     parser.add_argument('--arm-422', action='store_true',
                         help='Encode 2656x1494 29.97p on the simulated ARM core. No host x264. '
                              'Selects numbered 10-bit 4:2:2, two compact packed pools and full verification.')
@@ -200,7 +203,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     chroma = recording_chroma(args.chroma, args.stress_hz)
-    args.arm_422 = args.arm_422 or args.arm_sweep
+    args.arm_422 = args.arm_422 or args.arm_sweep or bool(args.arm_grain)
     guest.select(args, chroma)
     args.size = args.size or FHD
     use422 = chroma == '422'
@@ -248,6 +251,8 @@ def main():
         scene = 'packed422'
     if args.arm_422:
         scene = 'sweep422' if args.arm_sweep else 'arm422'
+        if args.arm_grain:
+            scene = 'armgrain'
     exe, receipt = run.check_build(build, scene)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
@@ -275,6 +280,8 @@ def main():
                 env.update(GFX50S2_ARM422='1', GFX50S2_MOVIE_AT_MS=str(at))
                 if args.arm_sweep:
                     env['GFX50S2_ARM_SWEEP'] = '1'
+                if args.arm_grain:
+                    env['GFX50S2_GRAIN_SIDE'] = str(args.arm_grain)
             if hfr:
                 env.update(GFX50S2_MOVIE_FPS=args.fps, GFX50S2_MOVIE_AT_MS=str(at))
             if larger:
@@ -309,6 +316,7 @@ def main():
                         audio_skipped=sum(x.get('audio_skipped', 0) for x in blocks))
         if args.arm_422:
             guest.check_writes(trace.pop('arm_writes'), arm_code, at)
+            guest.require_complete(devices['xp4-mali-v61'], counters['resz_jobs'], per_take, args.takes)
             lines = trace.pop('arm_lines')
             units = guest.receipts(lines, args.takes * per_take)
             evidence = ('\n'.join(lines) + '\n').encode('ascii')
@@ -356,6 +364,8 @@ def main():
             report['encoder'] = guest.ENCODER
             if args.arm_sweep:
                 report.update(arm_sweep=True, input='simulated colour bars with a moving 10-bit precision tile')
+            if args.arm_grain:
+                report.update(arm_grain=args.arm_grain, input='simulated colour bars with dynamic 10-bit ARM texture')
         if host422:
             report['x264_preset'] = preset
         if args.grain_side:
@@ -385,7 +395,7 @@ def main():
             take['media'] = inspect_clip(clip, count, args.fps, args.frame_id,
                                          args.size, args.grain_side, label, chroma, args.fine_422,
                                          arm_units=units[i*count:(i+1)*count] if args.arm_422 else None,
-                                         sweep=args.arm_sweep)
+                                         sweep=args.arm_sweep, arm_grain=args.arm_grain)
         if args.takes == 1:
             report.update(takes[0])
         else:

@@ -159,13 +159,21 @@ python3 -IB mac-emulator/verify_422.py --full-frame runs/replay-simd120/DSCF0001
 python3 -IB xlab/tests/test_movie_arm422.py
 python3 -IB xlab/tests/test_movie_arm_sweep.py
 python3 -IB xlab/tests/test_arm422_codec.py
+python3 -IB xlab/tests/test_arm422_load.py
 python3 -IB mac-emulator/verify_422.py --commands arm-minute
 python3 -IB mac-emulator/verify_422.py --commands arm-sweep60
+python3 -IB mac-emulator/verify_422.py --commands arm-grain240
 ```
 
 **检查内容**　录制目录中的 `arm422.sha256` 为每帧保留压缩前和压缩后两份记录。复核时同时核对模拟构建、打包尺寸与行距、源帧和队列序号、卡上每个压缩样本、Y/Cb/Cr 全画面、三条轨道及精确跳转。60 秒移动测试在解码后另算每帧的低位图案和边界。短片报告若把局部覆盖改成全幅，复核也会失败。[测试数据](../mac-emulator/examples/movie-arm422.json)单独统计。已发布摘要的单个 MOV 可以匹配文件、视频载荷与整帧参考。重建逐帧输入证据需要原录制目录。
 
 **故障测试**　[独立 ARM 测试](../xlab/tests/test_arm422_codec.py)向编码入口输入另一幅图，包含全零行、奇偶行极值、末行变化和无效填充。两次使用同一槽，解码结果须逐分量等于原始的三个平面。地址、格式、行距错误或画面不可压缩时，入口必须拒绝交付旧帧及不完整帧。此项不计入 MOV 总帧数。
+
+**提高纹理复杂度**　用 `--arm-grain 240` 复跑 5 秒，检查 150 个源帧摘要和 150 张卡上 IDR，再逐行重算 17,280,000 个方块内分量。运行 `python3 -IB mac-emulator/measure_arm422.py runs/arm-demo` 可从普通测试图的第一帧重新测量 [16 档负载](../mac-emulator/examples/movie-arm422-load.json)。需要前述普通录像目录、Clang、Unicorn 及 FFmpeg。单帧测试把 ARM 指令数和包大小分别列出。对相同的起始 DMA 编号，普通图及五档动态纹理的首帧输入和压缩样本摘要必须分别匹配。只执行编码函数不会测试队列、停录或存储。
+
+**打包边界**　[编解码测试](../xlab/tests/test_arm422_codec.py)在三种起始相位和最右宏块逐位改变左侧预测值、32 个块内分量、块外分量和填充。另比较 400,000 组五字节的 H.264 转义结果。若编译器或指令选择发生变化，还要在模拟相机内重录并执行整帧核对。单独在 Unicorn 通过不足以排除跨页写入造成的差异。
+
+**2026-12-22 复录**　对最新的 `out/movie-arm` 构建执行 `--commands arm-grain96` 打印的两条命令。两秒的 MOV、逐帧源图和 IDR 记录均与优化前逐字节相同。60 帧、9 次精确跳转通过。另用同一构建复录原来的主机 `--packed-422` 两秒对照，文件与上一版相同，色块最大偏差为 1 个码值。该对照不计入 ARM 结果。将待提交内容单独导出后重跑，Python 135 项通过，30 秒片的纹理计数与开发目录相同。Rust 的 9 个测试目标共 735 项通过。
 
 ## 本轮开发时的记录
 

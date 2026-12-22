@@ -389,10 +389,10 @@ def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
 
 
 def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0,
-                 chroma='422', fine=False, arm_units=None, sweep=False):
+                 chroma='422', fine=False, arm_units=None, sweep=False, arm_grain=0):
     """Decode both streams and check display order, duration and picture changes."""
     level = level_for(size, fps, chroma)
-    need(not sweep or arm_units is not None, 'Sweep requires ARM source packets')
+    need(not (sweep or arm_grain) or arm_units is not None, 'ARM input requires source packets')
     if arm_units is not None:
         import movie_arm422 as guest
         need((size, fps, chroma) == (guest.SIZE, '29.97', '422'), 'Invalid ARM media profile')
@@ -441,8 +441,8 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
         '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], text=True).strip()
     need(digest.startswith('SHA256='), 'Missing video payload hash')
     if arm_units is not None:
-        first = numbers['first_dma_id'] if sweep else None
-        numbers['arm422'] = guest.check_pixels(path, arm_units, first)
+        first = numbers['first_dma_id'] if sweep or arm_grain else None
+        numbers['arm422'] = guest.check_pixels(path, arm_units, first, arm_grain)
     return dict(width=w, height=h, codec=v['codec_name'], pixel_format=v['pix_fmt'],
                 profile=v['profile'], bits_per_component=10 if chroma == '422' else 8,
                 h264_level=v['level'], timecode_base=base, timecode_samples=encoded,

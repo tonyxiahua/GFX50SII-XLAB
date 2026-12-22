@@ -31,13 +31,20 @@ class Sweep(unittest.TestCase):
         for name, s in proof['sessions'].items():
             self.assertTrue(s['arm422'])
             sweep = s.get('arm_sweep', False)
-            self.assertIn(s['build'], [pin['patch_sha256']] + ([] if sweep else [pin['arm_patch_sha256']]))
+            grain = s.get('arm_grain', 0)
+            allowed = [pin['patch_sha256']]
+            if not grain:
+                allowed.append(pin['sweep_patch_sha256'])
+                if not sweep:
+                    allowed.append(pin['arm_patch_sha256'])
+            self.assertIn(s['build'], allowed)
             self.assertEqual((s['size'], s['requested_fps'], s['instructions_per_tick']),
                              (arm.SIZE, '29.97', arm.BUDGET))
             self.assertEqual(s['arm']['frames'], len(s['files'])*s['seconds']*30)
             command = verify.record_command(name, s)
             self.assertIn('--arm-422', command)
             self.assertEqual('--arm-sweep' in command, sweep)
+            self.assertEqual('--arm-grain' in command, bool(grain))
             for i, key in enumerate(s['files']):
                 seen.append(key)
                 r = proof['recordings'][key]
@@ -55,12 +62,20 @@ class Sweep(unittest.TestCase):
                                  n*166*94)
                 self.assertEqual(r['dma'][1] - r['dma'][0], n-1)
                 self.assertEqual('sweep_frames' in a, sweep)
+                if grain:
+                    self.assertIn('--arm-grain '+str(grain), command)
+                    self.assertEqual(a['grain_exact_samples'], grain*grain*n*2)
                 if sweep:
                     self.assertEqual(a['sweep_frames'], n)
                     self.assertEqual(a['sweep_checked_sites'], arm.coverage(r['dma'][0], n))
                     self.assertEqual(a['sweep_full_picture'], n >= arm.SWEEP_SLOTS)
         self.assertCountEqual(seen, proof['recordings'])
         self.assertEqual(proof['total_frames'], sum(r['frames'] for r in proof['recordings'].values()))
+        self.assertEqual(proof['total_samples'], proof['total_frames']*arm.WIDTH*arm.HEIGHT*2)
+        samples = proof['validation']['full_frame']['samples']
+        self.assertCountEqual(samples, seen)
+        self.assertTrue(all(r['avfoundation_exact_seeks'] > 0 for r in samples.values()))
+        self.assertEqual(proof['total_exact_seeks'], sum(r['avfoundation_exact_seeks'] for r in samples.values()))
 
     def test_native_grid_covers_all_pixels_even_from_a_partial_start_row(self):
         for start in (0, 658, 1791, 9843):
