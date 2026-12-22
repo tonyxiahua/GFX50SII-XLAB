@@ -68,6 +68,8 @@ def main():
     p.add_argument('--build', type=Path, default=EMU / 'build')
     p.add_argument('--out', type=Path, required=True, help='New local output folder')
     p.add_argument('--scene', choices=stock.SCENES, default='menu')
+    p.add_argument('--flat', action='store_true',
+                   help='Use a static preview to compare menu pixels without the moving colour-bar stripe')
     p.add_argument('--keys', default='', help='Extra keys after the scene, e.g. dddr. Same letters as run.py')
     args = p.parse_args()
     pkg = Package.load(args.package)
@@ -82,6 +84,14 @@ def main():
     with TemporaryDirectory(dir=out, prefix='private-') as tmp:
         d = Path(tmp)
         hashes = images.prepare(args.dat, args.package, build / 'src', d)
+        if args.flat:
+            # This changes only the simulated sensor input. Keep the application
+            # and button schedule identical across the two package runs.
+            camera = d / 'camera.json'
+            config = json.loads(camera.read_bytes())
+            require(config.get('picture') == 'bars', 'Unexpected initial scene')
+            config['picture'] = 'none'
+            camera.write_text(json.dumps(config), encoding='utf-8')
         print('Prepared', len(hashes), 'preloads. Simulating', ms / 1000, 'guest seconds.', flush=True)
         cli = [exe, 'boot', '--camera', d / 'camera.json', '--cpu-backend', 'dynarmic',
                '--seconds', str(ms / 1000), '--wall-seconds', '420', '--screenshot', d / 'screen.png']
@@ -96,6 +106,7 @@ def main():
         report = dict(body='GFX50S II', version='2.12', mode='XLAB package',
                       package={n: sha(x) for n, x in zip(pack['NAMES'], (pkg.init, pkg.boot, pkg.cfg))},
                       records=len(pkg.records), pool_sha256=sha(pkg.pool), build=receipt, preloads=hashes,
+                      picture='none' if args.flat else 'bars',
                       scene=args.scene, extra_keys=args.keys, requested_ms=ms, instructions=steps,
                       screen_size=struct.unpack_from('>II', png, 16), screen_sha256=sha(png))
         report.update(stock.observations(args.scene, trace), events=actions)

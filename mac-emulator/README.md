@@ -6,6 +6,8 @@
 
 [视频开发日记](../docs/VIDEO-DEVELOPMENT.md) · [2656×1494 模拟 ARM 内录](#模拟-arm-内录) · [主机编码](#录制可播放的-mov) · [主机 4:2:2 实测](examples/movie-422.json)
 
+[R23 Video V1 的单独构建和回放](../xlab/README.md)使用同一个板级模型，但菜单和编码程序来自本地新生成的应用包。以下 `record.py` 的历史参数不会自动写进 SD 启动包。
+
 ## 准备
 
 - Apple Silicon Mac，使用原生 arm64 终端。Python 3.9+、Git、Apple 开发工具（Clang、Swift、macOS SDK）、Rust 与 Cargo、CMake、Ninja、Boost 头文件。给构建和临时输出预留数 GB 空间。

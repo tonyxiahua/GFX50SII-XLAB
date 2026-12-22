@@ -230,6 +230,11 @@ struct ProbeDigests {
         }
     }
 
+    func matchDecodedFrameHash(_ expected: String) throws {
+        let hash = full.finalize().map { String(format: "%02x", $0) }.joined()
+        try require(hash == expected, "mismatch between v210 and independent planar decode")
+    }
+
     func report() {
         func hex(_ state: SHA256) -> String {
             state.finalize().map { String(format: "%02x", $0) }.joined()
@@ -274,7 +279,8 @@ func checkChart(_ image: CVPixelBuffer, previous: Bool?, frame: Int,
 }
 
 func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, Int),
-           firstLabel: Int, use422: Bool, grainSide: Int, fullFrame: Bool) async throws {
+           firstLabel: Int, use422: Bool, grainSide: Int, fullFrame: Bool,
+           dcDecodeHash: String?) async throws {
     let asset = AVURLAsset(url: URL(fileURLWithPath: path))
     let playable = try await asset.load(.isPlayable)
     let video = try await asset.loadTracks(withMediaType: .video)
@@ -306,7 +312,19 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
         }
         try require((CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image)) == size &&
                     CVPixelBufferGetPixelFormatType(image) == pixelFormat, "wrong image layout")
-        if use422 { phase = try checkChart(image, previous: phase, frame: frames + 1, probes: &probes) }
+        if dcDecodeHash != nil {
+            // The DC preview intentionally averages the chart outside its center.
+            // Compare every *decoded* component to a separate decoder instead.
+            try require(CVPixelBufferLockBaseAddress(image, .readOnly) == kCVReturnSuccess,
+                        "cannot lock decoded preview")
+            defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
+            guard let base = CVPixelBufferGetBaseAddress(image) else {
+                throw CheckError.invalid("missing v210 preview buffer")
+            }
+            try probes.append(image, base, CVPixelBufferGetBytesPerRow(image))
+        } else if use422 {
+            phase = try checkChart(image, previous: phase, frame: frames + 1, probes: &probes)
+        }
         let pts = CMSampleBufferGetPresentationTimeStamp(sample)
         try require(pts == CMTime(value: Int64(frames) * ticks, timescale: rate),
                     "timestamp mismatch at frame \(frames + 1)")
@@ -329,6 +347,10 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
     if #available(macOS 13, *) {
         seeks = try await checkSeeks(asset, rate: rate, ticks: ticks, count: count, size: size)
     }
+    if let expected = dcDecodeHash {
+        try probes.matchDecodedFrameHash(expected)
+        print("DC preview matched independent decoder, not lossless source")
+    }
     if use422 { probes.report() }
     print(path, "AVFoundation OK", frames, "frames + timecodes", fps, "fps", duration.seconds,
           "s", samples, "PCM", seeks, "exact seeks", use422 ? "10-bit 4:2:2 verified" : "legacy playback")
@@ -342,7 +364,7 @@ let args = CommandLine.arguments
 do {
     guard args.count >= 4, let (rate, ticks) = rates[args[1]],
           let count = Int(args[2]), (1...15000).contains(count) else {
-        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] [--chroma 422|420] [--grain-side 180|264|384] [--full-frame] file.MOV ...")
+        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] [--chroma 422|420] [--grain-side 180|264|384] [--full-frame [--dc-decoded-sha256 SHA256]] file.MOV ...")
     }
     var size = (1920, 1080)
     var paths = args.dropFirst(3)
@@ -388,10 +410,20 @@ do {
         try require(use422 && paths.count >= 2, "--full-frame needs a 4:2:2 MOV")
         paths = paths.dropFirst()
     }
+    var dcDecodeHash: String?
+    if paths.first == "--dc-decoded-sha256" {
+        guard fullFrame, size == (2656, 1494), rate == 30000, paths.count == 3,
+              let digest = paths.dropFirst().first, digest.utf8.count == 64,
+              digest.allSatisfy({ "0123456789abcdef".contains($0) }) else {
+            throw CheckError.invalid("DC preview needs --full-frame, one digest and one 2656x1494 clip")
+        }
+        dcDecodeHash = digest
+        paths = paths.dropFirst(2)
+    }
     for path in paths {
         try await check(path, rate: rate, ticks: ticks, count: count, size: size,
                         firstLabel: firstLabel, use422: use422, grainSide: grainSide,
-                        fullFrame: fullFrame)
+                        fullFrame: fullFrame, dcDecodeHash: dcDecodeHash)
     }
 } catch {
     print(error)

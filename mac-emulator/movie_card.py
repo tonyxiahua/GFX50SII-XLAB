@@ -17,7 +17,9 @@ def movie_from_card(card):
 
 def movies_from_card(card, expected, arm=False):
     """Follow directory entries and FAT chains. Never mount or repair the image."""
-    need(expected in (1, 2), 'Expected one or two takes')
+    # Only the explicit ARM overflow test expects the card to contain no
+    # recording. Positive runs must still find exactly their requested takes.
+    need(expected in (1, 2) or (arm and expected == 0), 'Expected one or two takes')
     length = card.seek(0, 2)
 
     def read(pos, n):

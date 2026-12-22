@@ -11,6 +11,14 @@ typedef uint8_t u8;
 enum { W = 2656, H = 1494, PITCH = 7168 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
 #define INLINE static inline __attribute__((always_inline))
 
+/* The card build also uses PCM in the independent detail slices. Keep
+ * one copy of the larger routines in that fixed-size application region. */
+#ifdef XLAB_CARD_422
+#define SHARED static __attribute__((noinline))
+#else
+#define SHARED INLINE
+#endif
+
 typedef struct {
     u8 *p;
     u32 bits, count;
@@ -32,7 +40,7 @@ INLINE void put(Bits *b, unsigned n, u32 v) {
     }
 }
 
-INLINE void ue(Bits *b, u32 code) {
+SHARED void ue(Bits *b, u32 code) {
     unsigned n = 31 - __builtin_clz(code + 1);
     put(b, 2 * n + 1, code + 1);
 }
@@ -55,7 +63,7 @@ INLINE void end(Bits *b) {
     align_bits(b);
 }
 
-INLINE void sps(Bits *b) {
+SHARED void sps(Bits *b) {
     start(b, 0x67);
     put(b, 8, 122); /* High 4:2:2 */
     put(b, 8, 16);  /* constraint_set3_flag, intra only */
@@ -90,7 +98,7 @@ INLINE void sps(Bits *b) {
     end(b);
 }
 
-INLINE void pps(Bits *b) {
+SHARED void pps(Bits *b) {
     start(b, 0x68);
     ue(b, 0);
     ue(b, 0);
@@ -106,7 +114,7 @@ INLINE void pps(Bits *b) {
     end(b);
 }
 
-INLINE void slice(Bits *b, u32 seq) {
+SHARED void slice(Bits *b, u32 seq) {
     start(b, 0x65);
     ue(b, 0);
     ue(b, 7);
@@ -252,7 +260,7 @@ INLINE int horizontal(const u32 *src, unsigned x, unsigned y) {
 }
 
 /* Four 10-bit samples give five byte-aligned RBSP octets. */
-INLINE void four(Bits *b, u32 a, u32 c, u32 d, u32 e) {
+SHARED void four(Bits *b, u32 a, u32 c, u32 d, u32 e) {
     /* The first byte is greater than 3, so the previous byte history
      * cannot trigger an escape. A nonzero third byte then rules out a
      * pair of zeros before any of the last three bytes. */
@@ -276,7 +284,7 @@ INLINE void four(Bits *b, u32 a, u32 c, u32 d, u32 e) {
     byte(b, e);
 }
 
-INLINE void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
+SHARED void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
     ue(b, 25);
     align_bits(b);
     u32 same = 0;

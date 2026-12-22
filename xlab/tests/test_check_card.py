@@ -31,6 +31,24 @@ class CardRoot(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             check_card.check(self.root)
 
+    def test_video_requires_an_explicit_match_and_rejects_a_mixed_pair(self):
+        video = dict(check_card.FILES)
+        for name in ('FFINIT.BIN', 'FFBOOT.BIN'):
+            data = ('video-' + name).encode('ascii')
+            video[name] = len(data), hashlib.sha256(data).hexdigest()
+        with patch.object(check_card, 'VIDEO_FILES', video), contextlib.redirect_stdout(io.StringIO()):
+            self.check()
+            with self.assertRaisesRegex(ValueError, 'R23 Video V1'):
+                check_card.check(self.root, video_v1=True)
+            for name in ('FFINIT.BIN', 'FFBOOT.BIN'):
+                (self.root / name).write_bytes(('video-' + name).encode('ascii'))
+                with self.assertRaisesRegex(ValueError, 'R23 RC1'):
+                    self.check()
+                if name == 'FFINIT.BIN':
+                    with self.assertRaisesRegex(ValueError, 'FFBOOT.BIN'):
+                        check_card.check(self.root, video_v1=True)
+            check_card.check(self.root, video_v1=True)
+
     def test_preserve_existing_data_directories(self):
         for folder, name in (('DCIM', 'file.JPG'), ('FFDB', 'data.DAT'), ('XLAB50S', 'SAMPLE.ZIP')):
             (self.root / folder).mkdir()

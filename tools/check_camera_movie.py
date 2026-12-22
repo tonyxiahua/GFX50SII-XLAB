@@ -13,7 +13,7 @@ RATE = Fraction(30000, 1001)
 FIELDS = ('stream=index,codec_name,width,height,pix_fmt,field_order,time_base,avg_frame_rate,'
           'duration_ts,nb_frames,bits_per_raw_sample,bit_rate:'
           'frame=stream_index,key_frame,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
-RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422')
+RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422', 'movie-r23-video')
 
 
 def need(ok, message):
@@ -29,7 +29,10 @@ def simulator_hashes():
     known = set()
     for name in RECORDS:
         path = HERE.parent/'mac-emulator'/'examples'/(name+'.json')
-        for item in json.loads(path.read_bytes())['recordings'].values():
+        report = json.loads(path.read_bytes())
+        if name == 'movie-r23-video':
+            known.add(report['overflow']['recovery']['movie']['sha256'])
+        for item in report['recordings'].values():
             known.add(item['movie_sha256'] if name == 'hfr-checks' else item['sha256'])
     return known
 

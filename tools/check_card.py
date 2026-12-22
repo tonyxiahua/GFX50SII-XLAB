@@ -1,4 +1,4 @@
-"""Read-only R23 RC1 verification for the exact ZIP or its extracted root."""
+"""Read-only R23 RC1 or explicit Video V1 verification for the exact ZIP or its extracted root."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -12,6 +12,13 @@ FILES={
     'FFINIT.BIN':(43112,'065879ba0e6a04d76d4c41367d4e00f9a772808361ca4c5d17905ffbea602000'),
     'FFBOOT.BIN':(230400,'c0dcce845067f9c14be702a9e9d5e0e056588eb925e1b43829c5890ca10c07a2'),
     'FFMOD.CFG':(258,'bbfc65b4f327493d80a508da99215d6ea8f4618cc269d7c3a7ef1f8d914cb6ed')
+}
+
+VIDEO_ZIP_SHA = '89c2d3d18fa9519608b79a215ea17740ff754f70544204e9bad7953e9dc00e83'
+VIDEO_FILES = {
+    'FFINIT.BIN': (43112, 'd7888d7043f70c7f918f02e197599e1b9d76fd239c8b6a3ad4c8136e6d53aac0'),
+    'FFBOOT.BIN': (230400, '93ce1938d606c057323becb37c0b95a65af0a681a80b60c96e79457a0c403f94'),
+    'FFMOD.CFG': FILES['FFMOD.CFG'],
 }
 
 
@@ -44,14 +51,19 @@ def mac_sidecar(path):
             and offset == start + length and offset + remainder == info.st_size)
 
 
-def verify_file(name, data):
-    size, digest = FILES[name]
+def verify_file(name, data, files=None):
+    if files is None:
+        files = FILES
+    size, digest = files[name]
     found = hashlib.sha256(data).hexdigest()
     need(len(data) == size and found == digest, 'Mismatch: ' + name)
     return found
 
 
-def check(source):
+def check(source, *, video_v1=False):
+    files = VIDEO_FILES if video_v1 else FILES
+    label = 'R23 Video V1' if video_v1 else 'R23 RC1'
+    expected_zip = VIDEO_ZIP_SHA if video_v1 else ZIP_SHA
     need(not source.is_symlink(),'Use the real path, not a symlink')
     if source.is_dir():
         entries={f.name for f in source.iterdir()}
@@ -59,23 +71,23 @@ def check(source):
         # first could suggest adding it to an incompatible pair of boot files.
         verified = {}
         conflicts = []
-        for name, (size, _) in FILES.items():
+        for name, (size, _) in files.items():
             if name not in entries:
                 continue
             try:
-                verified[name] = verify_file(name, read(source/name, size))
+                verified[name] = verify_file(name, read(source/name, size), files)
             except ValueError:
                 conflicts.append(name)
-        need(not conflicts, 'Mismatch with GFX50S II 2.12 R23 RC1: ' + ', '.join(conflicts)
+        need(not conflicts, 'Mismatch with GFX50S II 2.12 ' + label + ': ' + ', '.join(conflicts)
              + '. Do not mix or overwrite boot files.')
-        need(set(FILES)<=entries,'Missing: '+', '.join(sorted(set(FILES)-entries)))
+        need(set(files)<=entries,'Missing: '+', '.join(sorted(set(files)-entries)))
         other=[]
-        for name in entries-set(FILES):
+        for name in entries-set(files):
             # FFDB is also found on camera-formatted cards. Only allow a real
             # directory at that name, without following a link or reading inside.
             if name.upper()=='FFDB' and stat.S_ISDIR((source/name).lstat().st_mode):
                 continue
-            if name.startswith('._') and name[2:] in FILES and mac_sidecar(source/name):
+            if name.startswith('._') and name[2:] in files and mac_sidecar(source/name):
                 continue
             if name.upper().endswith(('.BIN','.DAT','.CFG','.OK')) or name.upper().startswith('FF'):
                 other.append(name)
@@ -83,19 +95,22 @@ def check(source):
     else:
         import io
         raw=read(source,274078)
-        need(hashlib.sha256(raw).hexdigest()==ZIP_SHA,'Wrong ZIP digest')
+        need(hashlib.sha256(raw).hexdigest()==expected_zip,'Wrong ZIP digest')
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            need(z.namelist()==list(FILES),'Unexpected ZIP contents')
-            verified={n:verify_file(n,z.read(n)) for n in FILES}
+            need(z.namelist()==list(files),'Unexpected ZIP contents')
+            verified={n:verify_file(n,z.read(n),files) for n in files}
     for name, found in verified.items():
-        print(name,FILES[name][0],found)
-    print('PASS  R23 RC1 files only. This does not establish authenticity, bootability or hardware safety.')
+        print(name,files[name][0],found)
+    print('PASS  ' + label + ' files only. This does not establish authenticity, bootability or hardware safety.')
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('path',type=Path)
+    parser.add_argument('--video-v1', action='store_true',
+                        help='Require the exact experimental R23 Video V1 build instead of RC1')
+    args = parser.parse_args()
     try:
-        check(parser.parse_args().path.expanduser())
+        check(args.path.expanduser(), video_v1=args.video_v1)
     except (OSError,ValueError,zipfile.BadZipFile) as exc:
         sys.exit('FAIL  '+str(exc))

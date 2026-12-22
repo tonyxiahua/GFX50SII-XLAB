@@ -1,0 +1,343 @@
+"""Build a local, experimental GFX50S II 2.12 R23 video card ZIP.
+
+Uses the pin-checked R23 application as input. Reuses the original loader,
+settings and package format. No device I/O. See docs/R23-VIDEO.md.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path[:0] = [str(ROOT / 'xlab'), str(ROOT / 'mac-emulator')]
+import images
+import pack
+from pack import require, sha
+
+R23 = ROOT / 'input/r23/GFX50SII-2.12-R23-800T-RC1.zip'
+DAT = ROOT / 'input/GXUP0005.DAT'
+BUILD = ROOT / 'out/movie-arm'
+CODE = 0x0083a000
+TEXT = 0x0086d000
+POOLS = 0x0086e800
+UI = 0x0086f000
+STATE = 0x0086fc00
+PREFS = STATE + 128
+LAST = STATE + 192
+ALIAS = 0x00891e00
+# Every overwritten instruction is compared to the original active application.
+HOOKS = {
+    0x02340998: (0xe5933ac4, 'clamp'),
+    0x012ddb48: (0xe7930100, 'wd'),
+    0x012ddcb8: (0xe7930100, 'ht'),
+    0x02341040: (0xebbe72a6, 'prepare'),
+    0x0234105c: (0xebbe72fb, 'height'),
+    0x0233e0a4: (0xeb000c77, 'finish'),
+    0x02341254: (0xebbafc9d, 'wrap'),
+    0x0233f0d4: (0xe5963610, 'begin_software'),
+    0x0233cec8: (0xe51b10fc, 'get_a'),
+    0x0233dbd4: (0xe51b10fc, 'get_b'),
+    0x0233dce8: (0xe51b10fc, 'get_c'),
+    0x0233df14: (0xe51b20fc, 'get_d'),
+    0x0229d47c: (0xe30a3f38, 'get_pool1'),
+    0x0229d518: (0xe30a3f38, 'get_pool2'),
+    0x0229d780: (0xe30a3f38, 'get_pool3'),
+    0x0229e318: (0xe30a2f38, 'get_count'),
+    0x0229e35c: (0xe30acf38, 'get_lookup'),
+    0x011bd528: (0xe7ca101c, 'bit_width'),
+    0x02501090: (0x13a03d1e, 'in_w'),
+    0x02501098: (0xe3003438, 'in_h'),
+    0x023702fc: (0xe5963040, 'dma_pitch'),
+    0x02505ae4: (0xe5943008, 'resz_pitch'),
+    0x00892044: (0x0a000001, 'get_pref'),
+    0x00892070: (0x0a000001, 'set_pref'),
+}
+ROW_LABELS = [
+    ('XLAB 2656x1494', [None, '29.97P']),
+    (('10-bit 4:2:2 LIMIT', '10-bit 4:2:2 上限'), ['80M', '120M', '160M']),
+    (('XLAB TEST LENGTH', 'XLAB 试录时长'), ['2s', '5s', '10s']),
+    (('XLAB ENCODING', 'XLAB 编码方式'), ['AUTO', ('FULL EX', '全幅EX'), ('CENTER DC', '中心DC')]),
+    (('XLAB V1 LAST TAKE', 'XLAB V1 上次试录'), ['-- 000F']),
+]
+
+
+def words(*values):
+    return struct.pack('<%dI' % len(values), *values)
+
+
+def branch(address, target, old, condition=None):
+    delta = target - address - 8
+    require(not delta % 4 and -(1 << 25) <= delta < (1 << 25), 'Invalid ARM branch')
+    # Preserve NE on the conditional input width MOV. Use BL only at call sites.
+    op = 0xeb if old >> 24 == 0xeb else (old >> 28) * 16 + 10
+    if condition is not None:
+        op = (condition << 4) | (op & 15)
+    return words((op << 24) | ((delta >> 2) & 0xffffff))
+
+
+def utility(name):
+    candidates = [shutil.which(name), '/opt/homebrew/opt/llvm/bin/' + name,
+                  '/usr/local/opt/llvm/bin/' + name, '/opt/homebrew/bin/' + name]
+    for candidate in candidates:
+        if candidate and os.access(candidate, os.X_OK):
+            return candidate
+    raise ValueError('Cannot find ' + name + '. Install Clang, LLVM and LLD.')
+
+
+def compile_code(directory, menu=False):
+    """Link only freestanding ARM sources, with no host transport or C library."""
+    clang = utility('clang')
+    flags = ['--target=armv7-none-eabi', '-mcpu=cortex-a7', '-marm']
+    cflags = ['-std=c11', '-ffreestanding', '-fno-builtin', '-fno-stack-protector',
+              '-fno-jump-tables', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
+              '-mfpu=neon', '-mfloat-abi=softfp', '-fno-vectorize', '-fno-slp-vectorize',
+              '-munaligned-access', '-Wall', '-Werror']
+    inputs = ['menu.S'] if menu else ['hooks.S', 'session.c', 'packet.c', 'codec.c']
+    objects = []
+    for name in inputs:
+        obj = directory / (name + '.o')
+        options = [] if menu else [*cflags, '-O3' if name == 'codec.c' else '-Os']
+        subprocess.run([clang, *flags, *options, '-c', HERE / name, '-o', obj], check=True)
+        objects.append(obj)
+    dest = directory / ('menu.elf' if menu else 'video.elf')
+    raw = dest.with_suffix('.bin')
+    params = ['--entry=get_pref', '-Ttext=%#x' % UI] if menu else ['-T', HERE / 'firmware.ld']
+    subprocess.run([utility('ld.lld'), *params, *objects, '-o', dest], check=True)
+    subprocess.run([utility('llvm-objcopy'), '-O', 'binary', dest, raw], check=True)
+    symbols = {}
+    lines = subprocess.check_output([utility('llvm-nm'), '-n', dest], text=True)
+    for line in lines.splitlines():
+        pieces = line.split()
+        if len(pieces) != 3:
+            continue
+        addr, kind, name = pieces
+        require(kind in 'TtAaRr', 'Unexpected data or storage symbol ' + name)
+        if kind == 'T':
+            symbols[name] = int(addr, 16)
+    base = UI if menu else CODE
+    blob = raw.read_bytes()
+    require(0 < len(blob) <= (STATE - UI if menu else 0x840000 - CODE),
+            'Code exceeds R23 application space')
+    require(all(base <= address < base + len(blob) for address in symbols.values()),
+            'Symbol outside the linked binary')
+    return blob, symbols
+
+
+class Application:
+    """Images checked against pin.json and the R23 application digest."""
+
+    def __init__(self, directory):
+        rows = json.loads((directory / 'plan.json').read_bytes())['images']
+        self.blocks = {}
+        for row in rows:
+            blob = (directory / row['file']).read_bytes()
+            require(sha(blob) == row['sha256'], 'Corrupt application preload')
+            self.blocks[row['address']] = blob
+        self.changes = []
+
+    def read(self, address, size):
+        for start, block in self.blocks.items():
+            if start <= address and address + size <= start + len(block):
+                return block[address-start:address-start+size]
+        raise ValueError('Outside the loaded images at %#x' % address)
+
+    def word(self, address):
+        return struct.unpack('<I', self.read(address, 4))[0]
+
+    def add(self, address, data, previous=None):
+        expected = bytes(len(data)) if previous is None else words(previous)
+        require(self.read(address, len(data)) == expected, 'Wrong R23 contents at %#x' % address)
+        self.changes.append((address, data))
+
+
+def menu_records(app):
+    """Extend the two original tables. Keep the R23 text indices 0..39."""
+    buf, alias = bytearray(), bytearray(app.read(0x891000, 80))
+    tables = {a: bytearray(app.read(a, 40 * 8)) for a in (0x8910d0, 0x891260, 0x8913f0)}
+    names = {}
+
+    def store(blob):
+        ptr = TEXT + len(buf)
+        buf.extend(blob)
+        buf.extend(bytes(-len(buf) % 4))
+        return ptr
+
+    def text(key, title=False):
+        if key in names:
+            return names[key]
+        english, chinese = key if isinstance(key, tuple) else (key, key)
+        descriptors = {}
+        for table, label in zip(tables.values(), (english, chinese, chinese)):
+            if label not in descriptors:
+                s = LAST if label == '-- 000F' else store((label + '\0').encode('utf-16le'))
+                descriptors[label] = store(words(s, 0x00640064, 0))
+            width = sum(48 if ord(x) > 255 else 25 for x in label)
+            table.extend(words(0x10000 + width, descriptors[label]))
+        alias.extend(struct.pack('<H', 0xc91 if title else 0xc92))
+        names[key] = 0x2028 + len(names)
+        return names[key]
+
+    items = bytearray(app.read(0x1518b64, 0x80))
+    captions = bytearray(app.read(0x1518bec, 0x300))
+    for i, (label, choices) in enumerate(ROW_LABELS):
+        captions.extend(words(0x359, text(label, True), 0) + bytes(36))
+        opts = bytearray()
+        for value in choices:
+            # Reuse the existing translated OFF choice.
+            opts.extend(app.read(0x88ce98, 48) if value is None else
+                        words(0, text(value), text(value)) + bytes(36))
+        values = store(b''.join(words(j, 0) for j in range(len(choices))) + words(0x7ffffffe, 0))
+        desc = store(words(0x8008f, 0x7f5 + i, 8, 0, 0x1519074, values, store(opts), 0x4b0 + i))
+        items.extend(words(0x2f5 + i, desc))
+    items.extend(words(0x7ffffffe, 0))
+    app.add(0x1519088, words(store(items)), 0x1518b64)
+    app.add(0x151908c, words(store(captions)), 0x1518bec)
+    refs = {addr: store(t) for addr, t in tables.items()}
+    for a in [0x863020, *range(0x863404, 0x86348c, 4)]:
+        old = app.word(a)
+        require(old in refs, 'Unexpected R23 language table')
+        app.add(a, words(refs[old]), old)
+    for a in (0x88c174, 0x88c190, 0x88c1bc, 0x88c1f0):
+        app.add(a, words(0xe35c0009), 0xe35c0004)
+    highest = 39 + len(names)
+    for a in (0x892004, 0x892018, 0x89202c):
+        app.add(a, words(0xe35c0000 + highest - 0x24), 0xe35c0003)
+    count = 0
+    for a in range(0x862300, 0x862b60, 4):
+        old = app.word(a)
+        if old in (0xe3530027, 0x93023027):
+            app.add(a, words((old & ~255) | highest), old)
+            count += 1
+    require(count == 29, 'Missing language boundaries')
+    for a in (0x88da20, 0x88da50, 0x88da80, 0x8627ec, 0x86284c, 0x8628ac):
+        app.add(a, words(0xe301ce00), 0xe301c000)
+    require(TEXT + len(buf) <= POOLS and len(alias) <= 512, 'Menu allocation overflow')
+    app.add(ALIAS, bytes(alias))
+    app.add(TEXT, bytes(buf))
+    app.add(PREFS, bytes(16))
+    app.add(LAST, '-- 000F\0'.encode('utf-16le'))
+
+
+def frame_tables(app):
+    base = 0x026faf38
+    patched = bytearray(app.read(base, 0x210))
+    for group, start, stride in ((28, 0x77863000, 0x440000), (29, 0x705a3000, 0x72c000)):
+        for row in (0, 0x108):
+            offset = row + group * 8
+            count, pointer = struct.unpack_from('<II', patched, offset)
+            require(count == 16, 'Wrong original buffer count')
+            for i in range(16):
+                slot = pointer + i * 48
+                require(app.word(slot + 4) == start + i * stride and app.word(slot + 24) == stride,
+                        'Unrecognized frame pool')
+            patched[offset:offset+8] = words(8, POOLS + len(patched))
+        start, stride = (0x75823000, 0xb50000) if group == 28 else (0x705a3000, 0xa50000)
+        for k in range(start, start + 8 * stride, stride):
+            patched.extend(words(3, k, k, 0, k, 0, stride, 7168, 7168, 1504, 0, 0))
+    require(POOLS + len(patched) <= UI, 'Descriptor overflow')
+    app.add(POOLS, bytes(patched))
+
+
+def overlay(records, additions):
+    """Apply disjoint edits to the original bytes, including partial words."""
+    data = {}
+    for layer in (records, additions):
+        end = 0
+        for addr, blob in sorted(layer):
+            require(addr >= end and blob, 'Overlapping or empty record at %#x' % addr)
+            end = addr + len(blob)
+            data.update(zip(range(addr, end), blob))
+    result, end = [], 0
+    for addr in sorted(data):
+        if addr != end:
+            result.append((addr, bytearray()))
+        result[-1][1].append(data[addr])
+        end = addr + 1
+    return [(a, bytes(v)) for a, v in result]
+
+
+def assemble(original, app, directory):
+    video, symbols = compile_code(directory)
+    menu, prefs = compile_code(directory, menu=True)
+    symbols.update(prefs)
+    app.add(CODE, video)
+    app.add(UI, menu)
+    app.add(STATE, bytes(72))
+    for address, (old, name) in HOOKS.items():
+        # Only branch out of R23 for its top private preference ID and
+        # above. Ordinary menu reads retain their original fast path.
+        condition = 2 if name in ('get_pref', 'set_pref') else None
+        app.add(address, branch(address, symbols[name], old, condition), old)
+    menu_records(app)
+    frame_tables(app)
+    records = overlay(original.records, app.changes)
+    # The record pool is larger than RC1's tested size. Keep pack.py's
+    # default guard in place for other builds. No loader or file size changes.
+    size = len(pack.join_pool(records))
+    require(size <= pack.POOL_LIMIT + 32768, 'Exceeded the experimental record budget')
+    files = pack.build(original.head, original.init, original.cfg, records, allow_larger_pool=True)
+    pkg = pack.Package(*(files[k] for k in pack.NAMES))
+    require(pkg.cfg == original.cfg and pkg.init[:0x4788] == original.init[:0x4788]
+            and pkg.init[0x478c:] == original.init[0x478c:]
+            and pkg.head[:0xc0c] == original.head[:0xc0c] and pkg.head[0xc14:] == original.head[0xc14:],
+            'Unexpected change outside CRC and record sizes')
+    require(records == pkg.records, 'Repacked application differs')
+    return files, dict(records=len(records), pool_bytes=len(pkg.pool), packed_bytes=len(pkg.packed),
+                       previous_pool_bytes=len(original.pool), capacity=pack.BOOT_SIZE - pack.START,
+                       code_bytes=len(video), code_sha256=sha(video), edits=len(app.changes),
+                       symbols={name: hex(addr) for name, addr in symbols.items()})
+
+
+def build(dat, base, tree, destination):
+    destination = pack.local_path(destination)
+    require(destination.suffix.lower() == '.zip' and not destination.exists(), 'Choose a new ZIP path')
+    require(not Path(base).is_symlink() and not Path(dat).is_symlink(), 'Use regular local inputs')
+    dat, base, tree = map(pack.local_path, (dat, base, tree))
+    raw = pack.read_regular(base, 274078)
+    require(sha(raw) == images.ZIP_HASH, 'Only the exact R23 RC1 ZIP is supported')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as name:
+        scratch = Path(name)
+        copy = scratch / 'rc1.zip'
+        copy.write_bytes(raw)
+        original = pack.Package.load(copy)
+        # Full DAT, catalog and original RAM validation, including menu preimages.
+        images.prepare(dat, copy, tree, scratch)
+        files, receipt = assemble(original, Application(scratch), scratch)
+        data = pack.make_zip(files)
+        trial = scratch / 'trial.zip'
+        trial.write_bytes(data)
+        reload = pack.Package.load(trial)
+        require((reload.init, reload.boot, reload.cfg) == tuple(files[k] for k in pack.NAMES),
+                'Failed ZIP readback')
+        receipt.update(files={k: sha(v) for k, v in files.items()}, sha256=sha(data),
+                       hardware_verified=False)
+        with destination.open('xb') as target:
+            target.write(data)
+        require(destination.read_bytes() == data, 'Failed final file comparison')
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dat', type=Path, default=DAT)
+    parser.add_argument('--base', type=Path, default=R23)
+    parser.add_argument('--build', type=Path, default=BUILD)
+    parser.add_argument('--out', required=True, type=Path)
+    args = parser.parse_args()
+    require(not args.out.is_symlink(), 'Choose a new local path')
+    print(json.dumps(build(args.dat, args.base, args.build / 'src', args.out),
+                     indent=2, sort_keys=True))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise SystemExit(str(error))

@@ -63,6 +63,22 @@ class RecordTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 list(movie_card.movies_from_card(BytesIO(card), 2))
 
+    def test_negative_arm_run_requires_an_empty_dcim(self):
+        import movie_card
+        card = virtual_card()
+        with self.assertRaises(ValueError):
+            list(movie_card.movies_from_card(BytesIO(card), 0, True))
+        # Even an empty file counts as an unclosed take.
+        struct.pack_into('<I', card, 5*512+28, 0)
+        with self.assertRaises(ValueError):
+            list(movie_card.movies_from_card(BytesIO(card), 0, True))
+        card[5*512] = 0
+        self.assertEqual(list(movie_card.movies_from_card(BytesIO(card), 0, True)), [])
+        with self.assertRaises(ValueError):
+            list(movie_card.movies_from_card(BytesIO(card), 0))
+        with self.assertRaises(ValueError):
+            movie_from_card(BytesIO(card))
+
     def test_fragmented_clip_exact_size(self):
         path, data = movie_from_card(BytesIO(virtual_card()))
         self.assertEqual(path, 'DCIM/100_FUJI/DSCF0001.MOV')

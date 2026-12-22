@@ -1,0 +1,882 @@
+{
+  "build": {
+    "capacity": 197028,
+    "code_bytes": 22114,
+    "code_sha256": "ec8df2d0da7affd130bd1bc0ac34caeddb44fe165d9125282e74279d0af8099f",
+    "edits": 111,
+    "files": {
+      "FFBOOT.BIN": "93ce1938d606c057323becb37c0b95a65af0a681a80b60c96e79457a0c403f94",
+      "FFINIT.BIN": "d7888d7043f70c7f918f02e197599e1b9d76fd239c8b6a3ad4c8136e6d53aac0",
+      "FFMOD.CFG": "bbfc65b4f327493d80a508da99215d6ea8f4618cc269d7c3a7ef1f8d914cb6ed"
+    },
+    "loader_routines": "Unicorn: reference loader and second stage identical, two successful executions",
+    "packed_bytes": 193244,
+    "pool_bytes": 333192,
+    "pool_sha256": "9dacd2d6e8c82507367b5de7f23e70b5e11318c4469eea1caee16ed6a62df175",
+    "previous_pool_bytes": 304988,
+    "records": 858
+  },
+  "counts": {
+    "center_components_vs_ex": 31088640,
+    "center_frames": 240,
+    "exact_frames": 570,
+    "independent_grain_components": 40780800,
+    "source_components": 4523592960,
+    "stock_frames": 120,
+    "target_clips": 8,
+    "target_frames": 810,
+    "target_seeks": 86
+  },
+  "emulator": {
+    "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+    "executable": "acfdbf7786ac7244ae21115c5506e3db69337e444a5ba56f3b03225fc00b02e6",
+    "patch": "e7e62474f2a2cb86f669db9630cddbcaa781a5fdf9075de9ba08c6862e8770ff"
+  },
+  "hardware_verified": false,
+  "known_limits": "Only simple inputs fit EX. DC has block previews outside the central I_PCM square. Two decoders agreeing does not measure sensor precision.",
+  "matched_menu_screens": {
+    "film_flat": "78f29d55911ce222721b4116e2bece337309f975f509c1b0ef45c9f83218585f",
+    "halo_bars": "3953762663012656ef36aa502688aed042aa55cd5ee1eba686a76338e7507956",
+    "movie-film_flat": "99e61ae8b769dbe41832eec4e13f2611d9152222b25845918fafc142670a469c"
+  },
+  "off_comparison": {
+    "container_identical": false,
+    "equal_payloads_sha256": {
+      "pcm": "9cde797350a822ef323f54de66c8e95a449bc9137ec78e88a951d6b0aaee5d89",
+      "timecode": "465696087bee578e14c9a7c5c56982b92d909b73ab64f1eaf6a126e11604ab66",
+      "video": "f95013b30a2fbd6a01d3cfe0f18cd88fec6c7f2d60a23ecf9e41ae796ebd8e66"
+    },
+    "original_rc1_sha256": "3abef2dcf95bab80d4ff41b4ec950ed4028d83016b4c75ebafc8320f8f1a5cb9",
+    "video_v1_off_sha256": "e3a523672b8c5767bfddcf973ac9908c27f0306446ba890a4a7fa54cc8b3adc2"
+  },
+  "overflow": {
+    "excluded_from_primary_counts": true,
+    "grain": 240,
+    "identical_runs": 2,
+    "limit": 80,
+    "movies_in_dcim": 0,
+    "observed": "E2 000F",
+    "policy": "ex",
+    "recovery": {
+      "identical_runs": 2,
+      "menu_change": "EX to AUTO",
+      "movie": {
+        "apple_exact_seeks": 9,
+        "avfoundation_matches_ffmpeg": true,
+        "center": {
+          "changed_pairs": {
+            "Cb": 0,
+            "Cr": 0
+          },
+          "low_bits": {
+            "Cb": [
+              768000,
+              0,
+              0,
+              0
+            ],
+            "Cr": [
+              768000,
+              0,
+              0,
+              0
+            ],
+            "Y": [
+              1536000,
+              0,
+              0,
+              0
+            ]
+          },
+          "pairs_per_plane": 4800,
+          "side": 160
+        },
+        "codec": "h264",
+        "fhd_baseline": false,
+        "first_keyframe": true,
+        "first_timecode": 1,
+        "fps": "30000/1001",
+        "frames": 60,
+        "height": 1494,
+        "pcm_samples": 96096,
+        "peak_video_bytes": 117419,
+        "pixel_format": "yuv422p10le",
+        "planar_sha256": "ca969e41229b0fd653943f8b323161aaf480e75de9e3d90c3d3ce0a4c2f72f5c",
+        "profile": "High 4:2:2 Intra",
+        "progressive": true,
+        "regular_2997": true,
+        "seconds": 2.002,
+        "session": "recovery",
+        "sha256": "a4ee981ca04bcbe1c962c3e7c59ce60e24c490356a36242d512e4050a1a36c45",
+        "slices": {
+          "DC160": 60
+        },
+        "source": "known_simulator",
+        "source_samples_checked": 0,
+        "take": 2,
+        "target_format": true,
+        "timecodes": 60,
+        "unique_pictures": 60,
+        "video_bps": 27616339,
+        "width": 2656
+      },
+      "observed": "DC 060F",
+      "screen_sha256": "0feda563a33a0fbd934d609bdf6719cd1ec335b214315bd103adedcdbdc2a812",
+      "signal": {
+        "aborted": 1,
+        "recovered": 60,
+        "rejected": 1,
+        "resize_jobs": 61,
+        "runtime_patches": 0,
+        "submitted": 61,
+        "vpu_commands": 0
+      }
+    },
+    "screen_sha256": "69a6df2829f347d02ae51bc68cd8f5fe13c695f989c7dbe30e6564d54a52858e",
+    "signal": {
+      "aborted": 1,
+      "recovered": 0,
+      "rejected": 1,
+      "resize_jobs": 1,
+      "runtime_patches": 0,
+      "submitted": 1,
+      "vpu_commands": 0
+    }
+  },
+  "recordings": {
+    "auto-120-1": {
+      "apple_exact_seeks": 15,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            1920000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            1920000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            3840000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 12000,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_dma_id": 659,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "30000/1001",
+      "frames": 150,
+      "grain_samples_checked": 6220800,
+      "height": 1494,
+      "last_dma_id": 808,
+      "pcm_samples": 240240,
+      "peak_video_bytes": 241387,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "4984bf4b7e7cac4939e50669ffde533ff820beaf066202bd5693c684047a0631",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 5.005,
+      "session": "auto-120",
+      "sha256": "f8dd3379c90874ca5a3f6903ac147ad3360eacd9ebbab07da928d69721ff4d7a",
+      "slices": {
+        "EX": 150
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 1190419200,
+      "take": 1,
+      "target_format": true,
+      "timecodes": 150,
+      "unique_pictures": 150,
+      "video_bps": 56781709,
+      "width": 2656
+    },
+    "auto-80-1": {
+      "apple_exact_seeks": 9,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            1536000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 4800,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_dma_id": 659,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1494,
+      "last_dma_id": 718,
+      "pcm_samples": 96096,
+      "peak_video_bytes": 189460,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "faed58dddd5603fca9c13ca58810f47c64fded0cbe2f90f0d9108e4d4c2931b2",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "auto-80",
+      "sha256": "85fedb9887f455eada54d980d2e352afc58c20c216ca068f97ac43227ff35309",
+      "slices": {
+        "EX": 60
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 476167680,
+      "take": 1,
+      "target_format": true,
+      "timecodes": 60,
+      "unique_pictures": 60,
+      "video_bps": 44500155,
+      "width": 2656
+    },
+    "auto-80-2": {
+      "apple_exact_seeks": 9,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            1536000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 4800,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_dma_id": 721,
+      "first_keyframe": true,
+      "first_timecode": 60,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1494,
+      "last_dma_id": 780,
+      "pcm_samples": 96096,
+      "peak_video_bytes": 185615,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "0171e3413f9f312d0bde3dc69c152cc731aeafbf0a7abc4e1e8fccf9e428cc88",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "auto-80",
+      "sha256": "53dcb90ff23b2326b13f1e77d6b892d7e0fcb031d4e00f81c2907e1195dc1e01",
+      "slices": {
+        "EX": 60
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 476167680,
+      "take": 2,
+      "target_format": true,
+      "timecodes": 60,
+      "unique_pictures": 60,
+      "video_bps": 44123648,
+      "width": 2656
+    },
+    "auto-80-manual-1": {
+      "apple_exact_seeks": 9,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            1536000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 4800,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1494,
+      "matched_center_vs_ex_160": {
+        "aligned_side": 160,
+        "exact_decode_samples": 3072000,
+        "reference_start": 0,
+        "sha256": "de7567714a0881f798541517888e46f1121772cc96e1e855ad06bc8bc527a6b4"
+      },
+      "pcm_samples": 96096,
+      "peak_video_bytes": 117449,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "67b938cf1add8e7330a39a8bf2cb5f93f0087af136916d96a1a6a626b56e5653",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "auto-80-manual",
+      "sha256": "fb5d3e365e20fcd246a5142d138ab44c6759f4b1f10125b8308456ed59a53d6b",
+      "slices": {
+        "DC160": 60
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 0,
+      "take": 1,
+      "target_format": true,
+      "timecodes": 60,
+      "unique_pictures": 60,
+      "video_bps": 27598645,
+      "width": 2656
+    },
+    "dc-120-1": {
+      "apple_exact_seeks": 9,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            1536000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 4800,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1494,
+      "matched_center_vs_ex_160": {
+        "aligned_side": 256,
+        "exact_decode_samples": 7864320,
+        "reference_start": 0,
+        "sha256": "24bb28333716ddb68121579c2ee4be09ad04a93c7aa97a0a742608cc76ceeeb2"
+      },
+      "pcm_samples": 96096,
+      "peak_video_bytes": 217533,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "67b938cf1add8e7330a39a8bf2cb5f93f0087af136916d96a1a6a626b56e5653",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "dc-120",
+      "sha256": "efbf82c36599f8e0a60394f73a4ab67fd9f142713d5c3bc0c80d1ce98d384020",
+      "slices": {
+        "DC256": 60
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 0,
+      "take": 1,
+      "target_format": true,
+      "timecodes": 60,
+      "unique_pictures": 60,
+      "video_bps": 51592007,
+      "width": 2656
+    },
+    "dc-120-2": {
+      "apple_exact_seeks": 9,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            1536000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 4800,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_keyframe": true,
+      "first_timecode": 60,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1494,
+      "matched_center_vs_ex_160": {
+        "aligned_side": 256,
+        "exact_decode_samples": 7864320,
+        "reference_start": 60,
+        "sha256": "24bb28333716ddb68121579c2ee4be09ad04a93c7aa97a0a742608cc76ceeeb2"
+      },
+      "pcm_samples": 96096,
+      "peak_video_bytes": 217636,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "6f4f0cd5253d94c46c716ef7e5f321315709486ef042d355730a1988707ee3f9",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "dc-120",
+      "sha256": "3e2b4ab35c604dbb46f624174df7c280180f7ebfe95b59ce65c16e66f6f9840d",
+      "slices": {
+        "DC256": 60
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 0,
+      "take": 2,
+      "target_format": true,
+      "timecodes": 60,
+      "unique_pictures": 60,
+      "video_bps": 51975516,
+      "width": 2656
+    },
+    "dc-160-1": {
+      "apple_exact_seeks": 9,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            768000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            1536000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 4800,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1494,
+      "matched_center_vs_ex_160": {
+        "aligned_side": 320,
+        "exact_decode_samples": 12288000,
+        "reference_start": 0,
+        "sha256": "c57a2d08dc64a338e83df7fd18df2ac1bac80cea8cfdfe55cea67655e4046e8f"
+      },
+      "pcm_samples": 96096,
+      "peak_video_bytes": 309869,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "67b938cf1add8e7330a39a8bf2cb5f93f0087af136916d96a1a6a626b56e5653",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "dc-160",
+      "sha256": "e26e7a2c82c9fe0ebe4a507cdbe12dd4191c13c86e67b16f2a5ac0c230bce4ad",
+      "slices": {
+        "DC320": 60
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 0,
+      "take": 1,
+      "target_format": true,
+      "timecodes": 60,
+      "unique_pictures": 60,
+      "video_bps": 73729814,
+      "width": 2656
+    },
+    "ex-160-1": {
+      "apple_exact_seeks": 17,
+      "avfoundation_matches_ffmpeg": true,
+      "center": {
+        "changed_pairs": {
+          "Cb": 0,
+          "Cr": 0
+        },
+        "low_bits": {
+          "Cb": [
+            3840000,
+            0,
+            0,
+            0
+          ],
+          "Cr": [
+            3840000,
+            0,
+            0,
+            0
+          ],
+          "Y": [
+            7680000,
+            0,
+            0,
+            0
+          ]
+        },
+        "pairs_per_plane": 24000,
+        "side": 160
+      },
+      "codec": "h264",
+      "fhd_baseline": false,
+      "first_dma_id": 659,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "30000/1001",
+      "frames": 300,
+      "grain_samples_checked": 34560000,
+      "height": 1494,
+      "last_dma_id": 958,
+      "pcm_samples": 480480,
+      "peak_video_bytes": 336261,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "f5c3df161887045c87fd1f1078e022a5f5ac984e51c09eaf91240fd7bdd1aa8e",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 10.01,
+      "session": "ex-160",
+      "sha256": "8e0bedce4ec840e768f8acf7f4f2d10579f206b736cb3dc0d7e0aad1f7118808",
+      "slices": {
+        "EX": 300
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 2380838400,
+      "take": 1,
+      "target_format": true,
+      "timecodes": 300,
+      "unique_pictures": 300,
+      "video_bps": 79482522,
+      "width": 2656
+    },
+    "off-1": {
+      "apple_exact_seeks": 9,
+      "codec": "h264",
+      "fhd_baseline": true,
+      "first_keyframe": true,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1080,
+      "pixel_format": "yuv420p",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "off",
+      "sha256": "e3a523672b8c5767bfddcf973ac9908c27f0306446ba890a4a7fa54cc8b3adc2",
+      "source": "known_simulator",
+      "take": 1,
+      "target_format": false,
+      "video_bps": 1695496,
+      "width": 1920
+    },
+    "off-2": {
+      "apple_exact_seeks": 9,
+      "codec": "h264",
+      "fhd_baseline": true,
+      "first_keyframe": true,
+      "fps": "30000/1001",
+      "frames": 60,
+      "height": 1080,
+      "pixel_format": "yuv420p",
+      "progressive": true,
+      "regular_2997": true,
+      "seconds": 2.002,
+      "session": "off",
+      "sha256": "6ff19960af082acfffe0acea927c50bc0938678d454233b111217d4c88aa8e10",
+      "source": "known_simulator",
+      "take": 2,
+      "target_format": false,
+      "video_bps": 1692295,
+      "width": 1920
+    }
+  },
+  "scope": "Cold application simulation from Video V1. Modelled DMA width, synthetic chart, 4 guest instructions per tick and silent PCM. Loader routines verified separately. No physical boot, capture or card result.",
+  "sessions": {
+    "auto-120": {
+      "grain": 144,
+      "identical_runs": 2,
+      "limit": 120,
+      "manual": false,
+      "policy": "auto",
+      "screen_sha256": "64415ade1aecc24524b970b376d1d6a9953605bca9f4f02c29611faa45fee5cd",
+      "seconds": 5,
+      "signal": {
+        "max_ms": 24.099,
+        "menu": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "min_ms": 22.27,
+        "resize_jobs": 150,
+        "runtime_patches": 0,
+        "submitted": 150,
+        "vpu_commands": 0
+      },
+      "stock": false,
+      "takes": 1
+    },
+    "auto-80": {
+      "grain": 0,
+      "limit": 80,
+      "manual": false,
+      "policy": "auto",
+      "screen_sha256": "d3f96272721da886d867e7b7abe6e73f75cef485fb6a3068e350d3f306bf0f36",
+      "seconds": 2,
+      "signal": {
+        "max_ms": 21.018,
+        "menu": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "min_ms": 19.168,
+        "resize_jobs": 120,
+        "runtime_patches": 0,
+        "submitted": 120,
+        "vpu_commands": 0
+      },
+      "stock": false,
+      "takes": 2
+    },
+    "auto-80-manual": {
+      "grain": 240,
+      "limit": 80,
+      "manual": true,
+      "policy": "auto",
+      "screen_sha256": "945b91580c690c047c3fb9b0ae4ca08df58db88d0587873adf270f3ca93028d8",
+      "seconds": 5,
+      "signal": {
+        "max_ms": 22.51,
+        "menu": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "min_ms": 20.913,
+        "resize_jobs": 60,
+        "runtime_patches": 0,
+        "submitted": 60,
+        "vpu_commands": 0
+      },
+      "stock": false,
+      "takes": 1
+    },
+    "dc-120": {
+      "grain": 240,
+      "limit": 120,
+      "manual": false,
+      "policy": "dc",
+      "screen_sha256": "8177ea977c656767dae37ea1c69201d914b34e45105c199dc08951ec7d828fe3",
+      "seconds": 2,
+      "signal": {
+        "max_ms": 23.991,
+        "menu": [
+          1,
+          1,
+          0,
+          2
+        ],
+        "min_ms": 22.383,
+        "resize_jobs": 120,
+        "runtime_patches": 0,
+        "submitted": 120,
+        "vpu_commands": 0
+      },
+      "stock": false,
+      "takes": 2
+    },
+    "dc-160": {
+      "grain": 240,
+      "limit": 160,
+      "manual": false,
+      "policy": "dc",
+      "screen_sha256": "7a2993a8e04ed108f3e6eeb57db990377e165fbd2b36095e5ad0e18a49850f86",
+      "seconds": 2,
+      "signal": {
+        "max_ms": 26.154,
+        "menu": [
+          1,
+          2,
+          0,
+          2
+        ],
+        "min_ms": 24.555,
+        "resize_jobs": 60,
+        "runtime_patches": 0,
+        "submitted": 60,
+        "vpu_commands": 0
+      },
+      "stock": false,
+      "takes": 1
+    },
+    "ex-160": {
+      "grain": 240,
+      "limit": 160,
+      "manual": false,
+      "policy": "ex",
+      "screen_sha256": "d55a8d2bf031e5d9cb2e252878d135ffbdbb02470ead5dbb57d71ae6774ef85e",
+      "seconds": 10,
+      "signal": {
+        "max_ms": 28.559,
+        "menu": [
+          1,
+          2,
+          2,
+          1
+        ],
+        "min_ms": 26.589,
+        "resize_jobs": 300,
+        "runtime_patches": 0,
+        "submitted": 300,
+        "vpu_commands": 0
+      },
+      "stock": false,
+      "takes": 1
+    },
+    "off": {
+      "grain": 0,
+      "limit": 80,
+      "manual": false,
+      "policy": "auto",
+      "screen_sha256": "7dd99dce729584700cb852e93e8e9131b32061d68303c7f97d52997014224d19",
+      "seconds": 2,
+      "signal": {
+        "stock_frames": 120
+      },
+      "stock": true,
+      "takes": 2
+    }
+  },
+  "startup_menu": {
+    "extra_keys": "....dddddddddddddddd.....",
+    "last_take": "-- 000F",
+    "options": [
+      "OFF",
+      "80M",
+      "2s",
+      "AUTO"
+    ],
+    "page": "3/3",
+    "scene": "movie-menu",
+    "screen_sha256": "21cd659dc72ec732b907246cf8d5b17262d386afc47b28086789b63553f0a149",
+    "screen_size": [
+      1024,
+      768
+    ]
+  },
+  "verified_on": "2026-12-22",
+  "zip_sha256": "89c2d3d18fa9519608b79a215ea17740ff754f70544204e9bad7953e9dc00e83"
+}

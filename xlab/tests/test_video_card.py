@@ -1,0 +1,437 @@
+"""Card V1 layout and ARM checks. These need neither a DAT nor R23 binaries."""
+from importlib.util import module_from_spec, spec_from_file_location
+import hashlib
+import io
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = spec_from_file_location('video_build', ROOT/'xlab/video/build.py')
+video = module_from_spec(spec)
+spec.loader.exec_module(video)
+sys.path.insert(0, str(ROOT / 'tools'))
+import check_r23_video as inspect
+import check_card
+
+try:
+    from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UC_HOOK_CODE, arm_const as reg
+    for tool in ('clang', 'ld.lld', 'llvm-nm', 'llvm-objcopy'):
+        video.utility(tool)
+except (ImportError, ValueError):
+    Uc = None
+
+
+class CardLayout(unittest.TestCase):
+    def test_receipts_identify_only_the_candidate_and_all_simulations(self):
+        proof = json.loads((ROOT/'mac-emulator/examples/movie-r23-video.json').read_bytes())
+        self.assertIs(proof['hardware_verified'], False)
+        self.assertEqual(proof['zip_sha256'], check_card.VIDEO_ZIP_SHA)
+        self.assertNotEqual(check_card.ZIP_SHA, check_card.VIDEO_ZIP_SHA)
+        self.assertEqual(proof['build']['files'], {k: v[1] for k, v in check_card.VIDEO_FILES.items()})
+        clips = list(proof['recordings'].values())
+        targets = [x for x in clips if x['target_format']]
+        self.assertTrue({r['sha256'] for r in clips} <= inspect.movie.simulator_hashes())
+        self.assertEqual(len({r['sha256'] for r in clips}), len(clips))
+        self.assertEqual(proof['overflow']['movies_in_dcim'], 0)
+        self.assertEqual(proof['overflow']['observed'], 'E2 000F')
+        recovery = proof['overflow']['recovery']['movie']
+        self.assertEqual(recovery['first_timecode'], 1)
+        self.assertEqual(recovery['slices'], {'DC160': 60})
+        self.assertIn(recovery['sha256'], inspect.movie.simulator_hashes())
+        self.assertEqual(len(targets), 8)
+        self.assertEqual(sum(t['frames'] for t in targets), 810)
+        self.assertEqual(sum(t['frames'] for t in clips if t['fhd_baseline']), 120)
+        self.assertEqual(sum(t['source_samples_checked'] for t in targets), 570*2656*1494*2)
+        self.assertEqual(sum(t['apple_exact_seeks'] for t in targets), 86)
+        for t in targets:
+            signal = proof['sessions'][t['session']]['signal']
+            self.assertEqual((signal['runtime_patches'], signal['vpu_commands']), (0, 0))
+            self.assertEqual(t['source'], 'known_simulator')
+            self.assertEqual(t['unique_pictures'], t['frames'])
+            self.assertEqual(t['first_timecode'], (t['take']-1)*t['frames'])
+            self.assertTrue(t['avfoundation_matches_ffmpeg'])
+            self.assertEqual(sum(t['slices'].values()), t['frames'])
+            if 'EX' not in t['slices']:
+                self.assertEqual(t['source_samples_checked'], 0)
+                self.assertEqual(t['matched_center_vs_ex_160']['aligned_side'],
+                                 int(next(iter(t['slices']))[2:]))
+        self.assertEqual({k for t in targets for k in t['slices']}, set(inspect.SHAPES.values()))
+
+    def test_startup_and_overflow_receipts(self):
+        proof = json.loads((ROOT/'mac-emulator/examples/movie-r23-video.json').read_bytes())
+        start = proof['startup_menu']
+        self.assertEqual(start['options'], ['OFF', '80M', '2s', 'AUTO'])
+        self.assertEqual(start['last_take'], '-- 000F')
+        self.assertEqual(start['page'], '3/3')
+        overflow = proof['overflow']
+        self.assertEqual(overflow['identical_runs'], 2)
+        self.assertEqual(overflow['recovery']['identical_runs'], 2)
+        for row, frames in ((overflow, 0), (overflow['recovery'], 60)):
+            self.assertEqual(row['signal'], dict(aborted=1, recovered=frames, rejected=1,
+                             resize_jobs=frames+1, submitted=frames+1, runtime_patches=0, vpu_commands=0))
+
+    def test_first_trial_counts_and_source_are_independent(self):
+        records = json.loads((ROOT/'mac-emulator/examples/movie-r23-video.json').read_bytes())['recordings']
+        off, video = records['off-1'], records['auto-80-1']
+        for trial in (video, records['auto-80-manual-1']):
+            result = inspect.first_trial([off, trial])
+            # A file can be 60 frames without having stopped automatically.
+            self.assertTrue(result['files_match'])
+            self.assertTrue(result['contains_known_simulator'])
+            self.assertIn('已知模拟片', inspect.trial_summary(result))
+        result = inspect.first_trial([dict(off, source='unverified'), dict(video, source='unverified')])
+        self.assertTrue(result['files_match'])
+        self.assertFalse(result['contains_known_simulator'])
+        self.assertIn('来源未核实', inspect.trial_summary(result))
+        edge = dict(video, peak_video_bytes=333666-inspect.PACKET_OVERHEAD)
+        self.assertTrue(inspect.first_trial([off, edge])['files_match'])
+        for pair in ([off, off], [video, off], [off, records['off-2']],
+                     [off, records['dc-120-1']], [off, dict(video, frames=59)],
+                     [off, dict(edge, peak_video_bytes=edge['peak_video_bytes']+1)]):
+            result = inspect.first_trial(pair)
+            self.assertFalse(result['files_match'])
+            self.assertTrue(result['findings'])
+        with self.assertRaises(ValueError):
+            inspect.first_trial([off])
+
+    def test_overlay_preserves_partial_record(self):
+        base = [(20, b'ab'), (24, b'efg'), (100, b'tail')]
+        self.assertEqual(video.overlay(base, [(21, b'BCD'), (28, b'z')]),
+                         [(20, b'aBCDefg'), (28, b'z'), (100, b'tail')])
+        with self.assertRaises(ValueError):
+            video.overlay(base, [(15, b'ABCD'), (18, b'D')])
+
+    def test_branches(self):
+        u32 = lambda op: struct.unpack('<I', op)[0]
+        self.assertEqual(u32(video.branch(0x1000, 0x1010, 0xeb000000)), 0xeb000002)
+        self.assertEqual(u32(video.branch(0x1000, 0x1010, 0x13a03d1e)), 0x1a000002)
+        for loc in (0x1001, 0x4000000):
+            with self.assertRaises(ValueError):
+                video.branch(0x1000, loc, 0xea000000)
+
+    def test_idr_lengths_are_constrained(self):
+        nal = bytes.fromhex('00000004658884a0')
+        self.assertEqual(inspect.packet_type(nal, 0), 'EX')
+        with self.assertRaises(ValueError):
+            inspect.packet_type(nal, 1)
+        for count, code in inspect.SHAPES.items():
+            for parity in (0, 1):
+                samples = []
+                for bits, value in inspect.slice_prefixes(count, parity):
+                    n = (bits+8)//8
+                    prefix = ((2*value+1) << (8*n-bits-1)).to_bytes(n, 'big')
+                    samples.append((n+1).to_bytes(4, 'big')+b'\x65'+prefix)
+                self.assertEqual(len(samples), count)
+                self.assertEqual(inspect.packet_type(b''.join(samples), parity), code)
+                if count > 1:
+                    samples[2] = samples[1]
+                    with self.assertRaises(ValueError):
+                        inspect.packet_type(b''.join(samples), parity)
+        for broken in (b'', nal*3, nal[:-1], nal + b'\0', nal[:4]+b'\x61\x80', b'\xff'*6):
+            with self.assertRaises(ValueError):
+                inspect.packet_type(broken, 0)
+
+    def test_center_counts_true_low_bits_and_chroma_line_pairs(self):
+        # A deliberately mixed frame. Y has every residue, Cb rows are
+        # duplicated, and Cr values differ only in their low two bits.
+        y = [448, 449, 450, 451]*4
+        cb = [512]*8
+        cr = [500, 501, 502, 503]*2
+        raw = struct.pack('<32H', *(y+cb+cr))
+        stats = inspect.center_stats(io.BytesIO(raw*2), 2, 4)
+        self.assertEqual(stats['low_bits'], dict(Y=[8]*4, Cb=[16, 0, 0, 0], Cr=[4]*4))
+        self.assertEqual(stats['changed_pairs'], dict(Cb=0, Cr=4))
+        self.assertEqual(stats['pairs_per_plane'], 4)
+        for broken in (raw[:-1], raw+b'\x01', b'\x00\x04'+raw[2:]):
+            with self.assertRaises(ValueError):
+                inspect.center_stats(io.BytesIO(broken), 1, 4)
+
+    def test_refuse_media_and_existing_outputs(self):
+        for name in ('/Volumes/NO-CARD/new.zip', '/dev/null', __file__):
+            with self.assertRaises(ValueError):
+                video.build(Path('bad'), Path('bad'), ROOT, Path(name))
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)/'old.zip'
+            base.write_bytes(b'original')
+            with self.assertRaises(ValueError):
+                video.build(Path('bad'), base, ROOT, base)
+            self.assertEqual(base.read_bytes(), b'original')
+
+
+@unittest.skipUnless(Uc, 'needs Unicorn, Clang, LLD and LLVM')
+class SessionMachine(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        cls.code, cls.symbols = video.compile_code(folder)
+        cls.ui, ui_symbols = video.compile_code(folder, True)
+        cls.symbols.update(ui_symbols)
+        cls.ref = folder/'host'
+        subprocess.run([video.utility('clang'), '-O3', '-std=c11',
+                        ROOT/'xlab/video/test_vectors.c', '-o', cls.ref], check=True)
+
+    def setUp(self):
+        u = self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+        u.ctl_set_cpu_model(reg.UC_CPU_ARM_CORTEX_A7)
+        u.mem_map(0x830000, 0x70000)
+        u.mem_write(video.CODE, self.code)
+        u.mem_write(video.UI, self.ui)
+        u.mem_write(video.LAST, '-- 000F\0'.encode('utf-16le'))
+        u.reg_write(reg.UC_ARM_REG_C1_C0_2, 0xf00000)
+        u.reg_write(reg.UC_ARM_REG_FPEXC, 1 << 30)
+        self.sp = 0x88f000
+        self.stop = 0x88ffe0
+
+    def write(self, a, *values):
+        self.uc.mem_write(a, video.words(*values))
+
+    def read(self, a):
+        return struct.unpack('<I', self.uc.mem_read(a, 4))[0]
+
+    def call(self, name, *args, stop=None, count=100000):
+        for i, value in enumerate(args[:4]):
+            self.uc.reg_write(reg.UC_ARM_REG_R0+i, value)
+        if args[4:]:
+            self.write(self.sp, *args[4:])
+        end = stop or self.stop
+        self.uc.reg_write(reg.UC_ARM_REG_SP, self.sp)
+        self.uc.reg_write(reg.UC_ARM_REG_LR, self.stop)
+        self.uc.emu_start(self.symbols[name], end, count=count)
+        self.assertEqual(self.uc.reg_read(reg.UC_ARM_REG_PC), end)
+        self.assertEqual(self.uc.reg_read(reg.UC_ARM_REG_SP), self.sp)
+        return self.uc.reg_read(reg.UC_ARM_REG_R0)
+
+    def test_menu_limits_and_read_only_row(self):
+        for i, limit in enumerate([1, 2, 2, 2, 0]):
+            key = 0x7f5 + i
+            self.assertEqual(self.call('get_pref', key), 0)
+            for value in range(limit+1):
+                self.call('set_pref', key, value)
+                self.assertEqual(self.call('get_pref', key), value)
+            self.call('set_pref', key, limit+1)
+            self.call('set_pref', key, 0xffffffff)
+            self.assertEqual(self.call('get_pref', key), limit)
+        self.assertEqual(self.call('get_pref', 0x7f4, stop=0x892050), 0x7f4)
+        self.assertEqual(self.call('set_pref', 0x7f4, 2, stop=0x89207c), 0x7f4)
+
+        for k in (1, 0x7f3, 0x7fa, 0x812, 0xffffffff):
+            self.assertEqual(self.call('get_pref', k, stop=0x892048), k)
+            self.assertEqual(self.call('set_pref', k, 1, stop=0x892074), k)
+
+    def stock(self, full=False):
+        u = self.uc
+        for loc in (0x12dd000, 0x30f3000, 0x1fb28000, 0x2ea7000, 0x2340000):
+            u.mem_map(loc, 4096)
+        # Stand-in for the unmodified width function. Guard pages leave only
+        # the declared edge markers writable in the image rings.
+        self.write(0x12ddae0, 0xe59f0000, 0xe12fff1e, 1920)
+        for i in range(16):
+            self.write(0x30f3ce8 + i*16, 0x705a3000 + i*0x72c000, 0, 0x72c000, 0)
+        for a in (0x1fb280e0, 0x1fb2820c, 0x30f3ee8):
+            self.write(a, 16)
+        for base, step in ((0x705a3000, 0xa50000), (0x75823000, 0xb50000)):
+            for i in range(8):
+                if full and base == 0x75823000 and i == 0:
+                    u.mem_map(base, step)
+                    continue
+                for row in (0, 1, 743, 1492, 1493):
+                    u.mem_map((base+i*step+row*7168+1768*4) & ~4095, 4096)
+
+    def test_original_or_inconsistent_layout(self):
+        self.stock()
+        self.assertEqual(self.call('prepare', 7, 2, 0, 0x289492c), 1920)
+        self.call('set_pref', 0x7f5, 1)
+        for a, b, r in ((7, 3, 0x289492c), (6, 2, 0x289492c), (7, 2, 0)):
+            self.assertEqual(self.call('prepare', a, b, 0, r), 1920)
+            self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'E9 000F')
+        self.write(0x30f3cf0, 0x800000)
+        self.assertEqual(self.call('prepare', 7, 2, 0, 0x289492c), 1920)
+        self.assertEqual(self.read(0x86fc40), 0)
+        self.assertEqual(self.read(0x1fb280e0), 16)
+        self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'E4 000F')
+
+    def test_untouched_frame_and_recovery(self):
+        self.stock()
+        before = self.uc.mem_read(0x30f3ce8, 516)
+        self.uc.mem_map(0x1fc2d000, 4096)
+        self.uc.mem_map(0x2dfd000, 4096)
+        self.write(0x1fc2d610, 0x2dfd438)
+        self.write(0x2dfd478, 1)
+        self.write(0x2dfd488, 0x43160000, 0)
+        self.write(0x2dfd498, 0x2800000)
+        self.write(0x88d000, 0x1fc26000, 0x1fc26128, 0x75823000, 0)
+        self.call('set_pref', 0x7f5, 1)
+        for i, frames in enumerate((60, 150, 300)):
+            self.call('set_pref', 0x7f7, i)
+            self.assertEqual(self.call('prepare', 7, 2, 0, 0x289492c), 2656)
+            self.assertEqual(self.call('height', 7, 2), 1494)
+            self.assertEqual(self.read(0x30f3ee8), 8)
+            self.assertEqual(self.read(0x1fb2820c), 8)
+            self.assertEqual(self.read(0x86fc44), frames)
+            for limit in (1000, 29):
+                self.write(0x88dac4, limit)
+                self.call('clamp', 0, 0, 0, 0x88d000, stop=0x234099c)
+                self.assertEqual(self.read(0x88dac4), min(limit, frames))
+            self.assertEqual(self.call('submit', 0x88d000, 0x233ebc4), 0xffffffff)
+            self.assertEqual(self.read(0x86fc0c), 6)
+            self.call('finish', 0, 1)
+            self.assertEqual(self.read(0x86fc40), 0)
+            self.assertEqual(self.read(0x1fb280e0), 16)
+            self.assertEqual(self.read(0x1fb2820c), 16)
+            self.assertEqual(self.uc.mem_read(0x30f3ce8, 516), before)
+            self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'E6 000F')
+
+    def activate(self, handle=0, full=False):
+        # In a bare Unicorn A7 instance CPACR as read by MRC still returns
+        # zero for non-secure CP10/11 even when the register API reports
+        # 0xf00000. Model an initialized CPU for the positive callback tests.
+        # No guest code changes these permissions.
+        self.uc.cpr_write(15, 0, 1, 1, 2, 1, False, 0xc00)
+        self.stock(full=full)
+        self.handle = 0x1fc26000 + (handle << 16)
+        self.uc.mem_map(self.handle+0x7000, 4096)
+        self.uc.mem_map(0x2dfd000, 4096)
+        self.write(self.handle+0x7610, 0x2dfd438)
+        self.write(0x2dfd478, 1)
+        self.write(0x2dfd488, 0x43160000, 0)
+        self.write(0x2dfd498, 0x2800000)
+        self.write(0x88d000, self.handle, self.handle+0x128, 0x75823000, 0)
+        self.call('set_pref', 0x7f5, 1)
+        self.assertEqual(self.call('prepare', 7, 2, 0, 0x289492c), 2656)
+
+    def test_callback_input_rejections_before_output_access(self):
+        self.activate()
+        for loc, bad, code in (
+                (0x88d000, self.handle+1, 1), (0x88d008, 0x75823004, 1),
+                (0x88d00c, 1, 1), (0x2ea724c, 2, 1),
+                (0x2dfd478, 0, 3), (0x2dfd488, 0x43170000, 3),
+                (0x2dfd498, 0x2400000, 3), (video.STATE, 60, 5),
+                (video.STATE+36, 0xffffff, 5)):
+            old = self.read(loc)
+            self.write(loc, bad)
+            self.assertEqual(self.call('wrap', 0x88d000, 0x233ebc4), 0xffffffff)
+            self.assertEqual(self.read(video.STATE+12), code)
+            self.assertEqual(self.read(video.STATE+44), 0)
+            self.write(loc, old)
+            self.write(video.STATE+12, 0)
+        self.uc.reg_write(reg.UC_ARM_REG_C1_C0_2, 0)
+        self.assertEqual(self.call('wrap', 0x88d000, 0x233ebc4), 0xffffffff)
+        self.assertEqual(self.read(video.STATE+12), 7)
+        self.assertEqual(self.read(video.STATE), 0)
+        self.call('finish', 0, 1)
+        self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'E7 000F')
+
+    def test_abort_without_packets(self):
+        self.activate()
+        self.assertEqual(self.call('finish', 0, 0), 0)
+        self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'E8 000F')
+        self.assertEqual(self.read(0x30f3ee8), 16)
+
+    def test_strict_overflow_then_restart(self):
+        self.call('set_pref', 0x7f8, 1)
+        self.activate(full=True)
+        self.uc.mem_map(0x43160000, 0xb0000)
+        for row in (0, 1, 743, 1492, 1493):
+            self.write(0x705a3000+row*7168+1768*4, 0x20080200, 0x20080200)
+        self.uc.mem_write(0x75823000, subprocess.check_output(
+            [self.ref, '80', '1', '0', 'random', 'packed']))
+        # No callback page is mapped. An attempted implicit DC fallback
+        # would therefore fail the test even if it returned an error later.
+        self.assertEqual(self.call('wrap', 0x88d000, 0x233ebc4, count=30000000), 0xffffffff)
+        self.assertEqual(self.read(video.STATE+12), 2)
+        self.assertEqual(self.read(video.STATE), 0)
+        self.call('finish', 0, 1)
+        self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'E2 000F')
+        self.assertEqual(self.read(0x30f3ee8), 16)
+        self.call('set_pref', 0x7f8, 0)
+        self.assertEqual(self.call('prepare', 7, 2, 0, 0x289492c), 2656)
+        self.assertEqual(self.read(video.STATE+12), 0)
+        self.assertEqual(self.read(video.STATE+52), 0)
+
+    def test_last_handle_two_packet_callback_and_registers(self):
+        # Map only the last 704 KiB slot. The first packet is EX, then use
+        # noise to force AUTO to switch to DC with the same track headers.
+        self.activate(handle=57, full=True)
+        u = self.uc
+        storage = 0x43160000+57*0xb0000
+        u.mem_map(storage, 0xb0000)
+        u.mem_map(0x233e000, 4096)
+        self.write(0x233ebc4, 0xe12fff1e)
+        for row in (0, 1, 743, 1492, 1493):
+            self.write(0x705a3000+row*7168+1768*4, 0x20080200, 0x20080200)
+        packets = []
+
+        def capture(machine, pc, size, opaque):
+            regs = [machine.reg_read(reg.UC_ARM_REG_R0+i) for i in range(4)]
+            self.assertEqual(regs[:2], [0, 0])
+            stack = machine.reg_read(reg.UC_ARM_REG_SP)
+            self.assertEqual(stack % 8, 0)
+            packets.append(regs[2:] + list(struct.unpack('<14I', machine.mem_read(stack, 56))))
+
+        u.hook_add(UC_HOOK_CODE, capture, begin=0x233ebc4, end=0x233ebc4)
+        dregs = {reg.UC_ARM_REG_D0+i: (1 << 62)+i for i in range(32)}
+        for key, value in dregs.items():
+            u.reg_write(key, value)
+        headers = None
+        for seq, kind in enumerate(('flat', 'random')):
+            packed = subprocess.check_output([self.ref, '80', '0', str(seq), kind, 'packed'])
+            u.mem_write(0x75823000, packed)
+            self.assertEqual(self.call('wrap', 0x88d000, 0x233ebc4, count=30000000), 0)
+            self.assertEqual(len(packets), seq+1)
+            self.assertEqual({k: u.reg_read(k) for k in dregs}, dregs)
+            entry = packets[-1]
+            self.assertEqual(entry[:2], [self.handle, 0])
+            self.assertEqual(entry[3], 0)
+            self.assertEqual(entry[5], 0)
+            self.assertEqual(entry[15], 0 if seq else 2)
+            self.assertEqual(entry[6], storage+32)
+            self.assertEqual(entry[8], entry[6]+entry[12])
+            self.assertEqual(entry[2], entry[8]+entry[13])
+            self.assertEqual(entry[4], self.read(storage+16))
+            self.assertLessEqual(entry[2]+entry[4]-storage, 333666)
+            pair = bytes(u.mem_read(entry[6], entry[12]+entry[13]))
+            if headers is None:
+                headers = pair
+            self.assertEqual(pair, headers)
+            self.assertEqual((entry[12], entry[13]), (27, 8))
+            self.assertEqual(entry[2] - storage, inspect.PACKET_OVERHEAD)
+            # Rebuild avcC from the actual guest SPS and PPS, stripping start codes.
+            avcc = b'\x01'+pair[5:8]+b'\xff\xe1\x00\x17'+pair[4:27]+b'\x01\x00\x04'+pair[31:]
+            self.assertEqual('SHA256:'+hashlib.sha256(avcc).hexdigest(), inspect.AVCC_HASH)
+            self.assertEqual(inspect.packet_type(u.mem_read(entry[2], entry[4]), seq),
+                             'DC160' if seq else 'EX')
+        self.assertEqual(self.read(video.STATE), 2)
+        self.assertEqual(self.read(video.STATE+48), 1)
+        self.call('finish', 0, 0)
+        self.assertEqual(self.uc.mem_read(video.LAST, 14).decode('utf-16le'), 'DC 002F')
+
+    def test_neon_and_scalar_bitstreams(self):
+        src, dst = 0x2000000, 0x3000000
+        self.uc.mem_map(src, 0xa50000)
+        self.uc.mem_map(dst, 0xb0000)
+        for kind in ('random', 'zeros', 'ramps'):
+            data = subprocess.check_output([self.ref, '80', '2', '0', kind, 'packed'])
+            self.assertEqual(len(data), 7168*1494)
+            self.uc.mem_write(src, data)
+            for rate in ((80, 120, 160) if kind == 'random' else (160,)):
+                with self.subTest(pattern=kind, limit=rate):
+                    cap = rate*1000000*1001//240000
+                    n = self.call('xlab_encode', src, dst, cap, 1, 2, dst+0xa5000, count=10000000)
+                    self.assertTrue(64 < n <= cap)
+                    data = self.uc.mem_read(dst, n)
+                    pos = 32+self.read(dst+8)+self.read(dst+12)
+                    while pos < n:
+                        size = int.from_bytes(data[pos:pos+4], 'big')
+                        self.assertGreaterEqual(size, 2)
+                        data[pos:pos+4] = b'\x00\x00\x00\x01'
+                        pos += 4+size
+                    self.assertEqual(pos, n)
+                    reference = subprocess.check_output([self.ref, str(rate), '2', '1', kind])
+                    self.assertTrue(data[32:] == reference, 'ARM and scalar bitstreams differ')

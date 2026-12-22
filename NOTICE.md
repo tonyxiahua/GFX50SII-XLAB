@@ -21,6 +21,10 @@ Mac 仿真器基于 [justjake/fujimod](https://github.com/justjake/fujimod) 的 
 - 试机 ZIP 是独立的 Release 附件。`FFINIT.BIN` 含移植的原厂内存初始化代码、参数表和 SD 加载器。`FFBOOT.BIN` 含压缩的启动代码与应用增量，运行时还需机身原有的 2.12 数据。不能把这两件文件概括为仅含自写算法。
 - SD 加载器另涉及 [FujiMod 的早期版本](https://github.com/justjake/fujimod/tree/ceeedba2bed2489fcaef7bc3927ed3ede88869a0) 与 [GFX100S 参考项目](https://github.com/xlxsui/gfx100s-firmware)。仓库未提供厂商对相关内容的再分发授权证明。再分发前请核实各组件权利和适用的 [GPL 第 2 版](mac-emulator/LICENSE) 对应源码与署名要求。下述升级工具本身不构成完整引导程序的对应源码。
 
+## 本地 R23 Video V1
+
+[视频应用程序](xlab/video)包括另行编写的菜单、录制状态、ARM 编码及测试。它复用需要使用者自行提供的原 R23 RC1 包和指定 2.12 输入。构建工具只生成本地候选包，不包含加载器的完整源码。Git 中的模拟验收清单只有参数、结果与文件摘要。请勿把本地构建产物、菜单截图、原厂文件或机身资料加入发布附件。
+
 ## 本次候选内容
 
 [光晕算法和工具清单](r23/PROVENANCE.md)列出了独立算法、编译片段及更早阶段的参考项目，其中的旧版 FujiMod 引用不用于本次模拟器构建。R23 升级工具只接受指定旧包。除上游及其派生部分适用的既有许可外，本项目尚未为其他独立代码指定新增的开源许可。
