@@ -18,6 +18,7 @@
 | 模拟录制 1080p60 / 120 MOV | [录制和独立验收](../mac-emulator/README.md#录制-1080p-60-和-120-fps) | 新版构建、原厂 DAT、FFmpeg。单独复验样片可用 Swift |
 | 在模拟 ARM 上录制 2656×1494 29.97p | [模拟 ARM 内录](../mac-emulator/README.md#模拟-arm-内录) | Clang、原厂 DAT、新构建、FFmpeg、ffprobe 和 Swift |
 | 单独执行 ARM 编码入口及越界反例 | `python3 -IB xlab/tests/test_arm422_codec.py` | Clang、FFmpeg、Unicorn Python 绑定，无需固件 |
+| 核对普通卡上的录像副本与模拟录像的区别 | [SD 录像对照](SD-VIDEO-CHECK.md) · `python3 -IB xlab/tests/test_camera_movie.py` | 只读本机文件，实文件用例需 FFmpeg 和 ffprobe |
 
 ## 首次使用的文件检查
 

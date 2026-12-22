@@ -30,6 +30,8 @@
 
 ## [下载 R23 RC1 试机包 · 268 KiB](https://github.com/GrauArchive/GFX50SII-800T/releases/download/r23-rc1/GFX50SII-2.12-R23-800T-RC1.zip)
 
+**R23 没有加入 2656×1494 或 10-bit 4:2:2 内录。** 只为验证这项功能时，请勿用该包启动机身。先用普通卡拍一段原厂 1080/29.97P，再按 [SD 录像对照说明](docs/SD-VIDEO-CHECK.md)检查 MOV。
+
 [安装与风险](docs/INSTALL.md) · [版本说明](https://github.com/GrauArchive/GFX50SII-800T/releases/tag/r23-rc1) · [Mac 模拟器](mac-emulator/README.md)
 
 只要机身是 **GFX50S II，原厂固件 2.12**，就可以从同一份试机包开始。无需安装旧版，不需要另外下载富士 DAT、运行 Python 或编译模拟器。
