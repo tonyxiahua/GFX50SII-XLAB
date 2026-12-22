@@ -3,11 +3,21 @@ from fractions import Fraction
 import struct
 
 from images import need
+from movie_geometry import FHD, geometry_rows, level_for
 
 
 RATES = {'29.97': Fraction(30000, 1001), '59.94': Fraction(60000, 1001),
-         '60': Fraction(60), '120': Fraction(120)}
-MAX_SECONDS = {'29.97': 12, '59.94': 12, '60': 120, '120': 120}
+         **{str(hz): Fraction(hz) for hz in (60, 64, 120, 144, 240, 250)}}
+MAX_SECONDS = {'29.97': 12, '59.94': 12, '60': 120, '64': 60, '120': 120,
+               '144': 60, '240': 60, '250': 60}
+CPU_BUDGET = {'59.94': 2, '60': 2, '64': 3, '120': 4, '144': 5, '240': 8, '250': 9}
+SECOND_STEPS = {'64': 15, '144': 5, '250': 6}
+
+
+def max_seconds(fps, size):
+    """Keep the original limits for unmodified FHD recordings and probes."""
+    level_for(size, fps)
+    return MAX_SECONDS[fps] if size == FHD else 60
 
 
 def profile_time(actions, delay_ms=0):
@@ -21,7 +31,7 @@ def profile_time(actions, delay_ms=0):
 
 def profile_rows(fps):
     """Expected bytes and changes in the temporary 2.12 application RAM only."""
-    need(fps in ('59.94', '60', '120'), 'Unknown high-speed profile')
+    need(fps in CPU_BUDGET, 'Unknown high-speed profile')
     # 04/04 and 06/06 are the paired recording and playback settings.
     rows = [(0x1b19aa2, b'\x04\x04', b'\x06\x06', 'Select the FHD 59.94 rate pair')]
     if fps == '59.94':
@@ -40,7 +50,8 @@ def profile_rows(fps):
         # The PCM writer has its own sample count (MOVW r2). Leaving 48048
         # here makes stsz/stts disagree with stsc even if FFmpeg decodes it.
         (0x233372c, bytes.fromhex('b02b0be3'),
-         bytes.fromhex('802b0be3' if hz == 60 else 'c02d05e3'), 'PCM samples per group'),
+         struct.pack('<I', 0xe3002000 | ((samples & 0xf000) << 4) | (samples & 0xfff)),
+         'PCM samples per group'),
         # MOVW/MOVT r1 for the Q16.16 encoder option 3003/9.
         (0x233f3f0, bytes.fromhex('a3100fe33b1040e3'),
          bytes.fromhex('001000e3') + struct.pack('<I', 0xe3401000 | hz), 'VPU frame rate'),
@@ -52,35 +63,67 @@ def profile_rows(fps):
         (0x2343000, bytes.fromhex('e53cd5e5'), bytes.fromhex('0130a0e3'), 'Non-drop timecode'),
         (0x2343678, bytes.fromhex('1e20a0e3'), struct.pack('<I', 0xe3a02000 | hz), 'Timecode base'),
     ]
-    if hz == 120:
-        # At finalization the 06 path treats a non-60.00 profile as 1001/1000
-        # seconds per group. Use half the movie and audio timescales instead
-        # (LSR #1) and the matching 1000-tick timecode sample.
+    if fps in SECOND_STEPS:
+        # Each 60-picture group lasts 60/hz seconds. Replace the constant
+        # used by both UMULLs with ceil(2^32 * 60/hz). Their high halves
+        # give exactly 60,000 movie ticks and 48,000 * 60/hz PCM samples.
+        factor = ((1 << 32) * 60 + hz - 1) // hz
+        def half(value):
+            return ((value & 0xf000) << 4) | (value & 0xfff)
         rows += [
-            (0x2343d9c, bytes.fromhex('233386e0'), bytes.fromhex('a630a0e1'), 'Half-second movie group'),
-            (0x2343dc4, bytes.fromhex('228388e0'), bytes.fromhex('a880a0e1'), 'Half-second audio group'),
+            (0x2343d90, bytes.fromhex('d32d04e3622041e3'),
+             struct.pack('<II', 0xe3002000 | half(factor), 0xe3402000 | half(factor >> 16)),
+             'Fractional group multiplier'),
+            (0x2343d9c, bytes.fromhex('233386e0'), bytes.fromhex('0330a0e1'), 'Movie group duration'),
+            (0x2343dc4, bytes.fromhex('228388e0'), bytes.fromhex('0280a0e1'), 'Audio group duration'),
+            (0x2343ddc, bytes.fromhex('e93300e3'), bytes.fromhex('e83300e3'), 'Integer timecode'),
+        ]
+    elif hz in (120, 240):
+        # At finalization the 06 path treats a non-60.00 profile as 1001/1000
+        # seconds per group. A group now lasts 1/2 or 1/4 second, so shift
+        # both timescales by one or two bits before computing track lengths.
+        shift = 1 if hz == 120 else 2
+        rows += [
+            (0x2343d9c, bytes.fromhex('233386e0'), struct.pack('<I', 0xe1a03026 | shift << 7),
+             'Movie group duration'),
+            (0x2343dc4, bytes.fromhex('228388e0'), struct.pack('<I', 0xe1a08028 | shift << 7),
+             'Audio group duration'),
             (0x2343ddc, bytes.fromhex('e93300e3'), bytes.fromhex('e83300e3'), 'Integer timecode'),
         ]
     return rows
 
 
-def movie_profile(fps, at):
-    return ''.join(f'[[patch]]\nat_ms = {at}\naddress = {address}\n'
+def movie_profile(fps, at, size=FHD, compact=False, restart=None):
+    clock = [] if fps == '29.97' else profile_rows(fps)
+    rows = clock + geometry_rows(size, compact)
+    need(rows, 'Stock profile needs no changes')
+    timed = [(at, row) for row in rows]
+    if restart is not None:
+        # The guest restores the selected rate and the standby DMA table
+        # after STOP. Leave the persistent tables and instructions alone.
+        need(restart > at, 'Expected a later recording start')
+        timed.extend((restart, row) for row in rows
+                     if row[0] == 0x1b19aa2 or 0x30f3ce8 <= row[0] < 0x30f3de8)
+    return ''.join(f'[[patch]]\nat_ms = {when}\naddress = {address}\n'
                    f'original_hex = "{before.hex()}"\npatched_hex = "{after.hex()}"\n'
                    f'reason = "{reason}"\n'
-                   for address, before, after, reason in profile_rows(fps))
+                   for when, (address, before, after, reason) in timed)
 
 
-def check_capture(vpu, counters, ratio, fps, seconds):
+def check_capture(vpu, counters, ratio, fps, seconds, takes=1):
     """Independently require guest requests, clock, frame count and a clean drain."""
     rate = RATES[fps]
     period = 54000000 / rate
     expected = round(rate) * seconds
-    need(counters['receiver_period_ticks'] == period and ratio == [4 if fps == '120' else 2, 1],
+    budget = 1 if fps == '29.97' else CPU_BUDGET[fps]
+    need(counters['receiver_period_ticks'] == period and ratio == [budget, 1],
          'Movie clock switch missing')
-    need(counters['resz_jobs'] == vpu['frames_seen'] == vpu['encoded'] == expected,
-         'Shutter, scaler and encoder frame counts disagree')
-    q16 = 3928227 if fps == '59.94' else int(rate) << 16
+    need(counters['resz_jobs'] == takes * expected and
+         vpu['frames_seen'] == vpu['encoded'] == expected,
+         f"Expected {expected} frames per take, scaled {counters['resz_jobs']} total, "
+         f"received {vpu['frames_seen']}, encoded {vpu['encoded']}")
+    # The two stock 3003 values use truncated decimal rates.
+    q16 = {'29.97': 1964113, '59.94': 3928227}.get(fps, int(rate) << 16)
     need(vpu.get('movie_params', {}).get('9') == [q16], 'Unexpected 3003 frame rate')
     need(not vpu.get('pending') and not vpu.get('outbox'), 'Movie queue did not drain')
     first, last, shortest, longest = vpu['movie_timing']

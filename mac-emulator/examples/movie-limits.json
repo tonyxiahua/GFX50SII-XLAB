@@ -1,0 +1,4190 @@
+{
+  "as_of": "2026-12-22",
+  "scope": "Mac simulation only. Guest-muxed MOV from numbered synthetic MOVDC charts, host OpenH264 IDR, 48 kHz stereo 24-bit PCM silence. No RAW DMA frames or camera tests.",
+  "coverage": "Every take passed frame count, decoded IDs, unique pictures, motion, video and audio timings, timecode labels, silence, AVFoundation playback and exact seeks. All enlarged charts passed per-frame line pairs. queue_hz is null when full-session cadence was not measured.",
+  "current_build": "275e48c95c",
+  "upstream": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+  "dat_sha256": "550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29",
+  "r23_sha256": "cc7dc8d13b5ce8aa595e994d3461afb90dbc6b92d3e5eacf9790ce2cdc463392",
+  "builds": {
+    "e289303472": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "e2893034726fcc0ced39a3b07503047c701a2eb8c5d7ef29d5f7cff68b9c94f8",
+      "executable": "3c3bc77c68f257e1e72df1ed604fa3c461f44ab94db2cdeb038416ea0fcf9ed4"
+    },
+    "dea8bd7411": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "dea8bd7411f68e1033c772f83d1947728235284ff4a758da72d70e0f175c0eda",
+      "executable": "e944500402457b9703f18b51babb089062372dfb72dccbdef5acfd5fb31f8531"
+    },
+    "7bdf260c11": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "7bdf260c1196e9e98449d02ee08b299bc37505af9cf1b79b01c29b0991de6158",
+      "executable": "4bc59d5f4a12979a996e825b135846e928b138703b9950b523161278ee4872fc"
+    },
+    "eb6cf09f5c": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "eb6cf09f5ce69a818de6905481f138ec19263a0a057b46a3c123afa606c51557",
+      "executable": "f26b956311bd8e2e4a366396c81428c97d603be31c29f03e4aca4015829e1f31"
+    },
+    "275e48c95c": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "275e48c95c18e8263f85a6373d8df4a2165f9a75742f7df28f179ce26ff5df4d",
+      "executable": "f920230e25c15b3b33987db4b4ad7a99455b32ad4f9acaad6b05fa796ea1d1e9"
+    },
+    "91582b3037": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "91582b3037c8da6f4ca3669d6cba591fcd5f03bc5ad32f446459e6b1b49a82f8",
+      "executable": "12c41d9cc3d3b6e15681dcc195e4bf1450141ad0f34a40fac30adf7261f192d2"
+    },
+    "1207fd772b": {
+      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+      "patch": "1207fd772bdda4354b452478b85976c546b64444db575a92f1af8fb01a23df91",
+      "executable": "a712c973ea36f3a1f4520409ff0d9b240733b1bae8a37f7a1e13271126539a7d"
+    }
+  },
+  "totals": {
+    "files": 84,
+    "decoded_frames": 139140,
+    "exact_seeks": 1469,
+    "sessions": 75,
+    "two_take_sessions": 9,
+    "current": {
+      "files": 48,
+      "decoded_frames": 75960,
+      "exact_seeks": 851
+    }
+  },
+  "windows": {
+    "2656x1494": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        4099,
+        4102
+      ],
+      "packed_input_width": 2658,
+      "estimated_source": [
+        2659.947,
+        1496.188
+      ],
+      "dma_width": 2688,
+      "dimension_bits": 12
+    },
+    "2560x1440": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        4252,
+        4256
+      ],
+      "packed_input_width": 2562,
+      "estimated_source": [
+        2659.576,
+        1496.25
+      ],
+      "dma_width": 2688,
+      "dimension_bits": 12
+    },
+    "3840x2160": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        2837,
+        2836
+      ],
+      "packed_input_width": 3840,
+      "estimated_source": [
+        2659.688,
+        1495.547
+      ],
+      "dma_width": 3840,
+      "dimension_bits": 12
+    },
+    "2048x1080": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        5310,
+        5676
+      ],
+      "packed_input_width": 2052,
+      "estimated_source": [
+        2660.186,
+        1496.602
+      ],
+      "dma_width": 2112,
+      "dimension_bits": 12
+    },
+    "1920x1080": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        5675,
+        5676
+      ],
+      "packed_input_width": 1920,
+      "estimated_source": [
+        2660.156,
+        1496.602
+      ],
+      "dma_width": 1920,
+      "dimension_bits": 11
+    },
+    "2720x1530": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        3999,
+        4005
+      ],
+      "packed_input_width": 2724,
+      "estimated_source": [
+        2659.491,
+        1496.008
+      ],
+      "dma_width": 2880,
+      "dimension_bits": 12
+    },
+    "1920x1440": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        5675,
+        4256
+      ],
+      "packed_input_width": 1920,
+      "estimated_source": [
+        2660.156,
+        1496.25
+      ],
+      "dma_width": 1920,
+      "dimension_bits": 11
+    },
+    "1920x1152": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        5675,
+        5321
+      ],
+      "packed_input_width": 1920,
+      "estimated_source": [
+        2660.156,
+        1496.531
+      ],
+      "dma_width": 1920,
+      "dimension_bits": 11
+    },
+    "2880x1536": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        3783,
+        3989
+      ],
+      "packed_input_width": 2880,
+      "estimated_source": [
+        2659.922,
+        1495.875
+      ],
+      "dma_width": 2880,
+      "dimension_bits": 12
+    },
+    "3264x1728": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        3337,
+        3546
+      ],
+      "packed_input_width": 3264,
+      "estimated_source": [
+        2659.172,
+        1495.969
+      ],
+      "dma_width": 3264,
+      "dimension_bits": 12
+    },
+    "2688x1512": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        4053,
+        4053
+      ],
+      "packed_input_width": 2688,
+      "estimated_source": [
+        2659.781,
+        1496.127
+      ],
+      "dma_width": 2688,
+      "dimension_bits": 12
+    },
+    "2880x2160": {
+      "movdc_words": [
+        100469503,
+        100534957
+      ],
+      "q12": [
+        3783,
+        2836
+      ],
+      "packed_input_width": 2880,
+      "estimated_source": [
+        2659.922,
+        1495.547
+      ],
+      "dma_width": 2880,
+      "dimension_bits": 12
+    }
+  },
+  "sessions": {
+    "aspect43": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "2880x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2295,
+      "audio_silent_tail": 0,
+      "files": [
+        "aspect43"
+      ]
+    },
+    "cinema": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "3264x1728",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2295,
+      "audio_silent_tail": 0,
+      "files": [
+        "cinema"
+      ]
+    },
+    "clean240-12": {
+      "build": "dea8bd7411",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "240",
+      "seconds": 12,
+      "shutter_interval_s": 12.25,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 2880,
+      "audio_converted": 3551,
+      "audio_silent_tail": 0,
+      "files": [
+        "clean240-12"
+      ]
+    },
+    "clean240-3": {
+      "build": "dea8bd7411",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "240",
+      "seconds": 3,
+      "shutter_interval_s": 3.25,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 720,
+      "audio_converted": 2135,
+      "audio_silent_tail": 0,
+      "files": [
+        "clean240-3"
+      ]
+    },
+    "clean240-60": {
+      "build": "dea8bd7411",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "240",
+      "seconds": 60,
+      "shutter_interval_s": 60.25,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 14400,
+      "audio_converted": 9431,
+      "audio_silent_tail": 0,
+      "files": [
+        "clean240-60"
+      ]
+    },
+    "cnear30": {
+      "build": "7bdf260c11",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2147,
+      "audio_silent_tail": 0,
+      "files": [
+        "cnear30"
+      ]
+    },
+    "cqhd30": {
+      "build": "7bdf260c11",
+      "slot_policy": "compact",
+      "size": "2560x1440",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 142082048,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2204,
+      "audio_silent_tail": 0,
+      "files": [
+        "cqhd30"
+      ]
+    },
+    "cuhd": {
+      "build": "7bdf260c11",
+      "slot_policy": "UHD-tight",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 155189248,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2302,
+      "audio_silent_tail": 0,
+      "files": [
+        "cuhd"
+      ]
+    },
+    "cuhdheavy": {
+      "build": "7bdf260c11",
+      "slot_policy": "UHD-tight",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 155189248,
+      "grain_side": 848,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2297,
+      "audio_silent_tail": 0,
+      "files": [
+        "cuhdheavy"
+      ]
+    },
+    "dci2": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2048x1080",
+      "requested_fps": "120",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 360,
+      "audio_converted": 2086,
+      "audio_silent_tail": 0,
+      "files": [
+        "dci2"
+      ]
+    },
+    "f120x2": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "120",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 720,
+      "audio_converted": 3442,
+      "audio_silent_tail": 0,
+      "files": [
+        "f120x2-1",
+        "f120x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "f250x2": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 3000,
+      "audio_converted": 4370,
+      "audio_silent_tail": 0,
+      "files": [
+        "f250x2-1",
+        "f250x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "f60x2": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "60",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 360,
+      "audio_converted": 3328,
+      "audio_silent_tail": 0,
+      "files": [
+        "f60x2-1",
+        "f60x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "g512-64": {
+      "build": "7bdf260c11",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 15,
+      "shutter_interval_s": 15.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 512,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 960,
+      "audio_converted": 3633,
+      "audio_silent_tail": 33,
+      "files": [
+        "g512-64"
+      ]
+    },
+    "g848": {
+      "build": "7bdf260c11",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 848,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2294,
+      "audio_silent_tail": 0,
+      "files": [
+        "g848"
+      ]
+    },
+    "h120": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2720x1530",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "h120"
+      ]
+    },
+    "h30": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2720x1530",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2164,
+      "audio_silent_tail": 0,
+      "files": [
+        "h30"
+      ]
+    },
+    "hass60": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2720x1530",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 163577856,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10063,
+      "audio_silent_tail": 0,
+      "files": [
+        "hass60"
+      ]
+    },
+    "latest60": {
+      "build": "275e48c95c",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2295,
+      "audio_silent_tail": 0,
+      "files": [
+        "latest60"
+      ]
+    },
+    "latest64": {
+      "build": "275e48c95c",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 3840,
+      "audio_converted": 9849,
+      "audio_silent_tail": 129,
+      "files": [
+        "latest64"
+      ]
+    },
+    "latest8T": {
+      "build": "275e48c95c",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "R23 8T",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 6844,
+      "audio_silent_tail": 0,
+      "files": [
+        "latest8T"
+      ]
+    },
+    "limit144": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2560x1440",
+      "requested_fps": "144",
+      "seconds": 60,
+      "shutter_interval_s": 60.417,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 142082048,
+      "grain_side": 0,
+      "instructions_per_tick": 5,
+      "receiver_period_ticks": 375000,
+      "resz_jobs": 8640,
+      "audio_converted": 9796,
+      "audio_silent_tail": 0,
+      "files": [
+        "limit144"
+      ]
+    },
+    "limit250": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "250",
+      "seconds": 60,
+      "shutter_interval_s": 60.24,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 15000,
+      "audio_converted": 10016,
+      "audio_silent_tail": 0,
+      "files": [
+        "limit250"
+      ]
+    },
+    "max250-60": {
+      "build": "91582b3037",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "250",
+      "seconds": 60,
+      "shutter_interval_s": 60.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 15000,
+      "audio_converted": 9752,
+      "audio_silent_tail": 0,
+      "files": [
+        "max250-60"
+      ]
+    },
+    "mid60": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "2688x1512",
+      "requested_fps": "60",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 180,
+      "audio_converted": 2029,
+      "audio_silent_tail": 0,
+      "files": [
+        "mid60"
+      ]
+    },
+    "near120": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2656x1494",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "near120"
+      ]
+    },
+    "near30": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2167,
+      "audio_silent_tail": 0,
+      "files": [
+        "near30"
+      ]
+    },
+    "orig2k": {
+      "build": "7bdf260c11",
+      "slot_policy": "original",
+      "size": "2048x1080",
+      "requested_fps": "29.97",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 90,
+      "audio_converted": 1864,
+      "audio_silent_tail": 0,
+      "files": [
+        "orig2k"
+      ]
+    },
+    "original2k60": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "2048x1080",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10017,
+      "audio_silent_tail": 0,
+      "files": [
+        "original2k60"
+      ]
+    },
+    "originalUHD60": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-tight",
+      "size": "3840x2160",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 155189248,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10076,
+      "audio_silent_tail": 0,
+      "files": [
+        "originalUHD60"
+      ]
+    },
+    "ortho60": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "1920x1440",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 117964800,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10451,
+      "audio_silent_tail": 0,
+      "files": [
+        "ortho60"
+      ]
+    },
+    "p1152": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "1920x1152",
+      "requested_fps": "240",
+      "seconds": 3,
+      "shutter_interval_s": 3.25,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 16,
+      "allocated_bytes": 188743680,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 720,
+      "audio_converted": 2135,
+      "audio_silent_tail": 0,
+      "files": [
+        "p1152"
+      ]
+    },
+    "p1536": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2880x1536",
+      "requested_fps": "120",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 169869312,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 360,
+      "audio_converted": 2086,
+      "audio_silent_tail": 0,
+      "files": [
+        "p1536"
+      ]
+    },
+    "p179": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "3264x1728",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 106430464,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2316,
+      "audio_silent_tail": 0,
+      "files": [
+        "p179"
+      ]
+    },
+    "p240": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "240",
+      "seconds": 5,
+      "shutter_interval_s": 5.25,
+      "delay_ms": 0,
+      "source": "R23 8T",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 1200,
+      "audio_converted": 6941,
+      "audio_silent_tail": 0,
+      "files": [
+        "p240"
+      ]
+    },
+    "p2656": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "p2656"
+      ]
+    },
+    "p2688": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2688x1512",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 156237824,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "p2688"
+      ]
+    },
+    "p2688window": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2688x1512",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 156237824,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2142,
+      "audio_silent_tail": 0,
+      "files": [
+        "p2688window"
+      ]
+    },
+    "p2720": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2720x1530",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 163577856,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2151,
+      "audio_silent_tail": 0,
+      "files": [
+        "p2720"
+      ]
+    },
+    "p43": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2880x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 119799808,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2302,
+      "audio_silent_tail": 0,
+      "files": [
+        "p43"
+      ]
+    },
+    "pal250": {
+      "build": "e289303472",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 1500,
+      "audio_converted": 2552,
+      "audio_silent_tail": 0,
+      "files": [
+        "pal250"
+      ]
+    },
+    "pool60": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 3600,
+      "audio_converted": 9635,
+      "audio_silent_tail": 0,
+      "files": [
+        "pool60"
+      ]
+    },
+    "pool60grain": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 848,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2297,
+      "audio_silent_tail": 0,
+      "files": [
+        "pool60grain"
+      ]
+    },
+    "pool60x2": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 360,
+      "audio_converted": 3326,
+      "audio_silent_tail": 0,
+      "files": [
+        "pool60x2-1",
+        "pool60x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "pool64": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 3840,
+      "audio_converted": 9586,
+      "audio_silent_tail": 129,
+      "files": [
+        "pool64"
+      ]
+    },
+    "pool64delay": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 3840,
+      "audio_converted": 9849,
+      "audio_silent_tail": 129,
+      "files": [
+        "pool64delay"
+      ]
+    },
+    "pool64x2": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 15,
+      "shutter_interval_s": 15.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 1920,
+      "audio_converted": 6536,
+      "audio_silent_tail": 66,
+      "files": [
+        "pool64x2-1",
+        "pool64x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "poolUHD30": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10067,
+      "audio_silent_tail": 0,
+      "files": [
+        "poolUHD30"
+      ]
+    },
+    "q144x2": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2560x1440",
+      "requested_fps": "144",
+      "seconds": 5,
+      "shutter_interval_s": 5.417,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 142082048,
+      "grain_side": 0,
+      "instructions_per_tick": 5,
+      "receiver_period_ticks": 375000,
+      "resz_jobs": 1440,
+      "audio_converted": 4073,
+      "audio_silent_tail": 0,
+      "files": [
+        "q144x2-1",
+        "q144x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "qhd120": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2560x1440",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "qhd120"
+      ]
+    },
+    "qhd144": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2560x1440",
+      "requested_fps": "144",
+      "seconds": 5,
+      "shutter_interval_s": 5.417,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 5,
+      "receiver_period_ticks": 375000,
+      "resz_jobs": 720,
+      "audio_converted": 2403,
+      "audio_silent_tail": 0,
+      "files": [
+        "qhd144"
+      ]
+    },
+    "qhd144-delay": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2560x1440",
+      "requested_fps": "144",
+      "seconds": 10,
+      "shutter_interval_s": 10.417,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 5,
+      "receiver_period_ticks": 375000,
+      "resz_jobs": 1440,
+      "audio_converted": 3316,
+      "audio_silent_tail": 0,
+      "files": [
+        "qhd144-delay"
+      ]
+    },
+    "qhd144-long": {
+      "build": "1207fd772b",
+      "slot_policy": "isolated",
+      "size": "2560x1440",
+      "requested_fps": "144",
+      "seconds": 60,
+      "shutter_interval_s": 60.417,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 5,
+      "receiver_period_ticks": 375000,
+      "resz_jobs": 8640,
+      "audio_converted": 9796,
+      "audio_silent_tail": 0,
+      "files": [
+        "qhd144-long"
+      ]
+    },
+    "quad30": {
+      "build": "eb6cf09f5c",
+      "slot_policy": "isolated",
+      "size": "2560x1440",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2177,
+      "audio_silent_tail": 0,
+      "files": [
+        "quad30"
+      ]
+    },
+    "r23-8t240-5": {
+      "build": "dea8bd7411",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "240",
+      "seconds": 5,
+      "shutter_interval_s": 5.25,
+      "delay_ms": 0,
+      "source": "R23 8T",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 1200,
+      "audio_converted": 6941,
+      "audio_silent_tail": 0,
+      "files": [
+        "r23-8t240-5"
+      ]
+    },
+    "r23std240": {
+      "build": "275e48c95c",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "240",
+      "seconds": 5,
+      "shutter_interval_s": 5.25,
+      "delay_ms": 0,
+      "source": "R23 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 1200,
+      "audio_converted": 2403,
+      "audio_silent_tail": 0,
+      "files": [
+        "r23std240"
+      ]
+    },
+    "r23std60": {
+      "build": "275e48c95c",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "R23 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2307,
+      "audio_silent_tail": 0,
+      "files": [
+        "r23std60"
+      ]
+    },
+    "s27x2": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 300,
+      "audio_converted": 3566,
+      "audio_silent_tail": 0,
+      "files": [
+        "s27x2-1",
+        "s27x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "safe60": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2560x1440",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 142082048,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10628,
+      "audio_silent_tail": 0,
+      "files": [
+        "safe60"
+      ]
+    },
+    "shortpool64": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-tight",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 155189248,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 3840,
+      "audio_converted": 9587,
+      "audio_silent_tail": 129,
+      "files": [
+        "shortpool64"
+      ]
+    },
+    "std43": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "1920x1440",
+      "requested_fps": "120",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 360,
+      "audio_converted": 2086,
+      "audio_silent_tail": 0,
+      "files": [
+        "std43"
+      ]
+    },
+    "stock27": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "2688x1512",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2176,
+      "audio_silent_tail": 0,
+      "files": [
+        "stock27"
+      ]
+    },
+    "tall240": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "1920x1152",
+      "requested_fps": "240",
+      "seconds": 3,
+      "shutter_interval_s": 3.25,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 720,
+      "audio_converted": 2134,
+      "audio_silent_tail": 0,
+      "files": [
+        "tall240"
+      ]
+    },
+    "two60": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2560x1440",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 142082048,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10608,
+      "audio_silent_tail": 0,
+      "files": [
+        "two60"
+      ]
+    },
+    "twok120": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "2688x1512",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "twok120"
+      ]
+    },
+    "u60x2": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-tight",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 155189248,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 360,
+      "audio_converted": 3332,
+      "audio_silent_tail": 0,
+      "files": [
+        "u60x2-1",
+        "u60x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "u64x2": {
+      "build": "275e48c95c",
+      "slot_policy": "UHD-tight",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 15,
+      "shutter_interval_s": 15.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 155189248,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 1920,
+      "audio_converted": 6536,
+      "audio_silent_tail": 66,
+      "files": [
+        "u64x2-1",
+        "u64x2-2"
+      ],
+      "start_after_stop_ms": 8300
+    },
+    "uhd30": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2152,
+      "audio_silent_tail": 0,
+      "files": [
+        "uhd30"
+      ]
+    },
+    "uhd60": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2295,
+      "audio_silent_tail": 0,
+      "files": [
+        "uhd60"
+      ]
+    },
+    "uhd60-long": {
+      "build": "91582b3037",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 3600,
+      "audio_converted": 10037,
+      "audio_silent_tail": 0,
+      "files": [
+        "uhd60-long"
+      ]
+    },
+    "uhd64": {
+      "build": "1207fd772b",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 15,
+      "shutter_interval_s": 15.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 960,
+      "audio_converted": 3633,
+      "audio_silent_tail": 33,
+      "files": [
+        "uhd64"
+      ]
+    },
+    "uhd64-long": {
+      "build": "1207fd772b",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "64",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 3,
+      "receiver_period_ticks": 843750,
+      "resz_jobs": 3840,
+      "audio_converted": 9849,
+      "audio_silent_tail": 129,
+      "files": [
+        "uhd64-long"
+      ]
+    },
+    "wide120": {
+      "build": "e289303472",
+      "slot_policy": "isolated",
+      "size": "2880x1536",
+      "requested_fps": "120",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 360,
+      "audio_converted": 2086,
+      "audio_silent_tail": 0,
+      "files": [
+        "wide120"
+      ]
+    },
+    "win60": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10027,
+      "audio_silent_tail": 0,
+      "files": [
+        "win60"
+      ]
+    },
+    "window60": {
+      "build": "275e48c95c",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "shutter_interval_s": 60.0,
+      "delay_ms": 2000,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 10308,
+      "audio_silent_tail": 0,
+      "files": [
+        "window60"
+      ]
+    }
+  },
+  "recordings": {
+    "aspect43": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 9390308,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.486,
+      "queue_hz": 60.0012,
+      "exact_seeks": 17,
+      "bytes": 12766208,
+      "sha256": "b90ffbf8cf677dc9b22ddec0e3dbd38a4f7a48a416b1d23009aa757da8832747",
+      "video_payload_sha256": "72c5da361e6ee7a4c025fad5207aed85ea8dcb2106b8926eaf74c8648b3abe84",
+      "input_span_ms": 4983.234,
+      "shortest_interval_ms": 10.598,
+      "longest_interval_ms": 22.764,
+      "last_to_stop_ms": 994.824
+    },
+    "cinema": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 8528761,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.486,
+      "queue_hz": 60.0009,
+      "exact_seeks": 17,
+      "bytes": 12228096,
+      "sha256": "69970dcc0640f49830f4f43f5181611fa852b7c279c1283251ff0f29fb86d804",
+      "video_payload_sha256": "ad51adb15927d2a6f0055730c479b309562948bcf2e467a44f14eb1d734afacc",
+      "input_span_ms": 4983.262,
+      "shortest_interval_ms": 10.66,
+      "longest_interval_ms": 22.736,
+      "last_to_stop_ms": 994.541
+    },
+    "clean240-12": {
+      "fps": "240/1",
+      "frames": 2880,
+      "seconds": 12.0,
+      "video_bps": 14126658,
+      "level": 52,
+      "pcm_per_channel": 576000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        3537
+      ],
+      "go_to_first_ms": 162.709,
+      "queue_hz": 240.0071,
+      "exact_seeks": 17,
+      "bytes": 30124544,
+      "sha256": "0bd45ac9aa8b31a6ea5eaf52238425d1558688bab811ca3f1f729b9d73bc4632",
+      "video_payload_sha256": "3a705b54b99dd8073d2ad1b96676058e423c8d5e20c850e22d67b1f8f04042a7",
+      "input_span_ms": 11995.481,
+      "shortest_interval_ms": 3.978,
+      "longest_interval_ms": 4.492,
+      "last_to_stop_ms": 240.058
+    },
+    "clean240-3": {
+      "fps": "240/1",
+      "frames": 720,
+      "seconds": 3.0,
+      "video_bps": 14114416,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 160.749,
+      "queue_hz": 240.0275,
+      "exact_seeks": 17,
+      "bytes": 11617280,
+      "sha256": "7cd23790e8070250d10138d4831b1bb10e6b86f947e1264b1f413655fe0a0154",
+      "video_payload_sha256": "dcb28e2ab62301dbdbb0069a029e69e147aaf8c204f098e5fd15f964e3aea7e2",
+      "input_span_ms": 2995.49,
+      "shortest_interval_ms": 3.975,
+      "longest_interval_ms": 4.538,
+      "last_to_stop_ms": 240.412
+    },
+    "clean240-60": {
+      "fps": "240/1",
+      "frames": 14400,
+      "seconds": 60.0,
+      "video_bps": 14133461,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        15057
+      ],
+      "go_to_first_ms": 160.749,
+      "queue_hz": 240.0014,
+      "exact_seeks": 17,
+      "bytes": 128857600,
+      "sha256": "c2ba2e6e4fcf52841f42a1369a480e8f32cdd35cc509178be25be2195c66349b",
+      "video_payload_sha256": "c8c77e10a1785f122b10fcc03e5b54fb5c63a9af1ce0f93460eeada7f1bb9b6a",
+      "input_span_ms": 59995.493,
+      "shortest_interval_ms": 3.964,
+      "longest_interval_ms": 4.705,
+      "last_to_stop_ms": 239.009
+    },
+    "cnear30": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3273780,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 436.383,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8945664,
+      "sha256": "9d5b665c9216d541b261ed0417cd939148ba3b0829789e87d49a1708ba7f4bec",
+      "video_payload_sha256": "b98f67566874758b4f1266f65975060df337764467482c30a40b4ba9016176f2"
+    },
+    "cqhd30": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 2875781,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 436.902,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8696832,
+      "sha256": "b3e2151bb4d7f0af9c00f34b265ee013498d024f0d0d0f1e931f1c8c67788294",
+      "video_payload_sha256": "4c99ad17ddf77a2c113e4714cbdc85e602436f8c3419e110cb341833b908c3a2"
+    },
+    "cuhd": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 12310643,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 273.812,
+      "queue_hz": 60.0014,
+      "exact_seeks": 17,
+      "bytes": 14590464,
+      "sha256": "7f4cf87a440947358ea3460b35ad3730a9d797fe940867173eb46b4143fa4939",
+      "video_payload_sha256": "f530e79603b86993d046d7ee4a10a8c4b7033e0ba166a7d7ff9a5e26fdbbac31",
+      "input_span_ms": 4983.217,
+      "shortest_interval_ms": 14.719,
+      "longest_interval_ms": 18.618,
+      "last_to_stop_ms": 994.966
+    },
+    "cuhdheavy": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 237423961,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 273.812,
+      "queue_hz": 60.0021,
+      "exact_seeks": 17,
+      "bytes": 155287040,
+      "sha256": "3bf110ab53e9731ea65ab6202920bf4018c15c950057dd13be9d56097de86020",
+      "video_payload_sha256": "f223815a063db8860696d7715d3856fcf37b295ba64d89eec84a23c87e6afa23",
+      "input_span_ms": 4983.157,
+      "shortest_interval_ms": 15.024,
+      "longest_interval_ms": 18.579,
+      "last_to_stop_ms": 1060.566,
+      "largest_video_sample_bytes": 495150,
+      "peak_one_second_bps": 237456664,
+      "max_grain_mae": 4.5
+    },
+    "dci2": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 7555253,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0295,
+      "exact_seeks": 19,
+      "bytes": 9154560,
+      "sha256": "582f2d7e03474d8f811adc7b0951ff0c7804ba9415272221c947e1f5642066bd",
+      "video_payload_sha256": "bd9c5045da4d1be41b2f61b0ce66331f2fb2c1872beb03109e25895d3582b947",
+      "input_span_ms": 2990.932,
+      "shortest_interval_ms": 7.615,
+      "longest_interval_ms": 8.981,
+      "last_to_stop_ms": 485.293
+    },
+    "f120x2-1": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 7041034,
+      "level": 51,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "go_to_first_ms": 198.225,
+      "queue_hz": 120.0311,
+      "exact_seeks": 17,
+      "bytes": 8962048,
+      "sha256": "1d4b5b6302dce610ad26ad6628be726c777be37cb5be7319156f4c097108993d",
+      "video_payload_sha256": "7c91be3211781b33932537c84bcbc2e5db3e6180cbcb270e3636d0891b7e2197",
+      "input_span_ms": 2990.891,
+      "shortest_interval_ms": 7.589,
+      "longest_interval_ms": 8.951,
+      "last_to_stop_ms": 485.148
+    },
+    "f120x2-2": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 7073386,
+      "level": 51,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 360,
+      "dma_ids": [
+        1019,
+        1378
+      ],
+      "go_to_first_ms": 177.988,
+      "queue_hz": 120.0303,
+      "exact_seeks": 17,
+      "bytes": 8974336,
+      "sha256": "2d61b2fda3e5cee5e3172528bc3c55bb5d9d2849e9099fed620888de519ceeab",
+      "video_payload_sha256": "9dfc9f20c504060e330607668751c0d23817056d8641ff417586dc68a3d27caf",
+      "input_span_ms": 2990.913,
+      "shortest_interval_ms": 7.476,
+      "longest_interval_ms": 9.204,
+      "last_to_stop_ms": 484.456
+    },
+    "f250x2-1": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14710541,
+      "level": 52,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 159.664,
+      "queue_hz": 250.014,
+      "exact_seeks": 19,
+      "bytes": 18227712,
+      "sha256": "78739db926163e191bec2ee83b970862e3a533a127545981f902b899ac8c87e0",
+      "video_payload_sha256": "ddea2ec1428e1678fe2fa0376b538510e9b5cb9450daee2e08464f29e88fd349",
+      "input_span_ms": 5995.665,
+      "shortest_interval_ms": 3.862,
+      "longest_interval_ms": 4.322,
+      "last_to_stop_ms": 214.289
+    },
+    "f250x2-2": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14718030,
+      "level": 52,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 1500,
+      "dma_ids": [
+        2160,
+        3659
+      ],
+      "go_to_first_ms": 148.865,
+      "queue_hz": 250.0124,
+      "exact_seeks": 19,
+      "bytes": 18232320,
+      "sha256": "8337e606fcbe51ac57539a86c5e425b38beee05d2d96e56b64aab160adddee86",
+      "video_payload_sha256": "2edc969e01371782d0785f4abc77c4771963dfb5299a24574f20e77abed9e26d",
+      "input_span_ms": 5995.703,
+      "shortest_interval_ms": 3.863,
+      "longest_interval_ms": 4.333,
+      "last_to_stop_ms": 213.408
+    },
+    "f60x2-1": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 3516738,
+      "level": 42,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        837
+      ],
+      "go_to_first_ms": 272.321,
+      "queue_hz": 59.9931,
+      "exact_seeks": 15,
+      "bytes": 7638528,
+      "sha256": "f51488f1132b2a3fe17b161a7d30a16bfc26513d4c5dcb3a23f94434f1903ba4",
+      "video_payload_sha256": "75d108d3caa4546c8dce41ea52b225cebd8ca0c7a01da6b59e18d4c6e6bdc93f",
+      "input_span_ms": 2983.678,
+      "shortest_interval_ms": 15.61,
+      "longest_interval_ms": 18.087,
+      "last_to_stop_ms": 991.743
+    },
+    "f60x2-2": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 3524282,
+      "level": 42,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 180,
+      "dma_ids": [
+        839,
+        1018
+      ],
+      "go_to_first_ms": 235.376,
+      "queue_hz": 59.9995,
+      "exact_seeks": 15,
+      "bytes": 7641600,
+      "sha256": "26d21c090675db8c65797760c5b5aecf3018b238f47c21065d80ec23b519a70e",
+      "video_payload_sha256": "456305c8cafb5ac0ede67a95b94122aa833c2d73581b35623bcaac636aeafc96",
+      "input_span_ms": 2983.358,
+      "shortest_interval_ms": 15.115,
+      "longest_interval_ms": 18.192,
+      "last_to_stop_ms": 995.071
+    },
+    "g512-64": {
+      "fps": "64/1",
+      "frames": 960,
+      "seconds": 15.0,
+      "video_bps": 100730860,
+      "level": 52,
+      "pcm_per_channel": 720000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1617
+      ],
+      "go_to_first_ms": 248.942,
+      "queue_hz": 64.0044,
+      "exact_seeks": 18,
+      "bytes": 198652928,
+      "sha256": "95875f845c3e7545bb72fe682c16c36f265bf0ec661e37ba956c63d08c147a89",
+      "video_payload_sha256": "2cbdf7c1da0c145a651560ed55b75696252016a48f22c41383b62a836e35dcf8",
+      "input_span_ms": 14983.346,
+      "shortest_interval_ms": 14.434,
+      "longest_interval_ms": 16.802,
+      "last_to_stop_ms": 670.545,
+      "largest_video_sample_bytes": 197182,
+      "peak_one_second_bps": 100778560,
+      "max_grain_mae": 4.484375
+    },
+    "g848": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 237423961,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.488,
+      "queue_hz": 60.0009,
+      "exact_seeks": 17,
+      "bytes": 155287040,
+      "sha256": "3bf110ab53e9731ea65ab6202920bf4018c15c950057dd13be9d56097de86020",
+      "video_payload_sha256": "f223815a063db8860696d7715d3856fcf37b295ba64d89eec84a23c87e6afa23",
+      "input_span_ms": 4983.261,
+      "shortest_interval_ms": 10.662,
+      "longest_interval_ms": 22.702,
+      "last_to_stop_ms": 1060.843,
+      "largest_video_sample_bytes": 495150,
+      "peak_one_second_bps": 237456664,
+      "max_grain_mae": 4.5
+    },
+    "h120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 13628992,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0177,
+      "exact_seeks": 19,
+      "bytes": 15417344,
+      "sha256": "6886e2459020fa6516af52ea0592f17f5d0d4d0dd5cd236f2660c1617164d5fa",
+      "video_payload_sha256": "189cba04e4d259d83048fc08b37ed40f878f60b963a1b9cf6ba1bb75115605c1",
+      "input_span_ms": 4990.93,
+      "shortest_interval_ms": 7.597,
+      "longest_interval_ms": 8.973,
+      "last_to_stop_ms": 485.366
+    },
+    "h30": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3390113,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 434.171,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 9018368,
+      "sha256": "bd32473397abddac6c86d88efbd04f65b5fc8983cc505ef02246a2c2c2db24ef",
+      "video_payload_sha256": "41f16b346b6c336f5d7ed293ce33afe2ab82ffe81511a774882e94bb588aa3d5"
+    },
+    "hass60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 3406999,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 435.577,
+      "queue_hz": 29.9717,
+      "exact_seeks": 20,
+      "bytes": 48354304,
+      "sha256": "4cc4cbe9aab81502ccf555a7cd11b2278fc0287ca78f3b4fae9d9c9c4ac4c006",
+      "video_payload_sha256": "6d8152f44d6d2c716e4da604032da649da32fa3f2ecb3be468e91093836c6f2b",
+      "input_span_ms": 60023.219,
+      "shortest_interval_ms": 29.718,
+      "longest_interval_ms": 36.985,
+      "last_to_stop_ms": 2071.877
+    },
+    "latest60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 12310643,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.488,
+      "queue_hz": 60.0009,
+      "exact_seeks": 17,
+      "bytes": 14590464,
+      "sha256": "7f4cf87a440947358ea3460b35ad3730a9d797fe940867173eb46b4143fa4939",
+      "video_payload_sha256": "f530e79603b86993d046d7ee4a10a8c4b7033e0ba166a7d7ff9a5e26fdbbac31",
+      "input_span_ms": 4983.261,
+      "shortest_interval_ms": 10.609,
+      "longest_interval_ms": 22.71,
+      "last_to_stop_ms": 994.931
+    },
+    "latest64": {
+      "fps": "64/1",
+      "frames": 3840,
+      "seconds": 60.0,
+      "video_bps": 13132252,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4497
+      ],
+      "go_to_first_ms": 252.579,
+      "queue_hz": 64.0011,
+      "exact_seeks": 19,
+      "bytes": 121260544,
+      "sha256": "492d34fb46c03bbadd05225da31d8ad7d3622cf7508a710ab9de149be6ae8db2",
+      "video_payload_sha256": "a0b6628266f7ef63d8f63e88cced84f8f92891230c7c27f4e781d4109f19846f",
+      "input_span_ms": 59983.344,
+      "shortest_interval_ms": 14.47,
+      "longest_interval_ms": 16.779,
+      "last_to_stop_ms": 654.665
+    },
+    "latest8T": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 12310467,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        659,
+        958
+      ],
+      "go_to_first_ms": 277.303,
+      "queue_hz": 59.999,
+      "exact_seeks": 17,
+      "bytes": 14590464,
+      "sha256": "e1063e65f9b23c66ed3463dd362b24bb05fa9e2dda63896e622e2b6764bd5b64",
+      "video_payload_sha256": "b60a043a0c8b6f8f6bea50d0d4de10b205d1c102b78e9f34d31a0771583f0c9a",
+      "input_span_ms": 4983.418,
+      "shortest_interval_ms": 14.734,
+      "longest_interval_ms": 18.656,
+      "last_to_stop_ms": 993.507
+    },
+    "limit144": {
+      "fps": "144/1",
+      "frames": 8640,
+      "seconds": 60.0,
+      "video_bps": 13833867,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        9297
+      ],
+      "go_to_first_ms": 183.731,
+      "queue_hz": 144.0015,
+      "exact_seeks": 19,
+      "bytes": 126560256,
+      "sha256": "48865522399e6e8ddb5c7199f51b9702e4391208fee283048e6a15e40fe435b5",
+      "video_payload_sha256": "ad20fb3ce90e1777bde58e0d38c94b6d44c80abffd6c4b3c00d19219cbd94b12",
+      "input_span_ms": 59992.426,
+      "shortest_interval_ms": 6.313,
+      "longest_interval_ms": 7.558,
+      "last_to_stop_ms": 386.883
+    },
+    "limit250": {
+      "fps": "250/1",
+      "frames": 15000,
+      "seconds": 60.0,
+      "video_bps": 14723430,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        15657
+      ],
+      "go_to_first_ms": 157.231,
+      "queue_hz": 250.0012,
+      "exact_seeks": 19,
+      "bytes": 133288448,
+      "sha256": "5c27373114f7c38085afca84f8409a4df82d8472e03cb9e303297a65af3e1a84",
+      "video_payload_sha256": "a6ee218f339ed2c4818444834bc7e850d8626d003f6c11c93f9402b77da24e3d",
+      "input_span_ms": 59995.703,
+      "shortest_interval_ms": 3.867,
+      "longest_interval_ms": 4.335,
+      "last_to_stop_ms": 212.091
+    },
+    "max250-60": {
+      "fps": "250/1",
+      "frames": 15000,
+      "seconds": 60.0,
+      "video_bps": 14723430,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        15657
+      ],
+      "go_to_first_ms": 159.664,
+      "queue_hz": 250.0014,
+      "exact_seeks": 19,
+      "bytes": 133288448,
+      "sha256": "5c27373114f7c38085afca84f8409a4df82d8472e03cb9e303297a65af3e1a84",
+      "video_payload_sha256": "a6ee218f339ed2c4818444834bc7e850d8626d003f6c11c93f9402b77da24e3d",
+      "input_span_ms": 59995.661,
+      "shortest_interval_ms": 3.341,
+      "longest_interval_ms": 4.661,
+      "last_to_stop_ms": 212.611
+    },
+    "mid60": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 6313018,
+      "level": 51,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        837
+      ],
+      "go_to_first_ms": 272.486,
+      "queue_hz": 60.0018,
+      "exact_seeks": 15,
+      "bytes": 8687104,
+      "sha256": "b04cfba585e908f9cdc094d186fb53f8b2c78e9fa39c2eb2348b5bd22dc5165a",
+      "video_payload_sha256": "f4382348cbd9664f6870f8802341d5de8ac2cefa2770c143aa89393c5d12c336",
+      "input_span_ms": 2983.246,
+      "shortest_interval_ms": 10.987,
+      "longest_interval_ms": 22.74,
+      "last_to_stop_ms": 993.496
+    },
+    "near120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 13151768,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0176,
+      "exact_seeks": 19,
+      "bytes": 15119360,
+      "sha256": "c3fec8537a5aa40a49a0104666497aeaba0e4a52c0065075fb7b44c9db8e4485",
+      "video_payload_sha256": "b4de295573c3409e6f3706a0899139e8b51741d324ce06f45da92e17afb89308",
+      "input_span_ms": 4990.936,
+      "shortest_interval_ms": 7.597,
+      "longest_interval_ms": 8.985,
+      "last_to_stop_ms": 485.362
+    },
+    "near30": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3273780,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 434.17,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8945664,
+      "sha256": "9d5b665c9216d541b261ed0417cd939148ba3b0829789e87d49a1708ba7f4bec",
+      "video_payload_sha256": "b98f67566874758b4f1266f65975060df337764467482c30a40b4ba9016176f2"
+    },
+    "orig2k": {
+      "fps": "30000/1001",
+      "frames": 90,
+      "seconds": 3.003,
+      "video_bps": 1888106,
+      "level": 51,
+      "pcm_per_channel": 144144,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        747
+      ],
+      "go_to_first_ms": 437.982,
+      "queue_hz": null,
+      "exact_seeks": 13,
+      "bytes": 7028736,
+      "sha256": "eaba6b703ec406629317d3064607a4b8cb90967f2132bb4f934cfaefff487042",
+      "video_payload_sha256": "8cc66f09c834a9a3962feda257160a41f9cac7224e57f874d2d419916cfc06b3"
+    },
+    "original2k60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 1890164,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 437.982,
+      "queue_hz": 29.9716,
+      "exact_seeks": 20,
+      "bytes": 36966912,
+      "sha256": "4a058f5ac29c503640e6fbe488fe8fd550548a4471bb28b2710d38887558a7ce",
+      "video_payload_sha256": "e8c776673ded29429d8e278a119cb4116691260c05cbf627cfc467d4d24860e2",
+      "input_span_ms": 60023.552,
+      "shortest_interval_ms": 29.392,
+      "longest_interval_ms": 37.432,
+      "last_to_stop_ms": 2068.616
+    },
+    "originalUHD60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 6149144,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 430.229,
+      "queue_hz": 29.9719,
+      "exact_seeks": 20,
+      "bytes": 68942848,
+      "sha256": "174dc212be0473706ec3db25d65bbc0139ed89d8a416f9fdb09c22645d3958f4",
+      "video_payload_sha256": "608343d810ee15d4be9dbdb4927fee608ac16532563e05515ac2dd152664af14",
+      "input_span_ms": 60022.953,
+      "shortest_interval_ms": 29.295,
+      "longest_interval_ms": 37.825,
+      "last_to_stop_ms": 2082.783
+    },
+    "ortho60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 2225299,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 437.416,
+      "queue_hz": 29.9715,
+      "exact_seeks": 18,
+      "bytes": 39483904,
+      "sha256": "afd1a692b2892fae803636c52e14856e78d378d393249b496636a44ddd201b79",
+      "video_payload_sha256": "163a08fcfa9dd33e9f7083d31bae94a65072051c1fbed561f102db4841100261",
+      "input_span_ms": 60023.768,
+      "shortest_interval_ms": 29.369,
+      "longest_interval_ms": 37.268,
+      "last_to_stop_ms": 2069.388
+    },
+    "p1152": {
+      "fps": "240/1",
+      "frames": 720,
+      "seconds": 3.0,
+      "video_bps": 14554485,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 160.744,
+      "queue_hz": 240.0275,
+      "exact_seeks": 17,
+      "bytes": 11782144,
+      "sha256": "851e4875f4f14e5dd4a86e1564f98d53dbd472772259a69a22da5bb554b4f239",
+      "video_payload_sha256": "e40d90ee9299cd30638bc690719332d54f6eda5406a6d51aba5d5b4b59ae41ef",
+      "input_span_ms": 2995.49,
+      "shortest_interval_ms": 3.975,
+      "longest_interval_ms": 4.529,
+      "last_to_stop_ms": 240.371
+    },
+    "p1536": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 13612314,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "go_to_first_ms": 199.531,
+      "queue_hz": 120.0286,
+      "exact_seeks": 17,
+      "bytes": 11425280,
+      "sha256": "19b02fdfe54f8101275bace5e147468b2b097be69161b4d8b0ccb03b817838ce",
+      "video_payload_sha256": "d810e5f94a2ce32d03848e6c2adb2fb521fa63ae87997aa5b4cf9cb9262db90d",
+      "input_span_ms": 2990.954,
+      "shortest_interval_ms": 7.643,
+      "longest_interval_ms": 9.006,
+      "last_to_stop_ms": 485.144
+    },
+    "p179": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 8528761,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 273.84,
+      "queue_hz": 60.0024,
+      "exact_seeks": 17,
+      "bytes": 12228096,
+      "sha256": "69970dcc0640f49830f4f43f5181611fa852b7c279c1283251ff0f29fb86d804",
+      "video_payload_sha256": "ad51adb15927d2a6f0055730c479b309562948bcf2e467a44f14eb1d734afacc",
+      "input_span_ms": 4983.136,
+      "shortest_interval_ms": 14.719,
+      "longest_interval_ms": 18.565,
+      "last_to_stop_ms": 993.151
+    },
+    "p240": {
+      "fps": "240/1",
+      "frames": 1200,
+      "seconds": 5.0,
+      "video_bps": 14119883,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        659,
+        1858
+      ],
+      "go_to_first_ms": 160.466,
+      "queue_hz": 240.0188,
+      "exact_seeks": 17,
+      "bytes": 15730176,
+      "sha256": "75c03db0f4108d833c2982378f3c35c4e99ad5c8a7134a78379625094fe243b5",
+      "video_payload_sha256": "403f2a177a28807eea0e13b23ebe5e5bafa51553c7bf48cc154ad90e1a8270e8",
+      "input_span_ms": 4995.443,
+      "shortest_interval_ms": 3.978,
+      "longest_interval_ms": 4.519,
+      "last_to_stop_ms": 240.252
+    },
+    "p2656": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 13151768,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 199.593,
+      "queue_hz": 120.0171,
+      "exact_seeks": 19,
+      "bytes": 15119360,
+      "sha256": "c3fec8537a5aa40a49a0104666497aeaba0e4a52c0065075fb7b44c9db8e4485",
+      "video_payload_sha256": "b4de295573c3409e6f3706a0899139e8b51741d324ce06f45da92e17afb89308",
+      "input_span_ms": 4990.956,
+      "shortest_interval_ms": 7.524,
+      "longest_interval_ms": 9.131,
+      "last_to_stop_ms": 484.908
+    },
+    "p2688": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 12649062,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 199.525,
+      "queue_hz": 120.0171,
+      "exact_seeks": 19,
+      "bytes": 14804992,
+      "sha256": "9f98199b92b28db405174d6f4147282fb674058810256781fb49716696db39d7",
+      "video_payload_sha256": "b1888633a50bac542c9f1cb7afdd97bf0764dd089e69a6c293b602eea62f5729",
+      "input_span_ms": 4990.956,
+      "shortest_interval_ms": 7.533,
+      "longest_interval_ms": 9.119,
+      "last_to_stop_ms": 484.843
+    },
+    "p2688window": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3151255,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 436.964,
+      "queue_hz": 29.9937,
+      "exact_seeks": 15,
+      "bytes": 8869888,
+      "sha256": "4052e14df2ce9c3be9dbabd4e80f2cbe5aaa3312b292f248ee3cca1c6c1cf7fd",
+      "video_payload_sha256": "aea186082dad3a97c59a20fb690ce56c57d9fb3e490aafc757e971b57d435c16",
+      "input_span_ms": 4967.713,
+      "shortest_interval_ms": 29.694,
+      "longest_interval_ms": 36.676,
+      "last_to_stop_ms": 2090.521
+    },
+    "p2720": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3390113,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 435.577,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 9018368,
+      "sha256": "bd32473397abddac6c86d88efbd04f65b5fc8983cc505ef02246a2c2c2db24ef",
+      "video_payload_sha256": "41f16b346b6c336f5d7ed293ce33afe2ab82ffe81511a774882e94bb588aa3d5"
+    },
+    "p43": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 9390308,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 274.059,
+      "queue_hz": 60.0001,
+      "exact_seeks": 17,
+      "bytes": 12766208,
+      "sha256": "b90ffbf8cf677dc9b22ddec0e3dbd38a4f7a48a416b1d23009aa757da8832747",
+      "video_payload_sha256": "72c5da361e6ee7a4c025fad5207aed85ea8dcb2106b8926eaf74c8648b3abe84",
+      "input_span_ms": 4983.324,
+      "shortest_interval_ms": 14.887,
+      "longest_interval_ms": 18.534,
+      "last_to_stop_ms": 993.037
+    },
+    "pal250": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14710541,
+      "level": 52,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 159.664,
+      "queue_hz": 250.014,
+      "exact_seeks": 19,
+      "bytes": 18227712,
+      "sha256": "78739db926163e191bec2ee83b970862e3a533a127545981f902b899ac8c87e0",
+      "video_payload_sha256": "ddea2ec1428e1678fe2fa0376b538510e9b5cb9450daee2e08464f29e88fd349",
+      "input_span_ms": 5995.665,
+      "shortest_interval_ms": 3.862,
+      "longest_interval_ms": 4.322,
+      "last_to_stop_ms": 214.289
+    },
+    "pool60": {
+      "fps": "60/1",
+      "frames": 3600,
+      "seconds": 60.0,
+      "video_bps": 12312684,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4257
+      ],
+      "go_to_first_ms": 272.599,
+      "queue_hz": 60.0001,
+      "exact_seeks": 19,
+      "bytes": 115109376,
+      "sha256": "c74e37a8fdb254f27cec76cfd46b717964e5d4fba59a464f2b6656ccfb0b5de7",
+      "video_payload_sha256": "4f779d4c11251c3f50e9383aa2f9b99b21d717faa1989b3f515275f4e6a123dd",
+      "input_span_ms": 59983.224,
+      "shortest_interval_ms": 14.713,
+      "longest_interval_ms": 18.683,
+      "last_to_stop_ms": 999.243
+    },
+    "pool60grain": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 237423961,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.599,
+      "queue_hz": 60.0021,
+      "exact_seeks": 17,
+      "bytes": 155287040,
+      "sha256": "3bf110ab53e9731ea65ab6202920bf4018c15c950057dd13be9d56097de86020",
+      "video_payload_sha256": "f223815a063db8860696d7715d3856fcf37b295ba64d89eec84a23c87e6afa23",
+      "input_span_ms": 4983.162,
+      "shortest_interval_ms": 14.739,
+      "longest_interval_ms": 18.562,
+      "last_to_stop_ms": 1060.661,
+      "largest_video_sample_bytes": 495150,
+      "peak_one_second_bps": 237456664,
+      "max_grain_mae": 4.5
+    },
+    "pool60x2-1": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 12318240,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        837
+      ],
+      "go_to_first_ms": 272.599,
+      "queue_hz": 60.0022,
+      "exact_seeks": 15,
+      "bytes": 10938880,
+      "sha256": "8aa80c874ebbea705ab006b5f06c8f41a979366b68312b7103510d93be8bcdc0",
+      "video_payload_sha256": "d9ed28fa36b6b1c8b3d07a9d900dbaa50ac8ea990d498f12c3e14bd4be9e30d1",
+      "input_span_ms": 2983.225,
+      "shortest_interval_ms": 14.713,
+      "longest_interval_ms": 18.608,
+      "last_to_stop_ms": 994.21
+    },
+    "pool60x2-2": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 12285952,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 180,
+      "dma_ids": [
+        839,
+        1018
+      ],
+      "go_to_first_ms": 236.105,
+      "queue_hz": 60.0017,
+      "exact_seeks": 15,
+      "bytes": 10927104,
+      "sha256": "9a346e89562229b958fd529230096a04bfe942f6f57fe3e5904a587bb821a2f6",
+      "video_payload_sha256": "4095720da81dfcf020351ba401b9ac845d7736e0a45f103935b996a204e2c567",
+      "input_span_ms": 2983.25,
+      "shortest_interval_ms": 14.896,
+      "longest_interval_ms": 18.366,
+      "last_to_stop_ms": 996.602
+    },
+    "pool64": {
+      "fps": "64/1",
+      "frames": 3840,
+      "seconds": 60.0,
+      "video_bps": 13132252,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4497
+      ],
+      "go_to_first_ms": 248.923,
+      "queue_hz": 64.0011,
+      "exact_seeks": 19,
+      "bytes": 121260544,
+      "sha256": "8a0e35450f4bcc371f3fa24115fc36e490c243ef3ec8ae69829e885c8dc0e138",
+      "video_payload_sha256": "a0b6628266f7ef63d8f63e88cced84f8f92891230c7c27f4e781d4109f19846f",
+      "input_span_ms": 59983.338,
+      "shortest_interval_ms": 14.396,
+      "longest_interval_ms": 16.862,
+      "last_to_stop_ms": 653.654
+    },
+    "pool64delay": {
+      "fps": "64/1",
+      "frames": 3840,
+      "seconds": 60.0,
+      "video_bps": 13132252,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4497
+      ],
+      "go_to_first_ms": 252.568,
+      "queue_hz": 64.0011,
+      "exact_seeks": 19,
+      "bytes": 121260544,
+      "sha256": "492d34fb46c03bbadd05225da31d8ad7d3622cf7508a710ab9de149be6ae8db2",
+      "video_payload_sha256": "a0b6628266f7ef63d8f63e88cced84f8f92891230c7c27f4e781d4109f19846f",
+      "input_span_ms": 59983.346,
+      "shortest_interval_ms": 14.407,
+      "longest_interval_ms": 16.76,
+      "last_to_stop_ms": 654.889
+    },
+    "pool64x2-1": {
+      "fps": "64/1",
+      "frames": 960,
+      "seconds": 15.0,
+      "video_bps": 13130552,
+      "level": 52,
+      "pcm_per_channel": 720000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1617
+      ],
+      "go_to_first_ms": 248.923,
+      "queue_hz": 64.0045,
+      "exact_seeks": 18,
+      "bytes": 34402816,
+      "sha256": "76f47b2696cfdf22950f8455c1a1dbe39b9a4f2e9fb642d19f10e6e25ab6e7f1",
+      "video_payload_sha256": "5dc61243a07714869a976a5d167b515c5b6dcec29bb141f65c30816b804bc08e",
+      "input_span_ms": 14983.331,
+      "shortest_interval_ms": 14.727,
+      "longest_interval_ms": 16.419,
+      "last_to_stop_ms": 652.748
+    },
+    "pool64x2-2": {
+      "fps": "64/1",
+      "frames": 960,
+      "seconds": 15.0,
+      "video_bps": 13133593,
+      "level": 52,
+      "pcm_per_channel": 720000,
+      "first_tmcd": 960,
+      "dma_ids": [
+        1619,
+        2578
+      ],
+      "go_to_first_ms": 219.235,
+      "queue_hz": 64.0041,
+      "exact_seeks": 18,
+      "bytes": 34408448,
+      "sha256": "4224593b43b22b606e1eeee6b45b3c9d302918b918e443d3da2b7f7f4cac6d57",
+      "video_payload_sha256": "ac02aeb673709eceaa123f322ab782e2947e07813a24a15bc4288ef8fbfb3bc9",
+      "input_span_ms": 14983.413,
+      "shortest_interval_ms": 14.535,
+      "longest_interval_ms": 16.716,
+      "last_to_stop_ms": 656.673
+    },
+    "poolUHD30": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 6149144,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 433.206,
+      "queue_hz": 29.9717,
+      "exact_seeks": 20,
+      "bytes": 68942848,
+      "sha256": "174dc212be0473706ec3db25d65bbc0139ed89d8a416f9fdb09c22645d3958f4",
+      "video_payload_sha256": "608343d810ee15d4be9dbdb4927fee608ac16532563e05515ac2dd152664af14",
+      "input_span_ms": 60023.227,
+      "shortest_interval_ms": 29.493,
+      "longest_interval_ms": 37.421,
+      "last_to_stop_ms": 2075.083
+    },
+    "q144x2-1": {
+      "fps": "144/1",
+      "frames": 720,
+      "seconds": 5.0,
+      "video_bps": 13828147,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 185.411,
+      "queue_hz": 144.0168,
+      "exact_seeks": 19,
+      "bytes": 15543296,
+      "sha256": "9c210b07681ed651eabeeb8a9f568e4ad5aeb89ac6cd1b729efa316436adf8c8",
+      "video_payload_sha256": "f84c9c2543a7d6d6b88e374e487fd08e14e4529d1c6af8a138cf92b2d5e8d793",
+      "input_span_ms": 4992.472,
+      "shortest_interval_ms": 6.136,
+      "longest_interval_ms": 7.736,
+      "last_to_stop_ms": 387.162
+    },
+    "q144x2-2": {
+      "fps": "144/1",
+      "frames": 720,
+      "seconds": 5.0,
+      "video_bps": 13839208,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 720,
+      "dma_ids": [
+        1380,
+        2099
+      ],
+      "go_to_first_ms": 168.067,
+      "queue_hz": 144.0164,
+      "exact_seeks": 19,
+      "bytes": 15549952,
+      "sha256": "c0aec044a0e6797de06dce5b8349e826ce41959b49af92d6e886e414da70ae63",
+      "video_payload_sha256": "3ceb1058750a0176f9fd24daaf9d7cf811c4e6648d993dfd3d1d69cc540ce00d",
+      "input_span_ms": 4992.487,
+      "shortest_interval_ms": 6.368,
+      "longest_interval_ms": 7.396,
+      "last_to_stop_ms": 388.557
+    },
+    "qhd120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 11526979,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0177,
+      "exact_seeks": 19,
+      "bytes": 14103552,
+      "sha256": "7eaba73cf28940e5b2c56222a12c5069f588d83c092293cb7c080434c9f03a78",
+      "video_payload_sha256": "d29eb8df4e96533b07284e4cb89ddf05fff63ff5aab1ac0b7ab3db803d13c87f",
+      "input_span_ms": 4990.931,
+      "shortest_interval_ms": 7.615,
+      "longest_interval_ms": 8.99,
+      "last_to_stop_ms": 485.308
+    },
+    "qhd144": {
+      "fps": "144/1",
+      "frames": 720,
+      "seconds": 5.0,
+      "video_bps": 13828147,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 184.409,
+      "queue_hz": 144.0194,
+      "exact_seeks": 19,
+      "bytes": 15543296,
+      "sha256": "9c210b07681ed651eabeeb8a9f568e4ad5aeb89ac6cd1b729efa316436adf8c8",
+      "video_payload_sha256": "f84c9c2543a7d6d6b88e374e487fd08e14e4529d1c6af8a138cf92b2d5e8d793",
+      "input_span_ms": 4992.382,
+      "shortest_interval_ms": 6.302,
+      "longest_interval_ms": 7.383,
+      "last_to_stop_ms": 387.751
+    },
+    "qhd144-delay": {
+      "fps": "144/1",
+      "frames": 1440,
+      "seconds": 10.0,
+      "video_bps": 13833655,
+      "level": 52,
+      "pcm_per_channel": 480000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2097
+      ],
+      "go_to_first_ms": 183.37,
+      "queue_hz": 144.0082,
+      "exact_seeks": 19,
+      "bytes": 25639424,
+      "sha256": "5f40a2f2d5d9e64a4f6b081ac135ec9c566ddb63bf53761b009c0c9e16a9b51b",
+      "video_payload_sha256": "275f30ed5acbe13c480bc184d3b4ba41bf0039ae07e395aa0c9ed35d53ca5899",
+      "input_span_ms": 9992.488,
+      "shortest_interval_ms": 6.407,
+      "longest_interval_ms": 7.408,
+      "last_to_stop_ms": 387.6
+    },
+    "qhd144-long": {
+      "fps": "144/1",
+      "frames": 8640,
+      "seconds": 60.0,
+      "video_bps": 13833867,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        9297
+      ],
+      "go_to_first_ms": 183.37,
+      "queue_hz": 144.0014,
+      "exact_seeks": 19,
+      "bytes": 126560256,
+      "sha256": "48865522399e6e8ddb5c7199f51b9702e4391208fee283048e6a15e40fe435b5",
+      "video_payload_sha256": "ad20fb3ce90e1777bde58e0d38c94b6d44c80abffd6c4b3c00d19219cbd94b12",
+      "input_span_ms": 59992.48,
+      "shortest_interval_ms": 6.107,
+      "longest_interval_ms": 7.797,
+      "last_to_stop_ms": 387.261
+    },
+    "quad30": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 2875781,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 434.17,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8696832,
+      "sha256": "b3e2151bb4d7f0af9c00f34b265ee013498d024f0d0d0f1e931f1c8c67788294",
+      "video_payload_sha256": "4c99ad17ddf77a2c113e4714cbdc85e602436f8c3419e110cb341833b908c3a2"
+    },
+    "r23-8t240-5": {
+      "fps": "240/1",
+      "frames": 1200,
+      "seconds": 5.0,
+      "video_bps": 14119883,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        659,
+        1858
+      ],
+      "go_to_first_ms": 160.466,
+      "queue_hz": 240.0188,
+      "exact_seeks": 17,
+      "bytes": 15730176,
+      "sha256": "75c03db0f4108d833c2982378f3c35c4e99ad5c8a7134a78379625094fe243b5",
+      "video_payload_sha256": "403f2a177a28807eea0e13b23ebe5e5bafa51553c7bf48cc154ad90e1a8270e8",
+      "input_span_ms": 4995.443,
+      "shortest_interval_ms": 3.978,
+      "longest_interval_ms": 4.519,
+      "last_to_stop_ms": 240.252
+    },
+    "r23std240": {
+      "fps": "240/1",
+      "frames": 1200,
+      "seconds": 5.0,
+      "video_bps": 14119883,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        659,
+        1858
+      ],
+      "go_to_first_ms": 163.217,
+      "queue_hz": 240.0166,
+      "exact_seeks": 17,
+      "bytes": 15730176,
+      "sha256": "e363854ebc9a3af7e2f332b966aa8e72d16bc6f9b74079c6e1dd15eab4ed20f6",
+      "video_payload_sha256": "403f2a177a28807eea0e13b23ebe5e5bafa51553c7bf48cc154ad90e1a8270e8",
+      "input_span_ms": 4995.488,
+      "shortest_interval_ms": 3.972,
+      "longest_interval_ms": 4.492,
+      "last_to_stop_ms": 239.654
+    },
+    "r23std60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 12310467,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        659,
+        958
+      ],
+      "go_to_first_ms": 272.182,
+      "queue_hz": 59.9956,
+      "exact_seeks": 17,
+      "bytes": 14590464,
+      "sha256": "520deb4aa986457c73d687f37c0ef3f9cc99e9198d1b5f892d9f1ec17bc9835f",
+      "video_payload_sha256": "b60a043a0c8b6f8f6bea50d0d4de10b205d1c102b78e9f34d31a0771583f0c9a",
+      "input_span_ms": 4983.702,
+      "shortest_interval_ms": 14.735,
+      "longest_interval_ms": 18.61,
+      "last_to_stop_ms": 992.153
+    },
+    "s27x2-1": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3273780,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 436.383,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8945664,
+      "sha256": "9d5b665c9216d541b261ed0417cd939148ba3b0829789e87d49a1708ba7f4bec",
+      "video_payload_sha256": "b98f67566874758b4f1266f65975060df337764467482c30a40b4ba9016176f2"
+    },
+    "s27x2-2": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3289345,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 150,
+      "dma_ids": [
+        810,
+        959
+      ],
+      "go_to_first_ms": 355.19,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8955392,
+      "sha256": "7923659eff20f964f7f8bb8878396fe28fe35bad3f7dffb5198c81189b0c78cd",
+      "video_payload_sha256": "e2ca502d861814e61b150192c76ecf7e176a3c34923f36c0a811b5037269915e"
+    },
+    "safe60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 2879613,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 435.013,
+      "queue_hz": 29.9703,
+      "exact_seeks": 20,
+      "bytes": 44394496,
+      "sha256": "6e60edc4c0d2b725e801ed1689dffe0935365c89c33043d63d1f8b101c6f9327",
+      "video_payload_sha256": "62404ef7b24f2235ca15651bf8ede7ed68200fed2124187bbc5a4c13daef9cfa",
+      "input_span_ms": 60026.05,
+      "shortest_interval_ms": 29.972,
+      "longest_interval_ms": 37.038,
+      "last_to_stop_ms": 2102.956
+    },
+    "shortpool64": {
+      "fps": "64/1",
+      "frames": 3840,
+      "seconds": 60.0,
+      "video_bps": 13132252,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4497
+      ],
+      "go_to_first_ms": 249.55,
+      "queue_hz": 64.0011,
+      "exact_seeks": 19,
+      "bytes": 121260544,
+      "sha256": "8a0e35450f4bcc371f3fa24115fc36e490c243ef3ec8ae69829e885c8dc0e138",
+      "video_payload_sha256": "a0b6628266f7ef63d8f63e88cced84f8f92891230c7c27f4e781d4109f19846f",
+      "input_span_ms": 59983.298,
+      "shortest_interval_ms": 14.34,
+      "longest_interval_ms": 16.923,
+      "last_to_stop_ms": 653.444
+    },
+    "std43": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 8892322,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0293,
+      "exact_seeks": 17,
+      "bytes": 9655296,
+      "sha256": "c49cf170ee098d34b04fc0686c7884b48e3d98ec2f6b8ae2983236da1833bb16",
+      "video_payload_sha256": "b4e5010191d19fe4e4af91be73f77bd0ab6bd32b1d88ae7dd5db0b05099a5dc5",
+      "input_span_ms": 2990.936,
+      "shortest_interval_ms": 7.612,
+      "longest_interval_ms": 8.969,
+      "last_to_stop_ms": 485.379
+    },
+    "stock27": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 3151255,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 434.17,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 8869888,
+      "sha256": "4052e14df2ce9c3be9dbabd4e80f2cbe5aaa3312b292f248ee3cca1c6c1cf7fd",
+      "video_payload_sha256": "aea186082dad3a97c59a20fb690ce56c57d9fb3e490aafc757e971b57d435c16"
+    },
+    "tall240": {
+      "fps": "240/1",
+      "frames": 720,
+      "seconds": 3.0,
+      "video_bps": 14554485,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 162.883,
+      "queue_hz": 240.0304,
+      "exact_seeks": 17,
+      "bytes": 11782144,
+      "sha256": "851e4875f4f14e5dd4a86e1564f98d53dbd472772259a69a22da5bb554b4f239",
+      "video_payload_sha256": "e40d90ee9299cd30638bc690719332d54f6eda5406a6d51aba5d5b4b59ae41ef",
+      "input_span_ms": 2995.454,
+      "shortest_interval_ms": 3.97,
+      "longest_interval_ms": 4.48,
+      "last_to_stop_ms": 240.703
+    },
+    "two60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 2879613,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 436.902,
+      "queue_hz": null,
+      "exact_seeks": 20,
+      "bytes": 44394496,
+      "sha256": "f9801cfcf4f42a521eb5c8f9b810e118f3e46ac95e7ffc4d32dc7dc042cc14fa",
+      "video_payload_sha256": "62404ef7b24f2235ca15651bf8ede7ed68200fed2124187bbc5a4c13daef9cfa"
+    },
+    "twok120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 12649062,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0178,
+      "exact_seeks": 19,
+      "bytes": 14804992,
+      "sha256": "9f98199b92b28db405174d6f4147282fb674058810256781fb49716696db39d7",
+      "video_payload_sha256": "b1888633a50bac542c9f1cb7afdd97bf0764dd089e69a6c293b602eea62f5729",
+      "input_span_ms": 4990.926,
+      "shortest_interval_ms": 7.611,
+      "longest_interval_ms": 8.98,
+      "last_to_stop_ms": 485.331
+    },
+    "u60x2-1": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 12318240,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        837
+      ],
+      "go_to_first_ms": 273.812,
+      "queue_hz": 60.0022,
+      "exact_seeks": 15,
+      "bytes": 10938880,
+      "sha256": "8aa80c874ebbea705ab006b5f06c8f41a979366b68312b7103510d93be8bcdc0",
+      "video_payload_sha256": "d9ed28fa36b6b1c8b3d07a9d900dbaa50ac8ea990d498f12c3e14bd4be9e30d1",
+      "input_span_ms": 2983.222,
+      "shortest_interval_ms": 14.719,
+      "longest_interval_ms": 18.618,
+      "last_to_stop_ms": 994.103
+    },
+    "u60x2-2": {
+      "fps": "60/1",
+      "frames": 180,
+      "seconds": 3.0,
+      "video_bps": 12285952,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 180,
+      "dma_ids": [
+        839,
+        1018
+      ],
+      "go_to_first_ms": 236.647,
+      "queue_hz": 60.0009,
+      "exact_seeks": 15,
+      "bytes": 10927104,
+      "sha256": "9a346e89562229b958fd529230096a04bfe942f6f57fe3e5904a587bb821a2f6",
+      "video_payload_sha256": "4095720da81dfcf020351ba401b9ac845d7736e0a45f103935b996a204e2c567",
+      "input_span_ms": 2983.289,
+      "shortest_interval_ms": 15.097,
+      "longest_interval_ms": 18.413,
+      "last_to_stop_ms": 996.679
+    },
+    "u64x2-1": {
+      "fps": "64/1",
+      "frames": 960,
+      "seconds": 15.0,
+      "video_bps": 13130552,
+      "level": 52,
+      "pcm_per_channel": 720000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1617
+      ],
+      "go_to_first_ms": 249.55,
+      "queue_hz": 64.0046,
+      "exact_seeks": 18,
+      "bytes": 34402816,
+      "sha256": "76f47b2696cfdf22950f8455c1a1dbe39b9a4f2e9fb642d19f10e6e25ab6e7f1",
+      "video_payload_sha256": "5dc61243a07714869a976a5d167b515c5b6dcec29bb141f65c30816b804bc08e",
+      "input_span_ms": 14983.295,
+      "shortest_interval_ms": 14.758,
+      "longest_interval_ms": 16.088,
+      "last_to_stop_ms": 652.924
+    },
+    "u64x2-2": {
+      "fps": "64/1",
+      "frames": 960,
+      "seconds": 15.0,
+      "video_bps": 13133593,
+      "level": 52,
+      "pcm_per_channel": 720000,
+      "first_tmcd": 960,
+      "dma_ids": [
+        1619,
+        2578
+      ],
+      "go_to_first_ms": 220.464,
+      "queue_hz": 64.0043,
+      "exact_seeks": 18,
+      "bytes": 34408448,
+      "sha256": "4224593b43b22b606e1eeee6b45b3c9d302918b918e443d3da2b7f7f4cac6d57",
+      "video_payload_sha256": "ac02aeb673709eceaa123f322ab782e2947e07813a24a15bc4288ef8fbfb3bc9",
+      "input_span_ms": 14983.373,
+      "shortest_interval_ms": 14.522,
+      "longest_interval_ms": 16.778,
+      "last_to_stop_ms": 656.809
+    },
+    "uhd30": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 6152282,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 434.261,
+      "queue_hz": null,
+      "exact_seeks": 15,
+      "bytes": 10746880,
+      "sha256": "17e570da44dc92ef78978a1be3903c4aa4f82245cca640d7293a5c1e1b8c239f",
+      "video_payload_sha256": "fb7eda231f211ca52204e59b9167dae000d29bb22a37109906680befb134571e"
+    },
+    "uhd60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 12310643,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.488,
+      "queue_hz": 60.0009,
+      "exact_seeks": 17,
+      "bytes": 14590464,
+      "sha256": "7f4cf87a440947358ea3460b35ad3730a9d797fe940867173eb46b4143fa4939",
+      "video_payload_sha256": "f530e79603b86993d046d7ee4a10a8c4b7033e0ba166a7d7ff9a5e26fdbbac31",
+      "input_span_ms": 4983.261,
+      "shortest_interval_ms": 10.609,
+      "longest_interval_ms": 22.71,
+      "last_to_stop_ms": 994.931
+    },
+    "uhd60-long": {
+      "fps": "60/1",
+      "frames": 3600,
+      "seconds": 60.0,
+      "video_bps": 12312684,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4257
+      ],
+      "go_to_first_ms": 272.599,
+      "queue_hz": 60.0013,
+      "exact_seeks": 19,
+      "bytes": 115109376,
+      "sha256": "0831c4564a0b0899def0119e21126b80442e0b7e95b77091caf90ea5e0174001",
+      "video_payload_sha256": "4f779d4c11251c3f50e9383aa2f9b99b21d717faa1989b3f515275f4e6a123dd",
+      "input_span_ms": 59982.018,
+      "shortest_interval_ms": 14.707,
+      "longest_interval_ms": 18.593,
+      "last_to_stop_ms": 998.611
+    },
+    "uhd64": {
+      "fps": "64/1",
+      "frames": 960,
+      "seconds": 15.0,
+      "video_bps": 13130552,
+      "level": 52,
+      "pcm_per_channel": 720000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1617
+      ],
+      "go_to_first_ms": 248.942,
+      "queue_hz": 64.0044,
+      "exact_seeks": 18,
+      "bytes": 34402816,
+      "sha256": "76f47b2696cfdf22950f8455c1a1dbe39b9a4f2e9fb642d19f10e6e25ab6e7f1",
+      "video_payload_sha256": "5dc61243a07714869a976a5d167b515c5b6dcec29bb141f65c30816b804bc08e",
+      "input_span_ms": 14983.334,
+      "shortest_interval_ms": 14.748,
+      "longest_interval_ms": 16.047,
+      "last_to_stop_ms": 652.895
+    },
+    "uhd64-long": {
+      "fps": "64/1",
+      "frames": 3840,
+      "seconds": 60.0,
+      "video_bps": 13132252,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        4497
+      ],
+      "go_to_first_ms": 252.579,
+      "queue_hz": 64.0011,
+      "exact_seeks": 19,
+      "bytes": 121260544,
+      "sha256": "492d34fb46c03bbadd05225da31d8ad7d3622cf7508a710ab9de149be6ae8db2",
+      "video_payload_sha256": "a0b6628266f7ef63d8f63e88cced84f8f92891230c7c27f4e781d4109f19846f",
+      "input_span_ms": 59983.344,
+      "shortest_interval_ms": 14.47,
+      "longest_interval_ms": 16.779,
+      "last_to_stop_ms": 654.665
+    },
+    "wide120": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 13612314,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "go_to_first_ms": 197.813,
+      "queue_hz": 120.0292,
+      "exact_seeks": 17,
+      "bytes": 11425280,
+      "sha256": "19b02fdfe54f8101275bace5e147468b2b097be69161b4d8b0ccb03b817838ce",
+      "video_payload_sha256": "d810e5f94a2ce32d03848e6c2adb2fb521fa63ae87997aa5b4cf9cb9262db90d",
+      "input_span_ms": 2990.938,
+      "shortest_interval_ms": 7.611,
+      "longest_interval_ms": 8.997,
+      "last_to_stop_ms": 485.533
+    },
+    "win60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 3287752,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 436.383,
+      "queue_hz": null,
+      "exact_seeks": 20,
+      "bytes": 47459840,
+      "sha256": "65dcf95565037215346f0010150559915badc6fe99c89fa890abd03afc1f18d3",
+      "video_payload_sha256": "933c59fbc497ba086e81181492c891e5e92643ad19eefac6779fca864696c804"
+    },
+    "window60": {
+      "fps": "30000/1001",
+      "frames": 1800,
+      "seconds": 60.06,
+      "video_bps": 3287752,
+      "level": 51,
+      "pcm_per_channel": 2882880,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2457
+      ],
+      "go_to_first_ms": 432.872,
+      "queue_hz": 29.9716,
+      "exact_seeks": 20,
+      "bytes": 47459840,
+      "sha256": "3a536d43a38d8144c9ae75d4ffbd45292ee0e847cc1a95b8e2f75c4b803e65c7",
+      "video_payload_sha256": "933c59fbc497ba086e81181492c891e5e92643ad19eefac6779fca864696c804",
+      "input_span_ms": 60023.487,
+      "shortest_interval_ms": 29.354,
+      "longest_interval_ms": 37.331,
+      "last_to_stop_ms": 2079.757
+    }
+  },
+  "diagnostics": {
+    "scope": "Additional diagnostics. Temporary clock overrides, alternate layouts and excess bit rates are excluded from accepted file totals. Frame comparisons refer to the indicated recordings.",
+    "r23_pair": [
+      {
+        "standard": "r23std60",
+        "film_8T": "latest8T",
+        "matching_video_frames": 300,
+        "same_h264": true
+      },
+      {
+        "standard": "r23std240",
+        "film_8T": "p240",
+        "matching_video_frames": 1200,
+        "same_h264": true
+      }
+    ],
+    "matched_dma_framehash_sha256": [
+      {
+        "stock": "latest60",
+        "film_8T": "latest8T",
+        "dma_ids": [
+          659,
+          957
+        ],
+        "matching_yuv_frames": 299
+      },
+      {
+        "stock": "clean240-60",
+        "film_8T": "p240",
+        "dma_ids": [
+          659,
+          1858
+        ],
+        "matching_yuv_frames": 1200
+      }
+    ],
+    "option_3003_10": {
+      "control": "quad30",
+      "original": [
+        1,
+        50855936
+      ],
+      "temporary": [
+        1,
+        104857600
+      ],
+      "identical_mov": true,
+      "video_bps": 2875781
+    },
+    "over_budget": {
+      "size": "3840x2160",
+      "fps": "60",
+      "grain_side": 1072,
+      "seconds": 2,
+      "decoded_frames": 120,
+      "video_bps": 371941832,
+      "ceiling_bps": 240000000,
+      "sha256": "2c14b92619f692e2653fb50ce72d304eec2969a6e9e6544090569db327a7b515",
+      "accepted": false
+    },
+    "lower_clock_trials": [
+      {
+        "size": "1920x1080",
+        "fps": "45",
+        "seconds": 4,
+        "instructions_per_tick": 1,
+        "scaled": 180,
+        "encoded": 180,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "48",
+        "seconds": 5,
+        "instructions_per_tick": 1,
+        "scaled": 10,
+        "encoded": 10,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "50",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 5,
+        "encoded": 5,
+        "stop_seen": false
+      },
+      {
+        "size": "2656x1494",
+        "fps": "48",
+        "seconds": 5,
+        "instructions_per_tick": 1,
+        "scaled": 240,
+        "encoded": 240,
+        "stop_seen": false
+      },
+      {
+        "size": "2656x1494",
+        "fps": "50",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 11,
+        "encoded": 10,
+        "stop_seen": false
+      },
+      {
+        "size": "3840x2160",
+        "fps": "50",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 11,
+        "encoded": 11,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "60",
+        "seconds": 3,
+        "instructions_per_tick": 1,
+        "scaled": 68,
+        "encoded": 68,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "120",
+        "seconds": 3,
+        "instructions_per_tick": 1,
+        "scaled": 25,
+        "encoded": 22,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "240",
+        "seconds": 3,
+        "instructions_per_tick": 1,
+        "scaled": 0,
+        "encoded": 0,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "250",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 0,
+        "encoded": 0,
+        "stop_seen": false
+      },
+      {
+        "size": "1920x1080",
+        "fps": "120",
+        "seconds": 3,
+        "instructions_per_tick": 2,
+        "scaled": 300,
+        "encoded": 300,
+        "stop_seen": true,
+        "first_bad_decoded_frame": 2
+      },
+      {
+        "size": "1920x1080",
+        "fps": "250",
+        "seconds": 6,
+        "instructions_per_tick": 4,
+        "scaled": 1501,
+        "encoded": 1500,
+        "stop_seen": true,
+        "first_bad_decoded_frame": 5
+      },
+      {
+        "size": "2656x1494",
+        "fps": "60",
+        "seconds": 3,
+        "instructions_per_tick": 1,
+        "scaled": 120,
+        "encoded": 120,
+        "stop_seen": true
+      },
+      {
+        "size": "3840x2160",
+        "fps": "60",
+        "seconds": 3,
+        "instructions_per_tick": 1,
+        "scaled": 120,
+        "encoded": 120,
+        "stop_seen": true
+      },
+      {
+        "size": "1920x1080",
+        "fps": "60",
+        "seconds": 4,
+        "instructions_per_tick": 1,
+        "scaled": 135,
+        "encoded": 135,
+        "stop_seen": false
+      },
+      {
+        "size": "2560x1440",
+        "fps": "60",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 74,
+        "encoded": 73,
+        "stop_seen": false
+      },
+      {
+        "size": "2656x1494",
+        "fps": "60",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 136,
+        "encoded": 136,
+        "stop_seen": false
+      },
+      {
+        "size": "3840x2160",
+        "fps": "60",
+        "seconds": 6,
+        "instructions_per_tick": 1,
+        "scaled": 130,
+        "encoded": 130,
+        "stop_seen": false
+      }
+    ],
+    "buffer_trials": [
+      {
+        "layout": "compact",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 2326,
+        "encoded": 2326,
+        "stop_seen": false,
+        "input_span_ms": 36327.103,
+        "queues_empty": true
+      },
+      {
+        "layout": "separate pool starts",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 2326,
+        "encoded": 2326,
+        "stop_seen": false,
+        "input_span_ms": 36327.103,
+        "queues_empty": true
+      },
+      {
+        "layout": "four times original strides",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 2326,
+        "encoded": 2326,
+        "stop_seen": false,
+        "input_span_ms": 36327.103,
+        "queues_empty": true
+      },
+      {
+        "layout": "compact plus 1 MiB",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 2326,
+        "encoded": 2326,
+        "stop_seen": false,
+        "input_span_ms": 36327.103,
+        "queues_empty": true
+      },
+      {
+        "layout": "tight slots, 1 MiB aligned base",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 2326,
+        "encoded": 2326,
+        "stop_seen": false,
+        "input_span_ms": 36327.103,
+        "queues_empty": true
+      },
+      {
+        "layout": "four slots in isolated memory",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 3840,
+        "encoded": 3840,
+        "stop_seen": true,
+        "input_span_ms": 59983.336,
+        "queues_empty": true,
+        "decoded_frames": 3840,
+        "video_payload_matches": "latest64",
+        "sha256": "492d34fb46c03bbadd05225da31d8ad7d3622cf7508a710ab9de149be6ae8db2",
+        "avfoundation": true
+      },
+      {
+        "layout": "24 + 20 MiB slots, 1 MiB aligned base",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 3840,
+        "encoded": 3840,
+        "stop_seen": true,
+        "input_span_ms": 59983.346,
+        "queues_empty": true,
+        "decoded_frames": 3840,
+        "video_payload_matches": "latest64",
+        "sha256": "492d34fb46c03bbadd05225da31d8ad7d3622cf7508a710ab9de149be6ae8db2",
+        "avfoundation": true
+      },
+      {
+        "layout": "24 + 20 MiB slots, original base",
+        "size": "3840x2160",
+        "fps": "64",
+        "seconds": 60,
+        "delay_ms": 2000,
+        "slots": 4,
+        "scaled": 3840,
+        "encoded": 3840,
+        "stop_seen": true,
+        "input_span_ms": 59983.346,
+        "queues_empty": true,
+        "decoded_frames": 3840,
+        "video_payload_matches": "latest64",
+        "sha256": "492d34fb46c03bbadd05225da31d8ad7d3622cf7508a710ab9de149be6ae8db2",
+        "avfoundation": true
+      },
+      {
+        "layout": "compact, 60 fps",
+        "size": "3840x2160",
+        "fps": "60",
+        "seconds": 60,
+        "delay_ms": 0,
+        "slots": 4,
+        "scaled": 3600,
+        "encoded": 3600,
+        "stop_seen": true,
+        "input_span_ms": 59983.199,
+        "queues_empty": true,
+        "decoded_frames": 3600,
+        "video_payload_matches": "uhd60-long",
+        "sha256": "c74e37a8fdb254f27cec76cfd46b717964e5d4fba59a464f2b6656ccfb0b5de7",
+        "avfoundation": true
+      }
+    ]
+  }
+}

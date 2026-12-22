@@ -121,8 +121,30 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(words[0x233f3f0], bytes.fromhex('001000e3781040e3'))
         self.assertEqual(movie_profile.RATES['120'], 120)
 
+    def test_240_captures_four_groups_of_sixty_per_second(self):
+        self.assertIn('240', movie_profile.RATES)
+        for delay in (0, 2000):
+            actions, _ = record.recording_actions(3, False, delay, '240')
+            # First and last frame delivery differ by a quarter second.
+            self.assertEqual(actions[-4]['at_ms'] - actions[-8]['at_ms'], 3250)
+            self.assertEqual(movie_profile.profile_time(actions, delay), run.movie_ready()[1]+100)
+        words = {a: new for a, _, new, _ in movie_profile.profile_rows('240')}
+        self.assertEqual(struct.unpack('<5I', words[0x2894aac + 40]),
+                         (240000, 240000, 1000, 60, 12000))
+        self.assertEqual(movie_checks.timecode_format('240'), (2, 240000, 1000, 240))
+        state = dict(frames_seen=720, encoded=720, movie_stop_tick=162500000,
+                     movie_params={'9': [15728640]}, movie_timing=[500000, 162275000, 215000, 245000])
+        counts = dict(resz_jobs=720, receiver_period_ticks=225000)
+        metrics = movie_profile.check_capture(state, counts, [8, 1], '240', 3)
+        self.assertEqual(metrics['measured_full_hz'], 240)
+        with self.assertRaises(ValueError):
+            movie_profile.check_capture(dict(state, frames_seen=660, encoded=660),
+                                        dict(counts, resz_jobs=660), [8, 1], '240', 3)
+        with self.assertRaises(ValueError):
+            movie_profile.check_capture(state, counts, [4, 1], '240', 3)
+
     def test_integer_clocks_use_a_timecode_label_per_picture(self):
-        for hz in (60, 120):
+        for hz in (60, 120, 240):
             words = {a: new for a, _, new, _ in movie_profile.profile_rows(str(hz))}
             self.assertEqual(words[0x2343678], struct.pack('<I', 0xe3a02000 | hz))
             self.assertEqual(words[0x2331854], struct.pack('<I', 0xe3a00000 | hz))

@@ -160,11 +160,13 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    recorder = current or meta['patch'] == spec['record_patch_sha256']
+    hfr = current or meta['patch'] == spec['hfr_patch_sha256']
+    recorder = hfr or meta['patch'] == spec['record_patch_sha256']
     need(meta['commit']==spec['commit'] and (recorder or legacy or meta['patch']==spec['probe_patch_sha256'])
          and meta['executable']==sha(exe.read_bytes()),'Build does not match its receipt or the project pin.')
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
-    need(scene != 'hfr' or current, 'High-speed recording requires the new clock model.')
+    need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
+    need(scene != 'extended' or current, 'Rebuild for extended movie profiles.')
     need(not legacy or scene not in MOVIE_SCENES,
          'Movie scenes need the XP4 audio model. Rebuild in a new folder and pass --build.')
     return exe,meta

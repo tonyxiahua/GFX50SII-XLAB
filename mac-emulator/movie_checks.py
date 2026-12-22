@@ -10,7 +10,47 @@ import sys
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 from images import local, need
-from movie_profile import MAX_SECONDS, RATES
+from movie_geometry import FHD, SIZES, level_for
+from movie_profile import RATES, max_seconds
+
+
+# At 216, 420 and 512 KiB per frame including headroom, leave room for
+# stereo PCM and the MOV tables inside the virtual card reader's 256 MiB cap.
+GRAIN_FRAMES = {512: 1200, 768: 600, 848: 480}
+
+
+def validate_grain(side, size, fps, frames, numbered):
+    if not side:
+        return
+    need(numbered and size == '3840x2160' and fps in ('60', '64'),
+         'Grain requires --frame-id --size 3840x2160 and --fps 60 or 64')
+    need(side in GRAIN_FRAMES and (fps == '60' or side == 512), 'Unsupported grain size')
+    need(int(fps) <= frames <= GRAIN_FRAMES[side],
+         f'For {side} pixels of grain use up to {GRAIN_FRAMES[side]} frames')
+
+
+def grain_row(sequence):
+    """Reference first 64 Y samples of the MOVDC xorshift32 patch."""
+    state = ((sequence + 1) * 2654435761) & 0xffffffff
+    row = bytearray()
+    for _ in range(32):
+        state ^= (state << 13) & 0xffffffff
+        state ^= state >> 17
+        state ^= (state << 5) & 0xffffffff
+        row.extend((16 + (state & 65535) * 220 // 65536, 16 + (state >> 16) * 220 // 65536))
+    return bytes(row)
+
+
+def check_grain(luma, frames, first):
+    """Allow quantization but reject static noise or the wrong DMA sequence."""
+    need(len(luma) == frames * 64 and frames > 0, 'Truncated grain samples')
+    worst = 0
+    for i in range(frames):
+        row = luma[i * 64:(i + 1) * 64]
+        error = sum(abs(x - y) for x, y in zip(row, grain_row(first + i))) / 64
+        need(error <= 12, f'Wrong grain pattern at picture {i + 1}')
+        worst = max(worst, error)
+    return worst
 
 
 def check_packets(video, audio, packets, fps, encoded):
@@ -40,7 +80,7 @@ def timecode_format(fps):
     return 2, int(rate) * 1000, 1000, int(rate)
 
 
-def check_timecode(data, stream, packets, fps, encoded):
+def check_timecode(data, stream, packets, fps, encoded, first_label=0):
     """A correct track duration can still conceal an incorrectly paced counter."""
     rate = RATES[fps]
     _, scale, ticks, base = timecode_format(fps)
@@ -57,13 +97,14 @@ def check_timecode(data, stream, packets, fps, encoded):
              'Timecode discontinuity')
         need(int(packet['size']) == 4 and 0 <= pos <= len(data) - 4, 'Invalid timecode sample')
         label = struct.unpack_from('>I', data, pos)[0]
-        need(label == n * base // round(rate), 'Incorrect timecode label at frame ' + str(n+1))
+        need(label == first_label + n * base // round(rate),
+             'Incorrect timecode label at frame ' + str(n+1))
         n += 1
     need(n == encoded, 'Timecode sample count mismatch')
     return base
 
 
-def check_headers(data, duration, fps=None):
+def check_headers(data, duration, fps=None, dimensions=None):
     """Check version-zero QuickTime durations that demuxers can silently shorten."""
     def atoms(view, tag):
         result = []
@@ -98,6 +139,7 @@ def check_headers(data, duration, fps=None):
     tracks = atoms(movie, b'trak')
     need(len(tracks) == 3, 'Expected video, PCM and timecode')
     descriptions = []
+    pictures = []
     for track in tracks:
         h = one(track, b'tkhd')
         need(len(h) >= 24 and h[0] == 0 and struct.unpack_from('>I', h, 20)[0] == total,
@@ -108,12 +150,19 @@ def check_headers(data, duration, fps=None):
             desc = one(one(one(media, b'minf'), b'stbl'), b'stsd')
             if desc[12:16] == b'tmcd':
                 descriptions.append(desc[24:])
+            if dimensions and desc[12:16] == b'avc1':
+                need(len(desc) >= 44 and len(h) >= 84, 'Truncated video dimensions')
+                pictures.append(struct.unpack_from('>HH', desc, 40))
+                need(struct.unpack_from('>II', h, 76) == tuple(n << 16 for n in dimensions),
+                     'Wrong MOV display size')
         for edits in atoms(track, b'edts'):
             edit = one(edits, b'elst')
             need(edit == struct.pack('>5I', 0, 1, total, 0, 65536), 'Unexpected MOV edit list')
     if fps is not None:
         expected = struct.pack('>4IBB', 0, *timecode_format(fps), 0)
         need(descriptions == [expected], 'Unexpected timecode description')
+    if dimensions:
+        need(pictures == [dimensions], 'Wrong AVC sample dimensions')
 
 
 def check_bars(rgb, frames):
@@ -154,30 +203,44 @@ def check_frame_ids(tiles, frames):
     return first, first + frames - 1
 
 
-def check_motion(luma, frames, first_id=None):
-    """The white stripe advances one 8-pixel step per DMA, wrapping at 1920."""
-    size = 1920 * 4
+def check_detail(tiles, frames):
+    """Validate alternating one-pixel columns and rows near the far corner."""
+    need(len(tiles) == frames * 1024 and frames > 0, 'Incomplete line-pair chart')
+    classes = bytes(0 if v < 70 else 1 if v > 180 else 2 for v in range(256))
+    pattern = b''.join(bytes([0, 1] * 8 + [y % 2] * 16) for y in range(32))
+    for i in range(frames):
+        need(tiles[i*1024:(i+1)*1024].translate(classes) == pattern,
+             'Lost line pairs at decoded frame ' + str(i+1))
+
+
+def check_motion(luma, frames, first_id=None, width=1920):
+    """The white stripe advances one 8-pixel step per DMA across the chart."""
+    size, cycle = width * 4, width // 8
     need(len(luma) == size * frames and frames > 1, 'Incomplete motion check')
     last = None
     for index in range(frames):
         offset = index * size
         # The leftmost bar is white. Read its portion in the dark end of the
         # lower ramp, and the rest in the non-white part of the upper bars.
-        row = (luma[offset+5760:offset+6000] + luma[offset+240:offset+1920])
+        bottom = offset + 3 * width
+        row = luma[bottom:bottom+cycle] + luma[offset+cycle:offset+width]
         stripe = [x for x, value in enumerate(row) if value > 206]
         need(7 <= len(stripe) <= 17 and stripe[-1] - stripe[0] <= 16,
              'Missing or ambiguous motion marker at frame ' + str(index + 1))
         position = round((stripe[-1] - 7) / 8)
         if first_id is not None:
-            need(position == (first_id + index) % 240, 'DMA ID and stripe disagree')
-        need(last is None or position == (last + 1) % 240,
+            need(position == (first_id + index) % cycle, 'DMA ID and stripe disagree')
+        need(last is None or position == (last + 1) % cycle,
              'Repeated or skipped DMA image at frame ' + str(index + 1))
         last = position
     return frames - 1
 
 
-def inspect_clip(path, encoded, fps='29.97', frame_id=False):
+def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0):
     """Decode both streams and check display order, duration and picture changes."""
+    level = level_for(size, fps)
+    validate_grain(grain_side, size, fps, encoded, frame_id)
+    w, h = SIZES[size]
     path = Path(path)
     result = subprocess.check_output([
         'ffprobe', '-v', 'error', '-show_streams', '-show_packets',
@@ -187,18 +250,18 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False):
     audio = [s for s in probe['streams'] if s['codec_type'] == 'audio']
     need(len(video) == len(audio) == 1, 'Expected video and audio tracks')
     v, a = video[0], audio[0]
-    need(v['codec_name'] == 'h264' and (v['width'], v['height']) == (1920, 1080),
+    need(v['codec_name'] == 'h264' and v.get('pix_fmt') == 'yuv420p' and
+         (v['width'], v['height']) == (w, h),
          'Unexpected video format')
     rate = RATES[fps]
     data = path.read_bytes()
-    check_headers(data, Fraction(encoded, 1) / rate, fps)
+    check_headers(data, Fraction(encoded, 1) / rate, fps, (w, h))
     need(Fraction(v['avg_frame_rate']) == Fraction(v['r_frame_rate']) == rate,
          'Unexpected frame rate')
-    need(v['level'] == {'29.97': 40, '59.94': 42, '60': 42, '120': 51}[fps],
-         'Unexpected H.264 level')
+    need(v['level'] == level, 'Unexpected H.264 level')
     timecode = [s for s in probe['streams'] if s.get('codec_tag_string') == 'tmcd']
     need(len(timecode) == 1, 'Missing or ambiguous timecode track')
-    base = check_timecode(data, timecode[0], probe['packets'], fps, encoded)
+    base = check_timecode(data, timecode[0], probe['packets'], fps, encoded, first_label)
     del data
     need(a['codec_name'] == 'pcm_s24le' and a['channels'] == 2 and a['sample_rate'] == '48000',
          'Unexpected audio format')
@@ -220,18 +283,37 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False):
     check_bars(pixels, len(frames))
     luma = subprocess.check_output([
         'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-        '-vf', 'extractplanes=y,scale=1920:4:flags=neighbor', '-fps_mode', 'passthrough',
+        '-vf', f'extractplanes=y,scale={w}:4:flags=neighbor', '-fps_mode', 'passthrough',
         '-f', 'rawvideo', '-'])
     numbers = {}
     if frame_id:
         tiles = subprocess.check_output([
             'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-            '-vf', 'crop=320:80:1512:936,extractplanes=y,scale=20:5:flags=area',
+            '-vf', f'crop=320:80:{w-408}:{h-144},extractplanes=y,scale=20:5:flags=area',
             '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
         first, last = check_frame_ids(tiles, encoded)
         need(unique == encoded, 'Expected a distinct image for each numbered frame')
         numbers.update(first_dma_id=first, last_dma_id=last)
-    transitions = check_motion(luma, len(frames), numbers.get('first_dma_id'))
+    transitions = check_motion(luma, len(frames), numbers.get('first_dma_id'), w)
+    if size != FHD:
+        detail = subprocess.check_output([
+            'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
+            '-vf', f'crop=32:32:{w-64}:{h-48},extractplanes=y',
+            '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
+        check_detail(detail, encoded)
+        numbers['detail_frames'] = encoded
+    if grain_side:
+        grain = subprocess.check_output([
+            'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
+            '-vf', f'extractplanes=y,crop=64:1:{(w-grain_side)//2}:{h//4}',
+            '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
+        sizes = [int(p['size']) for p in probe['packets'] if p['stream_index'] == v['index']]
+        hz = int(rate)
+        peak = max(sum(sizes[i:i+hz]) for i in range(encoded - hz + 1)) * 8
+        need(peak <= 240000000, 'Video exceeds the 240 Mbps test budget')
+        numbers.update(grain_side=grain_side, grain_frames=encoded,
+                       max_grain_mae=check_grain(grain, encoded, numbers['first_dma_id']),
+                       largest_video_sample_bytes=max(sizes), peak_one_second_bps=peak)
     samples = subprocess.check_output([
         'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:a:0',
         '-f', 's24le', '-'])
@@ -243,7 +325,8 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False):
     need(digest.startswith('SHA256='), 'Missing video payload hash')
     return dict(width=v['width'], height=v['height'], codec=v['codec_name'],
                 h264_level=v['level'], motion_steps=transitions, timecode_base=base,
-                timecode_samples=encoded, timecode_drop_frame=rate.denominator == 1001,
+                timecode_samples=encoded, first_timecode_label=first_label,
+                timecode_drop_frame=rate.denominator == 1001,
                 video_payload_sha256=digest[7:],
                 fps=v['avg_frame_rate'], video_seconds=float(v['duration']),
                 video_bps=int(v['bit_rate']), decoded_frames=len(frames), unique_frames=unique,
@@ -256,14 +339,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('path', type=Path, help='Unmodified simulator test chart MOV')
     parser.add_argument('--fps', choices=RATES, required=True)
+    parser.add_argument('--size', choices=SIZES, default=FHD)
     parser.add_argument('--frames', type=int, required=True, help='Expected number of pictures')
     parser.add_argument('--frame-id', action='store_true', help='Verify the five-digit DMA counter')
+    parser.add_argument('--grain-side', choices=GRAIN_FRAMES, type=int, default=0)
+    parser.add_argument('--first-label', type=int, default=0, help='Expected initial tmcd counter')
     args = parser.parse_args()
     path = local(args.path)
     need(path.is_file() and 0 < path.stat().st_size <= 256 << 20, 'Expected a local simulator MOV')
-    maximum = MAX_SECONDS[args.fps] * round(RATES[args.fps])
+    maximum = max_seconds(args.fps, args.size) * round(RATES[args.fps])
     need(30 <= args.frames <= maximum, f'Expected 30 to {maximum} frames')
-    print(json.dumps(inspect_clip(path, args.frames, args.fps, args.frame_id), indent=2))
+    need(0 <= args.first_label <= maximum, 'Invalid initial timecode')
+    print(json.dumps(inspect_clip(path, args.frames, args.fps, args.frame_id,
+                                  args.size, args.grain_side, args.first_label), indent=2))
 
 
 if __name__ == '__main__':

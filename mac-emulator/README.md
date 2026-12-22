@@ -114,7 +114,7 @@ python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DA
 python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --r23 input/r23/*.zip --film-800t --out runs/record-r23-8t
 ```
 
-`--seconds` 是两次虚拟快门之间的间隔，默认 5。29.97 和 59.94 档接受 2 至 12 秒，整数 60 和 120 档接受 2 至 120 秒。输出包括从虚拟 FAT32 目录原样读取的 `DSCF0001.MOV`、停录后画面 `screen.png` 和队列、解码、音轨数据 `report.json`。工具只读取临时文件内的虚拟卡，不挂载磁盘。验收失败时不会导出影片。
+`--seconds` 指每段的目标秒数。常规档默认 5 秒，29.97 和 59.94 档接受 2 至 12 秒，FHD 整数 60 和 120 档接受 2 至 120 秒。输出包括从虚拟 FAT32 目录原样读取的 `DSCF0001.MOV`、停录后画面 `screen.png` 和队列、解码、音轨数据 `report.json`。工具只读取临时文件内的虚拟卡，不挂载磁盘。验收失败时不会导出影片。扩展档的时长、缓冲、编号和连续录制见[规格实验](#探索分辨率与帧率)。
 
 默认录制 FHD 29.97p。输入是带移动标记的模拟彩条，音频为静音。Mac 上的 OpenH264 读取固件交给视频单元的内存，逐帧生成 IDR。固件控制启停、时间戳和原始 MOV 封装。FFmpeg 仅用于验收。选 `--film-800t` 后应查看停录截图的 8T 标志，模拟彩条不经过胶片调色。
 
@@ -134,7 +134,7 @@ python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --r2
 
 - `--fps 60` 和 `--fps 120` 是整数帧率。`--fps 59.94` 输出 60000/1001，三秒快门间隔对应 180 帧、3.003 秒。
 - 60 和 120 均使用非丢帧时间码，每次增加一帧，起点为零。高帧率文件按正常速度播放。若要查看 120 fps 素材的四倍慢动作，可在剪辑软件里以 30 fps 解释素材。
-- `--frame-id` 可用于三个高速档。在缩放和编码之前把五位 MOVDC 序号写进测试图。序号包含待机阶段的计数，首帧可以大于零。解码时逐帧读回数字，并检查白线位置和每帧摘要。无编号时白线每 240 帧循环。
+- `--frame-id` 可用于高速档和扩展尺寸的 29.97p。在缩放和编码之前把五位 MOVDC 序号写进测试图。序号包含待机阶段的计数，首帧可以大于零。解码时逐帧读回数字，并检查白线位置和每帧摘要。无编号时，1920 宽的白线每 240 帧循环。
 - `--shutter-delay-ms 2000` 让两次快门都延后两秒，切换时钟的时刻保持不变。可对照旧压力测试中延迟后 120 Hz 只送达 17 帧的情况。
 - 高速档从正常待机开始，按输入版本和内存原值核对后，在本次虚拟应用内存调整帧率、音频、编码参数与封装计时。停录后界面可能显示 29.97。工具没有新增相机菜单，也不生成刷机包。数字表示模拟时间，运行耗时取决于 Mac。
 - 查看 `report.json` 的 `vpu.measured_full_hz`、`vpu.stop_seen`、`media.fps`、`media.decoded_frames`、`media.timecode_samples` 和 `media.motion_steps`。前 40 帧的测量另存为 `measured_queue_hz`。详见[高速实验](../docs/MOVIE.md#1080p-高速录制)。
@@ -148,6 +148,41 @@ swift mac-emulator/check_movie.swift 120 1440 runs/fhd120/DSCF0001.MOV
 swift mac-emulator/check_movie.swift 120 14400 runs/fhd120-long/DSCF0001.MOV
 swift mac-emulator/check_movie.swift 120 7200 runs/8t120/DSCF0001.MOV
 python3 -IB xlab/tests/test_hfr.py
+```
+
+### 探索分辨率与帧率
+
+仅用于电脑。使用当前补丁重新构建，已有本次构建 `out/movie-max` 时跳过首行。无缓存时去掉 `--offline --source mac-emulator/build/reference`。下列路径从仓库根目录算起。每次运行使用新的 `--out` 目录。
+
+```sh
+python3 -IB mac-emulator/build.py --offline --source mac-emulator/build/reference --out out/movie-max
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --size 1920x1440 --fps 29.97 --frame-id --compact-buffers --seconds 60 --out runs/original-width
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --size 2656x1494 --fps 29.97 --frame-id --compact-buffers --seconds 60 --shutter-delay-ms 2000 --out runs/window-minute
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --size 2656x1494 --fps 29.97 --frame-id --compact-buffers --seconds 5 --takes 2 --out runs/window-pair
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --size 3840x2160 --fps 60 --frame-id --grain-side 848 --seconds 5 --out runs/uhd-grain
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --size 3840x2160 --fps 64 --frame-id --seconds 60 --shutter-delay-ms 2000 --out runs/uhd-64
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --size 2560x1440 --fps 144 --frame-id --seconds 60 --shutter-delay-ms 2000 --out runs/qhd-144
+python3 -IB mac-emulator/record.py --build out/movie-max --dat input/GXUP0005.DAT --fps 250 --frame-id --seconds 60 --out runs/fhd-250
+```
+
+| 选项 | 用法 |
+| --- | --- |
+| `--size` | 默认 1920x1080。完整列表见 `record.py --help`，已测试的组合见[实验表](../docs/MOVIE-LIMITS.md)。宽幅测试使用合成输入和扩展后的模拟寄存器。 |
+| `--fps` | 64 仅用于 UHD，144 仅用于 QHD，250 仅用于 FHD。受每组 60 帧、时间码及音频样本数约束。 |
+| `--seconds` | 64 档需 15 的倍数，144 档需 5 的倍数，250 档需 6 的倍数。这三档默认分别为 15、5、6。扩展分辨率和 240 / 250 每段最多 60 秒。原尺寸的 29.97 和 59.94 仍限 12 秒。实际快门间隔见报告。 |
+| `--frame-id` | 缩放前写入五位序号，解码后检查每帧。以下三项都需要它。 |
+| `--compact-buffers` | 大图仅使用原两块帧缓冲区域。2048×1080 沿用原描述符，更大画面会复用存储，存在写入覆盖风险。长录优先用默认独立缓冲。 |
+| `--grain-side` | 为 UHD 60 增加边长 512 / 768 / 848 像素的动态灰阶噪声块，最多分别录 20 / 10 / 8 秒。UHD 64 可用 512 录 15 秒。只调输入复杂度。 |
+| `--takes 2` | 同一启动中依次录两段，首段停录到再次按下快门间隔 8.3 个模拟秒。两段均通过检查才导出。每段时长相同，第二段延续时间码。 |
+
+独立复核时，第一段默认首个时间码计数为零。第二段从上一段的结束计数继续。下面 29.97 档五秒有 150 个时间码。59.94 档每两帧使用一个计数。
+
+```sh
+python3 -IB mac-emulator/movie_checks.py --size 3840x2160 --fps 60 --frames 300 --frame-id --grain-side 848 runs/uhd-grain/DSCF0001.MOV
+python3 -IB mac-emulator/movie_checks.py --size 2656x1494 --fps 29.97 --frames 150 --frame-id --first-label 150 runs/window-pair/DSCF0002.MOV
+swift mac-emulator/check_movie.swift 29.97 150 --size 2656x1494 --first-label 150 runs/window-pair/DSCF0002.MOV
+swift mac-emulator/check_movie.swift 64 3840 --size 3840x2160 runs/uhd-64/DSCF0001.MOV
+python3 -IB xlab/tests/test_movie_limits.py
 ```
 
 ### 60 与 120 Hz 压力测试

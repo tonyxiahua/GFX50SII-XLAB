@@ -1,4 +1,4 @@
-"""Read one camera MOV from FujiMod's private, sparse MBR/FAT32 image."""
+"""Read camera MOV files from FujiMod's private, sparse MBR/FAT32 image."""
 import re
 import struct
 
@@ -10,7 +10,13 @@ def word(data, offset):
 
 
 def movie_from_card(card):
+    """Single-clip callers must still reject an extra file."""
+    return next(movies_from_card(card, 1))
+
+
+def movies_from_card(card, expected):
     """Follow directory entries and FAT chains. Never mount or repair the image."""
+    need(expected in (1, 2), 'Expected one or two takes')
     length = card.seek(0, 2)
 
     def read(pos, n):
@@ -35,13 +41,16 @@ def movie_from_card(card):
          'Invalid FAT32 geometry')
     limit = min((end - data) // size + 2, fat_bytes // 4)
 
+    seen = set()
+
     def clusters(first, maximum):
-        seen = set()
+        consumed = 0
         n = first
         while True:
-            need(2 <= n < limit and n not in seen and len(seen) * size < maximum,
+            need(2 <= n < limit and n not in seen and consumed < maximum,
                  'Invalid or oversized FAT32 chain')
             seen.add(n)
+            consumed += size
             yield read(data + (n - 2) * size, size)
             n = word(read(fat + n * 4, 4), 0) & 0x0fffffff
             if n >= 0x0ffffff8:
@@ -68,9 +77,11 @@ def movie_from_card(card):
             if not is_subdir and re.fullmatch(rb'[A-Z0-9_]{8}MOV', name):
                 path = b'DCIM/' + folder[:8] + b'/' + name[:8] + b'.MOV'
                 matches.append((path.decode('ascii'), n, length_bytes))
-    need(len(matches) == 1, 'Expected exactly one MOV in DCIM')
-    path, first, length_bytes = matches[0]
-    need(0 < length_bytes <= 256 << 20, 'Empty or oversized MOV')
-    payload = b''.join(clusters(first, length_bytes))
-    need(len(payload) >= length_bytes, 'Truncated MOV on virtual card')
-    return path, payload[:length_bytes]
+    need(len(matches) == len({p.rsplit('/', 1)[1] for p, _, _ in matches}) == expected,
+         f'Expected {expected} distinct MOV file(s) in DCIM')
+    for path, first, length_bytes in sorted(matches):
+        need(0 < length_bytes <= 256 << 20, 'Empty or oversized MOV')
+        payload = b''.join(clusters(first, length_bytes))
+        need(len(payload) >= length_bytes, 'Truncated MOV on virtual card')
+        yield path, payload[:length_bytes]
+        del payload

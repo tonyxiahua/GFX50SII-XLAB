@@ -119,7 +119,12 @@ class MovieTests(unittest.TestCase):
             run.check_build(d, 'record')
             with self.assertRaisesRegex(ValueError, 'High-speed'):
                 run.check_build(d, 'hfr')
+            write(json.loads((EMU / 'examples/hfr-checks.json').read_bytes())['build']['patch'])
+            run.check_build(d, 'hfr')
+            with self.assertRaisesRegex(ValueError, 'extended'):
+                run.check_build(d, 'extended')
             write(pin['patch_sha256'])
+            run.check_build(d, 'extended')
             run.check_build(d, 'hfr')
             run.check_build(d, 'record')
             run.check_build(d, 'movie')

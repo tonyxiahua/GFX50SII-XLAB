@@ -42,6 +42,27 @@ def virtual_card():
 
 
 class RecordTests(unittest.TestCase):
+    def test_two_takes_require_two_separate_fat_chains(self):
+        import movie_card
+        card = virtual_card()
+        pos = 5 * 512 + 32
+        card[pos:pos+11] = b'DSCF0002MOV'
+        card[pos+11] = 32
+        struct.pack_into('<HI', card, pos+26, 6, 4)
+        struct.pack_into('<I', card, 1024 + 6*4, 0x0fffffff)
+        card[3584:3588] = b'next'
+        self.assertEqual(list(movie_card.movies_from_card(BytesIO(card), 2)), [
+            ('DCIM/100_FUJI/DSCF0001.MOV', b'A'*512 + b'last'),
+            ('DCIM/100_FUJI/DSCF0002.MOV', b'next')])
+        with self.assertRaises(ValueError):
+            movie_from_card(BytesIO(card))
+        with self.assertRaises(ValueError):
+            list(movie_card.movies_from_card(BytesIO(virtual_card()), 2))
+        for cluster in (5, 8):
+            struct.pack_into('<H', card, pos+26, cluster)
+            with self.assertRaises(ValueError):
+                list(movie_card.movies_from_card(BytesIO(card), 2))
+
     def test_fragmented_clip_exact_size(self):
         path, data = movie_from_card(BytesIO(virtual_card()))
         self.assertEqual(path, 'DCIM/100_FUJI/DSCF0001.MOV')

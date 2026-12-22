@@ -1,5 +1,6 @@
 // Independent macOS playback test for a local simulator MOV.
 // swift check_movie.swift 120 1440 path/to/DSCF0001.MOV
+// swift check_movie.swift 60 180 --size 3840x2160 path/to/DSCF0001.MOV
 import AVFoundation
 import CoreVideo
 import Foundation
@@ -40,7 +41,7 @@ func read(_ asset: AVAsset, _ track: AVAssetTrack, _ settings: [String: Any]?,
 }
 
 func checkTimecode(_ asset: AVAsset, _ track: AVAssetTrack,
-                   rate: Int32, ticks: Int64, count: Int) async throws {
+                   rate: Int32, ticks: Int64, count: Int, firstLabel: Int) async throws {
     let formats = try await track.load(.formatDescriptions)
     guard formats.count == 1, let format = formats.first else {
         throw CheckError.invalid("missing timecode format")
@@ -66,7 +67,7 @@ func checkTimecode(_ asset: AVAsset, _ track: AVAssetTrack,
         for i in 0..<n {
             var word: UInt32 = 0
             let status = CMBlockBufferCopyDataBytes(data, atOffset: 4*i, dataLength: 4, destination: &word)
-            try require(status == noErr && UInt32(bigEndian: word) == UInt32(labels / repeatCount),
+            try require(status == noErr && UInt32(bigEndian: word) == UInt32(firstLabel + labels / repeatCount),
                         "wrong timecode label at frame \(labels + 1)")
             labels += 1
         }
@@ -75,25 +76,29 @@ func checkTimecode(_ asset: AVAsset, _ track: AVAssetTrack,
 }
 
 @available(macOS 13, *)
-func checkSeeks(_ asset: AVAsset, rate: Int32, ticks: Int64, count: Int) async throws -> Int {
+func checkSeeks(_ asset: AVAsset, rate: Int32, ticks: Int64, count: Int,
+                size: (Int, Int)) async throws -> Int {
     let generator = AVAssetImageGenerator(asset: asset)
     generator.requestedTimeToleranceBefore = .zero
     generator.requestedTimeToleranceAfter = .zero
     // Seek backwards and forwards across the old stall, chunk boundaries and chart wrap.
     let minute = Int(rate) * 60 / Int(ticks)
     var frames = [count-1, 0, 16, 17, 18, 19, 20, 58, 59, 60, 61, 119, 120, 239, 240, count/2, count-2]
+    frames += [size.0 / 8 - 1, size.0 / 8]
+    if rate == 250 { frames += [249, 250] }
     if count > minute { frames += [minute-1, minute, minute+1] }
     var checked = Set<Int>()
     for index in frames where index >= 0 && index < count && checked.insert(index).inserted {
         let target = CMTime(value: Int64(index) * ticks, timescale: rate)
         let (image, actual) = try await generator.image(at: target)
-        try require(actual == target && image.width == 1920 && image.height == 1080,
+        try require(actual == target && (image.width, image.height) == size,
                     "inexact seek to frame \(index + 1)")
     }
     return checked.count
 }
 
-func check(_ path: String, rate: Int32, ticks: Int64, count: Int) async throws {
+func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, Int),
+           firstLabel: Int) async throws {
     let asset = AVURLAsset(url: URL(fileURLWithPath: path))
     let playable = try await asset.load(.isPlayable)
     let video = try await asset.loadTracks(withMediaType: .video)
@@ -110,7 +115,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int) async throws {
         let range = try await track.load(.timeRange)
         try require(range.start == .zero && range.duration == expected, "wrong track duration")
     }
-    try await checkTimecode(asset, timecode[0], rate: rate, ticks: ticks, count: count)
+    try await checkTimecode(asset, timecode[0], rate: rate, ticks: ticks, count: count, firstLabel: firstLabel)
 
     var frames = 0
     try await read(asset, video[0], [
@@ -119,7 +124,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int) async throws {
         guard let image = CMSampleBufferGetImageBuffer(sample) else {
             throw CheckError.invalid("no decoded pixels")
         }
-        try require(CVPixelBufferGetWidth(image) == 1920 && CVPixelBufferGetHeight(image) == 1080,
+        try require((CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image)) == size,
                     "wrong image dimensions")
         let pts = CMSampleBufferGetPresentationTimeStamp(sample)
         try require(pts == CMTime(value: Int64(frames) * ticks, timescale: rate),
@@ -141,22 +146,44 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int) async throws {
     try require(expected == CMTime(value: samples, timescale: 48000), "PCM length differs from video")
     var seeks = 0
     if #available(macOS 13, *) {
-        seeks = try await checkSeeks(asset, rate: rate, ticks: ticks, count: count)
+        seeks = try await checkSeeks(asset, rate: rate, ticks: ticks, count: count, size: size)
     }
     print(path, "AVFoundation OK", frames, "frames + timecodes", fps, "fps", duration.seconds,
           "s", samples, "PCM", seeks, "exact seeks")
 }
 
 let rates: [String: (Int32, Int64)] = [
-    "29.97": (30000, 1001), "59.94": (60000, 1001), "60": (60, 1), "120": (120, 1)
+    "29.97": (30000, 1001), "59.94": (60000, 1001), "60": (60, 1), "120": (120, 1),
+    "64": (64, 1), "144": (144, 1), "240": (240, 1), "250": (250, 1)
 ]
 let args = CommandLine.arguments
 do {
     guard args.count >= 4, let (rate, ticks) = rates[args[1]],
-          let count = Int(args[2]), (1...14400).contains(count) else {
-        throw CheckError.invalid("usage: check_movie.swift fps frame_count file.MOV ...")
+          let count = Int(args[2]), (1...15000).contains(count) else {
+        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] file.MOV ...")
     }
-    for path in args.dropFirst(3) { try await check(path, rate: rate, ticks: ticks, count: count) }
+    var size = (1920, 1080)
+    var paths = args.dropFirst(3)
+    if paths.first == "--size" {
+        let parts = paths.dropFirst().first?.split(separator: "x", omittingEmptySubsequences: false)
+        guard let parts, parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]),
+              (1920...3840).contains(w), (1080...2160).contains(h), paths.count >= 3 else {
+            throw CheckError.invalid("expected --size WxH and a MOV file")
+        }
+        size = (w, h)
+        paths = paths.dropFirst(2)
+    }
+    var firstLabel = 0
+    if paths.first == "--first-label" {
+        guard paths.count >= 3, let value = Int(paths[paths.startIndex + 1]), (0...15000).contains(value) else {
+            throw CheckError.invalid("expected --first-label and an initial timecode counter")
+        }
+        firstLabel = value
+        paths = paths.dropFirst(2)
+    }
+    for path in paths {
+        try await check(path, rate: rate, ticks: ticks, count: count, size: size, firstLabel: firstLabel)
+    }
 } catch {
     print(error)
     exit(1)
