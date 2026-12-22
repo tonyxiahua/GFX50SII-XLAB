@@ -1,5 +1,5 @@
 diff --git a/crates/emulator-cli/src/bin/fujimod-emulator.rs b/crates/emulator-cli/src/bin/fujimod-emulator.rs
-index b588697..5305856 100644
+index b588697..2986331 100644
 --- a/crates/emulator-cli/src/bin/fujimod-emulator.rs
 +++ b/crates/emulator-cli/src/bin/fujimod-emulator.rs
 @@ -1205,7 +1205,6 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
@@ -58,8 +58,21 @@ index b588697..5305856 100644
      for change in &options.scene_start {
          session.change_scene(change)?;
      }
-@@ -1304,6 +1328,24 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
+@@ -1302,8 +1326,37 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
+     if let Some(snapshot) = options.snapshot.take() {
+         snapshot.restore(session)?;
      }
++    // The transport does not change the receiver clock. Reserve four
++    // simulated instructions per tick from standby for the guest codec.
++    if std::env::var("GFX50S2_ARM422").as_deref() == Ok("1") {
++        let at = std::env::var("GFX50S2_MOVIE_AT_MS")
++            .ok()
++            .and_then(|s| s.parse::<u64>().ok())
++            .filter(|ms| *ms > 1300)
++            .and_then(|ms| ms.checked_mul(54000))
++            .ok_or("Missing or invalid ARM422 standby time")?;
++        movie_clock = Some((at, 4));
++    }
      session.board.set_execution_policy(policy)?;
      session.board.install_discovery_callee_stubs(&stubs)?;
 +    if let Some(pcs) = &run.watch_pcs {
@@ -83,7 +96,7 @@ index b588697..5305856 100644
      let trace = trace_output
          .as_ref()
          .map(|output| output.begin(session))
-@@ -1311,11 +1353,10 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
+@@ -1311,11 +1364,10 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
      if let Some(scene) = scene {
          started.board.set_scene(&scene)?;
      }
@@ -99,7 +112,7 @@ index b588697..5305856 100644
      }
      let frames = boot::output::Outputs::default();
      if let Some(directory) = &output {
-@@ -1372,7 +1413,24 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
+@@ -1372,7 +1424,24 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
              board.board.adc_input(channel, sample)?;
              adc_events.pop_front();
          }
@@ -124,7 +137,7 @@ index b588697..5305856 100644
          if let Some(loaded) = &mut loaded_mod {
              loaded.advance(&board.board, now, &stubbed)?;
          }
-@@ -1402,10 +1460,12 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
+@@ -1402,10 +1471,12 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
              .into_iter()
              .chain(next_frame)
              .chain(next_patch)
@@ -137,7 +150,7 @@ index b588697..5305856 100644
              .min())
      })?;
      if let Some(directory) = &output {
-@@ -1445,6 +1505,9 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
+@@ -1445,6 +1516,9 @@ fn run_application(mut options: Boot) -> Result<Outcome, String> {
      if !started.camera_settings.is_null() {
          state["camera_settings"] = started.camera_settings.clone();
      }
@@ -147,7 +160,7 @@ index b588697..5305856 100644
      state["cpu_backend"] = serde_json::json!(cpu_backend);
      if let Some(output) = output {
          let report = serde_json::to_string_pretty(&state).map_err(|error| error.to_string())?;
-@@ -1595,6 +1658,46 @@ fn run() -> Result<Outcome, String> {
+@@ -1595,15 +1669,79 @@ fn run() -> Result<Outcome, String> {
      }
  }
 
@@ -194,7 +207,29 @@ index b588697..5305856 100644
  fn run_boot(arguments: &Arguments) -> Result<Outcome, String> {
      let boot = resolve_boot(arguments)?;
      let path = boot::startup_path(&boot.resolved)?;
-@@ -1604,6 +1707,10 @@ fn run_boot(arguments: &Arguments) -> Result<Outcome, String> {
++    if std::env::var("GFX50S2_ARM422").as_deref() == Ok("1") {
++        if !matches!(path, StartupPath::Application)
++            || boot.resolved.reference.body.id != "gfx50s2"
++            || boot.gui
++            || boot.run.patch.is_none()
++            || boot.snapshot.is_some()
++            || boot.run.save_snapshot.is_some()
++            || std::env::var("GFX50S2_RECORD").as_deref() != Ok("1")
++            || std::env::var("GFX50S2_FRAME_ID").as_deref() != Ok("1")
++            || std::env::var("GFX50S2_MOVIE_SIZE").as_deref() != Ok("2656x1494")
++            || [
++                "GFX50S2_422", "GFX50S2_X264_INPUT", "GFX50S2_X264_OUTPUT",
++                "GFX50S2_PACKED422", "GFX50S2_MOVIE_FPS", "GFX50S2_STRESS_HZ",
++                "GFX50S2_GRAIN_SIDE", "GFX50S2_ARM_BUDGET",
++            ].iter().any(|v| std::env::var_os(v).is_some())
++        {
++            return Err("ARM422 needs an isolated, numbered 2656x1494 cold recording".into());
++        }
++        return boot::with_guest422(|| run_application(boot));
++    }
+     if boot.gui && path != StartupPath::Xp5 {
+         return run_window(boot);
+     }
      match path {
          StartupPath::Exr2 => run_exr2(boot),
          StartupPath::Xp5 => run_xp5(boot),
@@ -549,14 +584,14 @@ index c310075..a1868ce 100644
      fn a_programmed_sensor_streams_once_its_standby_bits_are_clear() {
          // Programmed (writes != 0): a standby gate holds the receiver until its bits clear;
 diff --git a/crates/emulator-xp4-board/src/catalog.rs b/crates/emulator-xp4-board/src/catalog.rs
-index e6aedcc..3e9744f 100644
+index e6aedcc..9e78a3a 100644
 --- a/crates/emulator-xp4-board/src/catalog.rs
 +++ b/crates/emulator-xp4-board/src/catalog.rs
 @@ -7,6 +7,7 @@
  use fujimod_catalog::reference::ResolvedSelection;
  use fujimod_catalog_resolution::ResolvedConfiguration;
  use fujimod_emulator_xp4_io::lens_link;
-+pub use fujimod_emulator_xp4_video::mali_v61::with_422;
++pub use fujimod_emulator_xp4_video::mali_v61::{with_422, with_guest422};
  use serde_json::{Map, Value, json};
 
  /// One processor block with the device the selected body leaves in place.
@@ -734,10 +769,56 @@ index e6aedcc..3e9744f 100644
                      row["compute"] = json!(true);
                      row["lens_distortion"] = json!(true);
 diff --git a/crates/emulator-xp4-board/src/still.rs b/crates/emulator-xp4-board/src/still.rs
-index 30bfd27..2eba898 100644
+index 30bfd27..1fba895 100644
 --- a/crates/emulator-xp4-board/src/still.rs
 +++ b/crates/emulator-xp4-board/src/still.rs
-@@ -1545,7 +1545,23 @@ impl Engine {
+@@ -1513,9 +1513,6 @@ impl Engine {
+         } else {
+             layout(format & 3)
+         };
+-        let (Some(input), Some(layout_out)) = (input, layout(format >> 4 & 3)) else {
+-            return Err(format!("{name} format {format:#x} is not modeled"));
+-        };
+         let ((sh, sw), (oh, ow)) = (size(self.word(0x00c)), size(self.word(0x018)));
+         let (Some(hx), Some(hy)) = (step(self.word(0x01c)), step(self.word(0x020))) else {
+             return Err(format!("{name} has no step"));
+@@ -1523,6 +1520,35 @@ impl Engine {
+         let address = |high, low| u64::from(self.word(high) & 3) << 32 | u64::from(self.word(low));
+         let (source, spitch) = (address(0x0c0, 0x0c4), self.word(0x0d0) as usize);
+         let (output, opitch) = (address(0x0d4, 0x0d8), self.word(0x0e4) as usize);
++        if format == 0x111 && fujimod_emulator_xp4_video::mali_v61::guest422_active() {
++            // Experimental packed -> packed DMA, limited to unity, with no
++            // resampling or side store. The last group may include padding.
++            let active = size(self.word(0x014));
++            let line = sw.div_ceil(6) * 16;
++            if matches!(self.contract.output, Output::NotComputed)
++                || self.lens_distortion && Distortion::from_words(|o| self.word(o)).is_some()
++                || (hx, hy) != (1.0, 1.0)
++                || sw > 4098 || sh > 4096 || sw % 6 != 0 || sh % 2 != 0
++                || active.0 != sh || active.1 % 2 != 0 || active.1.next_multiple_of(6) != sw
++                || !(ow == active.1 || ow == sw) || !(oh == sh || oh == sh.next_multiple_of(4))
++                || spitch < line || opitch < line || spitch > 16384 || opitch > 16384
++            {
++                return Err(format!("{name} packed 0x111 {sw}x{sh}/{spitch} -> {ow}x{oh}/{opitch}, active {active:?}, step {hx}/{hy}"));
++            }
++            let rows = cx.ram_bytes(source, spitch * (sh - 1) + line)?;
++            let digest = fujimod_emulator_xp4_video::mali_v61::packed422_sha(
++                &rows, spitch, active.1, active.0,
++            )?;
++            eprintln!("GFX SOURCE422 {} {digest}", self.state.jobs);
++            for y in 0..oh {
++                let start = y.min(sh - 1) * spitch;
++                cx.ram_write(output + (y * opitch) as u64, &rows[start..start + line])?;
++            }
++            return Ok(());
++        }
++        let (Some(input), Some(layout_out)) = (input, layout(format >> 4 & 3)) else {
++            return Err(format!("{name} format {format:#x} is not modeled"));
++        };
+         let sline = if packed10 {
+             sw.div_ceil(6) * 16
+         } else {
+@@ -1545,7 +1571,23 @@ impl Engine {
              ));
          }
          let rows = sh.div_ceil(input.lines());
@@ -762,7 +843,7 @@ index 30bfd27..2eba898 100644
          // 10-bit Y, Cb and Cr of a source pixel; a packed pixel takes its
          // pair's chroma.
          let sample = |x: usize, y: usize| match input {
-@@ -1577,17 +1593,52 @@ impl Engine {
+@@ -1577,17 +1619,52 @@ impl Engine {
                  }
              }
          };
@@ -815,7 +896,7 @@ index 30bfd27..2eba898 100644
          Ok(())
      }
      /// The register page, then each parameter page.
-@@ -1731,7 +1782,13 @@ impl Device for Engine {
+@@ -1731,7 +1808,13 @@ impl Device for Engine {
              return;
          }
          self.state.due = None;
@@ -829,6 +910,58 @@ index 30bfd27..2eba898 100644
              Output::NotComputed => {}
              Output::Resize => {
                  if let Err(error) = self.resize(cx) {
+@@ -2889,6 +2972,51 @@ mod tests {
+         bytes
+     }
+
++    /// Packed 10-bit line copies must preserve adjacent chroma independently.
++    #[test]
++    fn packed10_unity_copies_both_lines_without_y0l2_or_side_data() {
++        let mut h = RecordingHost {
++            ram: vec![0xad; 0x1000],
++            ..Default::default()
++        };
++        let pixels = packed10_picture();
++        // Independent digest of two rows of the first ten pixels, ignoring
++        // both padding pixels in the final group, as planar 10-bit LE.
++        assert_eq!(
++            fujimod_emulator_xp4_video::mali_v61::packed422_sha(&pixels, 32, 10, 2).unwrap(),
++            "dbba6dd3e27eeb302daa234fb46cc25f22947cab421f59b609dff7c7206473bf"
++        );
++        assert!(fujimod_emulator_xp4_video::mali_v61::packed422_sha(
++            &pixels[..63], 32, 10, 2
++        ).is_err());
++        h.ram[..64].copy_from_slice(&pixels);
++        let run = |h: &mut RecordingHost, pitch, step| {
++            let mut e = Engine::new(Kind::Resz, RESZ, RESZ_IRQ, 20)
++                .unwrap()
++                .computing()
++                .unwrap();
++            let mut words = job(
++                (0x0001_000b, 0x0001_000b),
++                (step, 0x1000),
++                (0, 32),
++                (0x400, pitch),
++            );
++            words[0] = (0x008, 0x111);
++            words.push((0x014, 0x0001_000b));
++            resize_job(&mut e, h, &words)
++        };
++        assert!(run(&mut h, 48, 0x1000).is_some());
++        fujimod_emulator_xp4_video::mali_v61::with_guest422(|| {
++            assert_eq!(run(&mut h, 48, 0x1000), None);
++            assert_eq!(&h.ram[0x400..0x420], &pixels[..32]);
++            assert_eq!(&h.ram[0x420..0x430], &[0xad; 16]);
++            assert_eq!(&h.ram[0x430..0x450], &pixels[32..]);
++            assert!(run(&mut h, 31, 0x1000).is_some());
++            assert!(run(&mut h, 48, 0x2000).is_some());
++            Ok(())
++        }).unwrap();
++    }
++
+     /// A format 1 source: to packed 8-bit lines (0x101, samples >> 2) and
+     /// to Y0L2 (0x131, the 10 bits kept); a pitch shorter than its
+     /// ceil(width / 6) x 16 bytes refuses.
 diff --git a/crates/emulator-xp4-io/src/checksum_power_serial.rs b/crates/emulator-xp4-io/src/checksum_power_serial.rs
 index fd7252c..8dcdf6c 100644
 --- a/crates/emulator-xp4-io/src/checksum_power_serial.rs
@@ -2016,7 +2149,7 @@ index 3c05a29..ad9c6cd 100644
      fn a_stop_cancels_the_run_and_reads_idle() {
          let mut d = FaceDetector::new(BASE, 123, 10).unwrap();
 diff --git a/crates/emulator-xp4-video/src/mali_v61.rs b/crates/emulator-xp4-video/src/mali_v61.rs
-index 29cba28..beab300 100644
+index 29cba28..0283932 100644
 --- a/crates/emulator-xp4-video/src/mali_v61.rs
 +++ b/crates/emulator-xp4-video/src/mali_v61.rs
 @@ -43,7 +43,9 @@
@@ -2039,7 +2172,7 @@ index 29cba28..beab300 100644
      #[serde(default)]
      pub h264: Option<H264>,
      /// Encode each frame as a stand-in H.265 picture: a fixed IDR slice NAL
-@@ -116,12 +118,332 @@ pub struct Options {
+@@ -116,12 +118,409 @@ pub struct Options {
  #[derive(Clone, Debug, Deserialize)]
  #[serde(deny_unknown_fields)]
  pub struct H264 {
@@ -2259,8 +2392,85 @@ index 29cba28..beab300 100644
 +    static ODD_ROWS: std::cell::RefCell<OddRows> = const { std::cell::RefCell::new(BTreeMap::new()) };
 +}
 +
++// Private laboratory transport. The ARM application has already encoded
++// each access unit. This mode accepts only the declared packet, never an
++// extra chroma plane or a host encoder. 0xf122 is not a hardware format.
++thread_local! {
++    static GUEST422: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++
++/// Hash only the visible Y, Cb and Cr samples at the RESZ input in planar
++/// LE order. This witness is not used by the codec or by the output queues.
++pub fn packed422_sha(
++    pixels: &[u8], pitch: usize, w: usize, h: usize,
++) -> Result<String, String> {
++    use sha2::{Digest, Sha256};
++    if w == 0 || w > 4096 || w % 2 != 0 || h == 0 || h > 4096 ||
++        pitch > 16384 || pitch < w.div_ceil(6) * 16 ||
++        pixels.len() < (h - 1) * pitch + w.div_ceil(6) * 16
++    {
++        return Err("Incomplete packed 4:2:2 source".into());
++    }
++    let mut hash = Sha256::new();
++    let mut plane = vec![0u8; 2*w];
++    for (first, step) in [(1, 2), (0, 4), (2, 4)] {
++        let line = &mut plane[..4*w/step];
++        for row in pixels.chunks(pitch).take(h) {
++            for (i, out) in line.chunks_exact_mut(2).enumerate() {
++                let k = first + step*i;
++                let pos = k / 3 * 4;
++                let word = u32::from_le_bytes(row[pos..pos+4].try_into().unwrap());
++                out.copy_from_slice(&(((word >> (10 * (k%3))) & 1023) as u16).to_le_bytes());
++            }
++            hash.update(&*line);
++        }
++    }
++    Ok(format!("{:x}", hash.finalize()))
++}
++
++pub fn guest422_active() -> bool {
++    GUEST422.with(std::cell::Cell::get)
++}
++
 +pub fn wants_422() -> bool {
-+    PIPES.with_borrow(|p| p.is_some())
++    guest422_active() || PIPES.with_borrow(|p| p.is_some())
++}
++
++pub fn with_guest422<T>(job: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
++    if wants_422() {
++        return Err("4:2:2 recording already active".into());
++    }
++    struct Scope;
++    impl Drop for Scope {
++        fn drop(&mut self) {
++            GUEST422.with(|s| s.set(false));
++        }
++    }
++    GUEST422.with(|s| s.set(true));
++    let _guard = Scope;
++    job()
++}
++
++fn guest422_request(f: &[u32]) -> Result<u64, String> {
++    if f.len() != FRAME_WORDS || f[6] != (2656 << 16 | 1494) || f[7] != 0xf122
++        || f[8] == 0 || f[9] != 0 || f[14] != 7168 || f[15] != 0
++        || f[17] != (1494 << 16 | 2656) || f[8].checked_add(0xa50000) != Some(f[10])
++        || f[10].checked_add(1 << 20).is_none()
++    {
++        return Err("Unexpected guest 4:2:2 frame descriptor".into());
++    }
++    Ok(f[10].into())
++}
++
++fn guest422_sizes(h: &[u32; 8], seq: u64) -> Result<[usize; 3], String> {
++    let count = h[5..].iter().map(|&v| u64::from(v)).sum::<u64>();
++    if h[0] != 0x32323447 || u64::from(h[1]) != seq || count != 166 * 94
++        || !(6..=1024).contains(&h[2]) || !(6..=1024).contains(&h[3])
++        || !(6..=1<<20).contains(&h[4]) || 32 + h[2] + h[3] + h[4] > 1 << 20
++    {
++        return Err(format!("Missing, stale or invalid guest 4:2:2 packet {seq}: {h:?}"));
++    }
++    Ok([h[2] as usize, h[3] as usize, h[4] as usize])
 +}
 +
 +/// Scope the inherited pipes and missing chroma rows to one cold boot.
@@ -2372,7 +2582,7 @@ index 29cba28..beab300 100644
  const WINDOW: u64 = 0x1000;
  /// Message codes.
  const JOB: u32 = 0x3f1;
-@@ -195,6 +517,20 @@ fn is_zero(v: &u64) -> bool {
+@@ -195,6 +594,20 @@ fn is_zero(v: &u64) -> bool {
      *v == 0
  }
 
@@ -2393,7 +2603,7 @@ index 29cba28..beab300 100644
  #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
  #[serde(deny_unknown_fields)]
  struct State {
-@@ -212,6 +548,19 @@ struct State {
+@@ -212,6 +625,19 @@ struct State {
      /// (ticks, page, header) of the first messages each way.
      #[serde(default, skip_serializing_if = "Vec::is_empty")]
      history: Vec<(u64, u8, u32)>,
@@ -2413,7 +2623,7 @@ index 29cba28..beab300 100644
      /// Encode: output buffers waiting for a frame (whole messages).
      #[serde(default, skip_serializing_if = "Vec::is_empty")]
      streams: Vec<Vec<u32>>,
-@@ -265,6 +614,7 @@ struct State {
+@@ -265,6 +691,7 @@ struct State {
  }
 
  pub struct MaliV61 {
@@ -2421,7 +2631,7 @@ index 29cba28..beab300 100644
      options: Options,
      state: State,
      /// SPS, PPS and the two IDR pictures (idr_pic_id 0 and 1), start codes included.
-@@ -301,7 +651,56 @@ impl MaliV61 {
+@@ -301,7 +728,56 @@ impl MaliV61 {
          {
              return Err("Invalid XP4 Mali-V61 options".into());
          }
@@ -2479,7 +2689,7 @@ index 29cba28..beab300 100644
              Some(Nals {
                  headers: vec![
                      h265_nal(32, &[0x0c, 0x01, 0xff, 0xff]),
-@@ -320,6 +719,7 @@ impl MaliV61 {
+@@ -320,6 +796,7 @@ impl MaliV61 {
              })
          };
          Ok(Self {
@@ -2487,7 +2697,7 @@ index 29cba28..beab300 100644
              options,
              state: State::default(),
              nals,
-@@ -335,6 +735,11 @@ impl MaliV61 {
+@@ -335,6 +812,11 @@ impl MaliV61 {
              || state.rung >> LSIDS != 0
              || state.outbox_lsid >= LSIDS
              || state.history.len() > HISTORY
@@ -2499,7 +2709,7 @@ index 29cba28..beab300 100644
              || state.outbox.iter().any(|(page, _, payload)| {
                  !matches!(page, 1 | 3 | 5) || payload.len() >= RING as usize
              })
-@@ -749,11 +1154,129 @@ impl MaliV61 {
+@@ -749,11 +1231,167 @@ impl MaliV61 {
          self.plan_picture(cx, lsid);
          Ok(())
      }
@@ -2585,6 +2795,44 @@ index 29cba28..beab300 100644
 +        self.set_movie_nals([sps, pps, idr])
 +    }
 +
++    /// Return guest-produced SPS, PPS and IDR through the usual output queues.
++    /// Read only from the packet VA. Never sample the pixels or encode here.
++    fn relay_guest422(&mut self, cx: &mut Cx<'_>, lsid: u32, frame: &[u32]) -> Result<(), String> {
++        let profile = self.options.h264.as_ref().ok_or("Missing recording profile")?;
++        if self.encoder.is_some() || (profile.width, profile.height, profile.level) != (2656,1494,51) {
++            return Err("Invalid guest 4:2:2 configuration".into());
++        }
++        let seq = self.state.encoded + self.state.previous_movie.as_ref().map_or(0, |v| v.encoded);
++        if self.state.headers_sent && self.nals.as_ref().is_none_or(|n| n.headers.len() != 2) {
++            return Err("Missing ARM parameter sets".into());
++        }
++        let va = guest422_request(frame)?;
++        let raw = self.read_va(cx, lsid, va, 32)?;
++        let h = std::array::from_fn(|i| u32::from_le_bytes(raw[i*4..i*4+4].try_into().unwrap()));
++        let sizes = guest422_sizes(&h, seq)?;
++        let mut nals = [Vec::new(), Vec::new(), Vec::new()];
++        let mut start = va + 32;
++        for (i, kind) in [0x67, 0x68, 0x65].into_iter().enumerate() {
++            let unit = self.read_va(cx, lsid, start, sizes[i])?;
++            if unit[..5] != [0,0,0,1,kind] ||
++                (i == 0 && (unit.len() < 10 || unit[5..9] != [122,16,51,0xb6] || unit[9] & 0xc0 != 0xc0))
++            {
++                return Err("Invalid guest 4:2:2 Annex B unit".into());
++            }
++            start += unit.len() as u64;
++            nals[i] = unit;
++        }
++        use sha2::{Digest, Sha256};
++        // The guest writes one big-endian length in place of the Annex B
++        // start code. Bind each relayed IDR to the exact card sample.
++        let tag = Sha256::new()
++            .chain_update((h[4] - 4).to_be_bytes())
++            .chain_update(&nals[2][4..])
++            .finalize();
++        eprintln!("GFX ARM422 {seq} {} {} {} {} {tag:x}", h[4], h[5], h[6], h[7]);
++        self.set_movie_nals(nals)
++    }
++
 +    fn set_movie_nals(&mut self, [sps, pps, idr]: [Vec<u8>; 3]) -> Result<(), String> {
 +        let nals = self.nals.as_mut().unwrap();
 +        let headers = vec![sps, pps];
@@ -2629,17 +2877,19 @@ index 29cba28..beab300 100644
                  self.state.frames_seen += 1;
                  self.state.frames.push(m);
              }
-@@ -791,6 +1314,9 @@ impl MaliV61 {
+@@ -791,6 +1429,11 @@ impl MaliV61 {
              let stream = self.state.streams.remove(j);
              self.state.frames.remove(i);
              let tag = (frame[1], frame[2]);
-+            if self.records_y0l2() {
++            if guest422_active() && self.records_y0l2() {
++                self.relay_guest422(cx, lsid, &frame)?;
++            } else if self.records_y0l2() {
 +                self.encode_y0l2(cx, lsid, &frame)?;
 +            }
              if !self.state.headers_sent {
                  self.state.headers_sent = true;
                  let headers = std::mem::take(&mut self.state.headers);
-@@ -813,6 +1339,39 @@ impl MaliV61 {
+@@ -813,6 +1456,39 @@ impl MaliV61 {
          }
          Ok(())
      }
@@ -2679,7 +2929,7 @@ index 29cba28..beab300 100644
      /// One pass for a session whose doorbell rang.
      fn serve(&mut self, cx: &mut Cx<'_>, lsid: u32) -> Result<(), String> {
          // With `decode`, each session is served by its mode: decoding until its
-@@ -831,12 +1390,20 @@ impl MaliV61 {
+@@ -831,12 +1507,20 @@ impl MaliV61 {
                      self.send(cx, lsid, 1, SWITCHED_IN, Vec::new())?;
                      return self.serve(cx, lsid);
                  }
@@ -2701,7 +2951,7 @@ index 29cba28..beab300 100644
                      self.send(cx, lsid, 1, STATE_CHANGE, vec![STOPPED])?
                  }
                  _ => {}
-@@ -1227,6 +1794,7 @@ mod tests {
+@@ -1227,6 +1911,7 @@ mod tests {
      fn h264() -> Options {
          Options {
              h264: Some(H264 {
@@ -2709,7 +2959,7 @@ index 29cba28..beab300 100644
                  width: 64,
                  height: 48,
                  level: 51,
-@@ -1304,6 +1872,7 @@ mod tests {
+@@ -1304,6 +1989,7 @@ mod tests {
          let v = MaliV61::new(options()).unwrap();
          assert_eq!(v.windows(), [(BASE, BASE + WINDOW)]);
          let flat = |width, height| H264 {
@@ -2717,7 +2967,7 @@ index 29cba28..beab300 100644
              width,
              height,
              level: 51,
-@@ -1350,6 +1919,255 @@ mod tests {
+@@ -1350,6 +2036,284 @@ mod tests {
          );
      }
 
@@ -2776,6 +3026,35 @@ index 29cba28..beab300 100644
 +        }
 +        assert!(H264::level_422(4096, 2160, 450_000).is_err());
 +        assert!(H264::level_422(4032, 2268, 375_000).is_err());
++    }
++
++    #[test]
++    fn guest422_requires_current_complete_bounded_one_plane_packet() {
++        let mut f = vec![0; FRAME_WORDS];
++        (f[6], f[7], f[8], f[10], f[14], f[17]) =
++            (2656 << 16 | 1494, 0xf122, 0x50000000, 0x50a50000, 7168, 1494 << 16 | 2656);
++        assert_eq!(guest422_request(&f), Ok(0x50a50000));
++        for (i, value) in [(6, 0), (7, 0x121), (7, 0x122), (8, 0), (9, 1),
++                            (10, 0x50000000), (14, 11264), (17, 0)] {
++            let mut bad = f.clone();
++            bad[i] = value;
++            assert!(guest422_request(&bad).is_err());
++        }
++        let h = [0x32323447, 5, 27, 8, 155000, 201, 15000, 403];
++        assert_eq!(guest422_sizes(&h, 5), Ok([27, 8, 155000]));
++        for (i, value) in [(0, 0), (1, 4), (2, 5), (3, 1025), (4, 1<<20),
++                            (5, u32::MAX), (6, 15001)] {
++            let mut bad = h;
++            bad[i] = value;
++            assert!(guest422_sizes(&bad, 5).is_err());
++        }
++        assert!(!wants_422());
++        let result = with_guest422(|| -> Result<(), String> {
++            assert!(wants_422() && guest422_active() && !reads_packed_422());
++            assert!(with_guest422(|| Ok(())).is_err());
++            Err("test abort".into())
++        });
++        assert!(result.is_err() && !wants_422());
 +    }
 +
 +    #[test]
@@ -2974,29 +3253,33 @@ index 29cba28..beab300 100644
      fn reset_terminate_and_queue_words_read_what_the_driver_waits_for() {
          let mut h = host();
 diff --git a/crates/emulator-xp4-video/Cargo.toml b/crates/emulator-xp4-video/Cargo.toml
-index 280170b..62596bc 100644
+index 280170b..1eb023f 100644
 --- a/crates/emulator-xp4-video/Cargo.toml
 +++ b/crates/emulator-xp4-video/Cargo.toml
-@@ -13,6 +13,7 @@ doctest = false
+@@ -13,6 +13,8 @@ doctest = false
 
  [dependencies]
  fujimod-emulator-devices.workspace = true
 +openh264 = "=0.9.9"
++sha2.workspace = true
  serde = { version = "1", features = ["derive", "rc"] }
  serde_json = "1"
  fujimod-workspace-hack.workspace = true
 diff --git a/Cargo.lock b/Cargo.lock
-index de9216a..7770c73 100644
+index de9216a..d1fa126 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3414,6 +3414,7 @@ version = "0.1.0"
+@@ -3414,8 +3414,10 @@ version = "0.1.0"
  dependencies = [
   "fujimod-emulator-devices",
   "fujimod-workspace-hack",
 + "openh264",
   "serde",
   "serde_json",
++ "sha2 0.10.9",
  ]
+
+ [[package]]
 diff --git a/crates/emulator-xp4-board/src/devices.rs b/crates/emulator-xp4-board/src/devices.rs
 index 1a3fd5a..c622bab 100644
 --- a/crates/emulator-xp4-board/src/devices.rs
@@ -4193,7 +4476,7 @@ index f5f2de2..c2be8c1 100644
      fn audio_converter_left_justifies_24_bit_playback_samples_into_32_bit_slots() {
          use fujimod_emulator_devices::test_host::advance;
 diff --git a/crates/emulator-boot/src/lib.rs b/crates/emulator-boot/src/lib.rs
-index 31a62e8..a32d651 100644
+index 31a62e8..042bc16 100644
 --- a/crates/emulator-boot/src/lib.rs
 +++ b/crates/emulator-boot/src/lib.rs
 @@ -4,6 +4,8 @@
@@ -4201,7 +4484,7 @@ index 31a62e8..a32d651 100644
  #[cfg(all(feature = "xp5-startup", not(target_arch = "wasm32")))]
  pub mod application;
 +#[cfg(all(feature = "xp5-startup", not(target_arch = "wasm32")))]
-+pub use fujimod_emulator_xp4_board::catalog::with_422;
++pub use fujimod_emulator_xp4_board::catalog::{with_422, with_guest422};
  pub mod firmware_file;
  mod first_start;
  pub mod host;

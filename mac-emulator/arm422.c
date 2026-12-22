@@ -1,0 +1,325 @@
+/*
+ * Fixed-geometry, freestanding H.264 High 4:2:2 Intra experiment for the
+ * simulated GFX50S II. One slice per IDR. No host codec or lookup tables.
+ * I_16x16 is only used for an exact prediction. Otherwise signal I_PCM.
+ * All visible samples, including odd-row chroma, survive bit for bit.
+ */
+#include <stdint.h>
+
+typedef uint32_t u32;
+typedef uint8_t u8;
+enum { W = 2656, H = 1494, PITCH = 7168 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
+#define INLINE static inline __attribute__((always_inline))
+
+typedef struct {
+    u8 *p;
+    u32 bits, count;
+} Bits;
+
+INLINE void byte(Bits *b, u32 value) {
+    u8 v = (u8)value;
+    if (v <= 3 && b->p[-1] == 0 && b->p[-2] == 0) *b->p++ = 3;
+    *b->p++ = v;
+}
+
+/* Append at most 16 significant bits. */
+INLINE void put(Bits *b, unsigned n, u32 v) {
+    b->bits = (b->bits << n) | v;
+    b->count += n;
+    while (b->count >= 8) {
+        b->count -= 8;
+        byte(b, b->bits >> b->count);
+    }
+}
+
+INLINE void ue(Bits *b, u32 code) {
+    unsigned n = 31 - __builtin_clz(code + 1);
+    put(b, 2 * n + 1, code + 1);
+}
+
+INLINE void start(Bits *b, u8 header) {
+    *b->p++ = 0;
+    *b->p++ = 0;
+    *b->p++ = 0;
+    *b->p++ = 1;
+    *b->p++ = header;
+    b->bits = b->count = 0;
+}
+
+INLINE void align_bits(Bits *b) {
+    if (b->count) put(b, 8 - b->count, 0);
+}
+
+INLINE void end(Bits *b) {
+    put(b, 1, 1);
+    align_bits(b);
+}
+
+INLINE void sps(Bits *b) {
+    start(b, 0x67);
+    put(b, 8, 122); /* High 4:2:2 */
+    put(b, 8, 16);  /* constraint_set3_flag, intra only */
+    put(b, 8, 51);
+    ue(b, 0);
+    ue(b, 2);
+    ue(b, 2);
+    ue(b, 2); /* chroma and both depth offsets */
+    put(b, 2, 0);
+    ue(b, 0);
+    ue(b, 2);
+    ue(b, 1); /* 4-bit frame_num, POC type 2 */
+    put(b, 1, 0);
+    ue(b, COLS - 1);
+    ue(b, BANDS - 1);
+    put(b, 3, 7); /* progressive, direct 8x8, crop */
+    ue(b, 0);
+    ue(b, 0);
+    ue(b, 0);
+    ue(b, 16 * BANDS - H);
+    put(b, 1, 1); /* VUI */
+    put(b, 1, 1);
+    put(b, 8, 1); /* square pixels */
+    put(b, 3, 0); /* no overscan, video signal or chroma location */
+    put(b, 1, 1);
+    put(b, 16, 0);
+    put(b, 16, 1001);
+    put(b, 16, 0);
+    put(b, 16, 60000);
+    put(b, 1, 1); /* fixed frame rate */
+    put(b, 4, 0);
+    end(b);
+}
+
+INLINE void pps(Bits *b) {
+    start(b, 0x68);
+    ue(b, 0);
+    ue(b, 0);
+    put(b, 2, 0); /* CAVLC, no bottom field */
+    ue(b, 0);
+    ue(b, 0);
+    ue(b, 0);
+    put(b, 3, 0);
+    ue(b, 0);
+    ue(b, 0);
+    ue(b, 0);     /* signed zeros */
+    put(b, 3, 4); /* deblocking control present */
+    end(b);
+}
+
+INLINE void slice(Bits *b, u32 seq) {
+    start(b, 0x65);
+    ue(b, 0);
+    ue(b, 7);
+    ue(b, 0);
+    put(b, 4, 0);
+    ue(b, seq & 1);
+    put(b, 2, 0);
+    ue(b, 0);
+    ue(b, 1); /* disable filtering across PCM and prediction boundaries */
+}
+
+INLINE const u32 *line(const u32 *src, unsigned y) { return src + (y < H ? y : H - 1) * PITCH; }
+
+/* The packed words carry Cb Y Cr Y ... with two unused high bits. */
+INLINE u32 sample(const u32 *row, unsigned n) { return (row[n / 3] >> ((n % 3) * 10)) & 1023; }
+
+/* Each group of three macroblocks covers an integral 128 bytes per
+ * scanline. Compare with the predictor once before checking individual
+ * blocks. The OR reduction includes every lane and has no hash collisions. */
+#if defined(__ARM_NEON) && defined(__arm__)
+INLINE int same48(const u32 *src, unsigned col, unsigned y) {
+    uintptr_t p = (uintptr_t)(line(src, y - 1) + col / 3 * 32);
+    unsigned n = H - y < 16 ? H - y : 16;
+    /* Eight predictor vectors in q8-q15. Two 64-byte loads per row,
+     * OR-reduce all XOR lanes. Unaligned transfers are unnecessary. */
+    __asm__ volatile("vldmia %[p], {d16-d31}\n"
+                     "veor q7, q7, q7\n"
+                     "add %[p], %[p], #7168\n"
+                     "1:\n"
+                     "vldmia %[p]!, {d0-d7}\n"
+                     "veor q0, q0, q8\n"
+                     "veor q1, q1, q9\n"
+                     "veor q2, q2, q10\n"
+                     "veor q3, q3, q11\n"
+                     "vorr q0, q0, q1\n"
+                     "vorr q2, q2, q3\n"
+                     "vorr q7, q7, q0\n"
+                     "vorr q7, q7, q2\n"
+                     "vldmia %[p], {d0-d7}\n"
+                     "veor q0, q0, q12\n"
+                     "veor q1, q1, q13\n"
+                     "veor q2, q2, q14\n"
+                     "veor q3, q3, q15\n"
+                     "vorr q0, q0, q1\n"
+                     "vorr q2, q2, q3\n"
+                     "vorr q7, q7, q0\n"
+                     "vorr q7, q7, q2\n"
+                     "add %[p], %[p], %[stride]\n"
+                     "subs %[n], %[n], #1\n"
+                     "bne 1b\n"
+                     "vorr d14, d14, d15\n"
+                     "vmov %[p], %[n], d14\n"
+                     : [p] "+&r"(p), [n] "+&r"(n)
+                     : [stride] "r"(7168 - 64)
+                     : "cc", "memory", "q0", "q1", "q2", "q3", "q7", "q8", "q9", "q10", "q11", "q12",
+                       "q13", "q14", "q15");
+    return !(p | n);
+}
+#endif
+
+INLINE int vertical(const u32 *src, unsigned x, unsigned y) {
+    if (!y) return 0;
+    unsigned start = (x * 2) / 3, stop = ((x + 16) * 2 + 2) / 3;
+    const u32 *above = line(src, y - 1);
+    for (unsigned j = 0; j < 16 && j + y < H; ++j) {
+        const u32 *row = line(src, y + j);
+        for (unsigned i = start; i < stop; ++i)
+            if (row[i] != above[i]) return 0;
+    }
+    return 1;
+}
+
+/* A 16-pixel block spans 11 or 12 packed words. Testing 12 never
+ * crosses the final padded group. A mismatch can only cost a fast path. */
+INLINE int same16(const u32 *a, const u32 *b, unsigned x) {
+    unsigned i = (x * 2) / 3;
+    u32 diff = 0;
+#pragma clang loop unroll(full)
+    for (unsigned k = 0; k < 12; ++k)
+        diff |= a[i + k] ^ b[i + k];
+    return diff == 0;
+}
+
+INLINE int horizontal(const u32 *src, unsigned x, unsigned y) {
+    if (!x) return 0;
+    for (unsigned j = 0; j < 16 && j + y < H; ++j) {
+        const u32 *row = line(src, y + j);
+        if (j && same16(row, row - PITCH, x) &&
+            row[(x * 2 - 4) / 3] == (row - PITCH)[(x * 2 - 4) / 3] &&
+            row[(x * 2 - 1) / 3] == (row - PITCH)[(x * 2 - 1) / 3])
+            continue;
+        u32 l = sample(row, x * 2 - 1);
+        u32 u = sample(row, x * 2 - 4), v = sample(row, x * 2 - 2);
+        for (unsigned i = 0; i < 32; i += 4) {
+            unsigned n = x * 2 + i;
+            if (sample(row, n) != u || sample(row, n + 1) != l || sample(row, n + 2) != v ||
+                sample(row, n + 3) != l)
+                return 0;
+        }
+    }
+    return 1;
+}
+
+/* Four 10-bit samples give five byte-aligned RBSP octets. */
+INLINE void four(Bits *b, u32 a, u32 c, u32 d, u32 e) {
+    byte(b, a >> 2);
+    byte(b, a << 6 | c >> 4);
+    byte(b, c << 4 | d >> 6);
+    byte(b, d << 2 | e >> 8);
+    byte(b, e);
+}
+
+INLINE void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
+    ue(b, 25);
+    align_bits(b);
+    u32 same = 0;
+    for (unsigned j = 1; j < 16; ++j) {
+        if (same16(line(src, y + j), line(src, y + j - 1), x)) same |= 1u << j;
+    }
+    for (unsigned plane = 0; plane < 3; ++plane) {
+        unsigned delta = plane ? 4 : 2, base = plane ? 2 * (plane - 1) : 1;
+        unsigned copy = 0;
+        for (unsigned j = 0; j < 16; ++j) {
+            const u32 *row = line(src, y + j);
+            if ((same & (1u << j)) && copy) {
+                if (plane) {
+                    __builtin_memcpy_inline(b->p, b->p - 10, 10);
+                    b->p += 10;
+                } else {
+                    __builtin_memcpy_inline(b->p, b->p - 20, 20);
+                    b->p += 20;
+                }
+                continue;
+            }
+            u8 *first = b->p;
+            for (unsigned i = 0; i < 32; i += delta * 4) {
+                unsigned n = x * 2 + i + base;
+                four(b, sample(row, n), sample(row, n + delta), sample(row, n + 2 * delta),
+                     sample(row, n + 3 * delta));
+            }
+            /* Reuse only a row with no escapes and no start code at
+             * the join. Require the same trailing-zero state on entry
+             * and exit so that the next replay is also safe. */
+            copy = (unsigned)(b->p - first) == (plane ? 10u : 20u) &&
+                   (first[-1] == 0) == (b->p[-1] == 0) && (first[-2] == 0) == (b->p[-2] == 0);
+        }
+    }
+}
+
+/* Little-endian metadata, then Annex B SPS, PPS, IDR. The simulated stream
+ * transport checks this header before returning a single byte to the muxer. */
+u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
+    if (cap < 2048) return 0;
+    packet[0] = 0;
+    packet[1] = seq;
+    u8 *base = (u8 *)packet, *prev = base + 32;
+    Bits b = {prev, 0, 0};
+    sps(&b);
+    packet[2] = (u32)(b.p - prev);
+    prev = b.p;
+    pps(&b);
+    packet[3] = (u32)(b.p - prev);
+    prev = b.p;
+    slice(&b, seq);
+    u8 top[COLS];
+    u32 n_pcm = 0, n_v = 0;
+    for (unsigned row = 0; row < BANDS; ++row) {
+        unsigned left = 0;
+        unsigned run = 0;
+        for (unsigned col = 0; col < COLS; ++col) {
+            /* I_PCM, alignment, worst-case emulation prevention, stop bit. */
+            if ((u32)(b.p - base) > cap - 976) return 0;
+            unsigned x = col * 16, y = row * 16;
+#if defined(__ARM_NEON) && defined(__arm__)
+            if (col % 3 == 0 && col + 3 <= COLS && row && same48(src, col, y)) {
+                run = col + 3;
+                if (!(left | top[col] | top[col + 1] | top[col + 2])) {
+                    /* Three consecutive zero-residual vertical blocks.
+                     * The last two packed octets are rotations of 0x4f. */
+                    b.bits = (b.bits << 24) | 0x4f4f4f;
+                    u32 code = b.bits >> b.count;
+                    byte(&b, code >> 16);
+                    *b.p++ = (u8)(code >> 8);
+                    *b.p++ = (u8)code;
+                    col += 2;
+                    n_v += 3;
+                    continue;
+                }
+            }
+#endif
+            int v = col < run || vertical(src, x, y);
+            int pred = v || horizontal(src, x, y);
+            if (pred) {
+                /* I_16x16, chroma prediction, qp_delta=0. nC >= 8 next
+                 * to I_PCM, 0 everywhere else. No residual AC or DC. */
+                unsigned header = v ? 0x4f : 0x6b;
+                if (left || (row && top[col]))
+                    put(&b, 13, ((header >> 1) << 6) | 3);
+                else
+                    put(&b, 8, header);
+                n_v += v;
+            } else {
+                pcm(&b, src, x, y);
+                ++n_pcm;
+            }
+            top[col] = left = !pred;
+        }
+    }
+    end(&b);
+    packet[4] = (u32)(b.p - prev);
+    packet[5] = n_pcm;
+    packet[6] = n_v;
+    packet[7] = COLS * BANDS - n_pcm - n_v;
+    packet[0] = 0x32323447;
+    return (u32)(b.p - base);
+}

@@ -1,0 +1,268 @@
+{
+  "scope": "2.12 simulator only, ARMv7 I_16x16 and I_PCM, packed 10-bit 4:2:2",
+  "sessions": {
+    "arm-cold5": {
+      "arm422": true,
+      "build": "6bbd9478be04890ed4a03b1f542dee8472f08d685ab462f7c1528f245d6a1fff",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "grain_side": 0,
+      "buffers": "arm422",
+      "geometry": {
+        "width": 2656,
+        "height": 1494,
+        "packed_stride": 7168,
+        "packed_output_stride": 7168,
+        "resz_format": "0x111",
+        "scaler_output_width": 2658,
+        "height_bits": 11,
+        "dma_width": 2688,
+        "scaler_input_width": 2658,
+        "scaler_output_height": 1494,
+        "movdc_window_words": [
+          100469503,
+          100534957
+        ],
+        "movdc_step_words": [
+          4099,
+          4102
+        ],
+        "dimension_bits": 12,
+        "relocated_buffers": false,
+        "buffers": {
+          "layout": "arm422",
+          "slots": 8,
+          "slot_bytes": [
+            10813440,
+            11862016
+          ],
+          "total_bytes": 181403648,
+          "original_bytes": 191627264,
+          "shared_slots": true
+        },
+        "resz_jobs": 150
+      },
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 4409,
+      "audio_skipped": 0,
+      "raw_dma_frames": [
+        0,
+        0
+      ],
+      "arm": {
+        "code_sha256": "f99a898650d020c223e2209ca0a8ebea2d51db97c116e3e15f48dd876fedd771",
+        "code_bytes": 5384,
+        "evidence_sha256": "ddcec1470a9d3885283f881ef8cbd29a58c90374ecf17c9364b2f709dbbc89a2",
+        "frames": 150
+      },
+      "files": [
+        "arm-cold5"
+      ]
+    },
+    "arm-minute": {
+      "arm422": true,
+      "build": "6bbd9478be04890ed4a03b1f542dee8472f08d685ab462f7c1528f245d6a1fff",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 60,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "grain_side": 0,
+      "buffers": "arm422",
+      "geometry": {
+        "width": 2656,
+        "height": 1494,
+        "packed_stride": 7168,
+        "packed_output_stride": 7168,
+        "resz_format": "0x111",
+        "scaler_output_width": 2658,
+        "height_bits": 11,
+        "dma_width": 2688,
+        "scaler_input_width": 2658,
+        "scaler_output_height": 1494,
+        "movdc_window_words": [
+          100469503,
+          100534957
+        ],
+        "movdc_step_words": [
+          4099,
+          4102
+        ],
+        "dimension_bits": 12,
+        "relocated_buffers": false,
+        "buffers": {
+          "layout": "arm422",
+          "slots": 8,
+          "slot_bytes": [
+            10813440,
+            11862016
+          ],
+          "total_bytes": 181403648,
+          "original_bytes": 191627264,
+          "shared_slots": true
+        },
+        "resz_jobs": 1800
+      },
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 1800,
+      "audio_converted": 35359,
+      "audio_skipped": 0,
+      "raw_dma_frames": [
+        0,
+        0
+      ],
+      "arm": {
+        "code_sha256": "f99a898650d020c223e2209ca0a8ebea2d51db97c116e3e15f48dd876fedd771",
+        "code_bytes": 5384,
+        "evidence_sha256": "d1b557d17c3641781ae0ea30b36d3afb4cd68d6d1ab239a5246435d20fb93067",
+        "frames": 1800
+      },
+      "files": [
+        "arm-minute"
+      ]
+    }
+  },
+  "recordings": {
+    "arm-cold5": {
+      "frames": 150,
+      "bytes": 34635264,
+      "sha256": "352c0d65d5262a5a89499f59f37d30545f2133932654695c68499fd06fedd9f0",
+      "video_payload_sha256": "8190167035f1228c4ab3be8735487465a126f4909fb0de3c19a1a761dd93983a",
+      "probe_sha256": {
+        "tile": "ffc3626af7faa3a879ed8f0041d90e699958b1a4f864328645c443763c39ed68"
+      },
+      "first_tmcd": 0,
+      "dma": [
+        658,
+        807
+      ],
+      "pcm_each": 240240,
+      "bps": 44335773,
+      "peak_30_frames_bps": 44702401,
+      "max_idr_bytes": 189460,
+      "max_chroma_error": 0,
+      "vpu": {
+        "frames_seen": 150,
+        "encoded": 150,
+        "go_to_first_ms": 343.648,
+        "frame": {
+          "width": 2656,
+          "height": 1494,
+          "format": "0xf122",
+          "stride": 7168
+        },
+        "params_3003": {
+          "10": [
+            1,
+            50855936
+          ],
+          "9": [
+            1964113
+          ]
+        },
+        "stop_seen": true,
+        "history_frames": 40,
+        "history_span_ms": 1299.583,
+        "median_interval_ms": 33.38,
+        "measured_queue_hz": 30.01,
+        "measured_full_hz": 29.9806,
+        "input_span_ms": 4969.876,
+        "shortest_interval_ms": 31.902,
+        "longest_interval_ms": 34.495,
+        "last_to_stop_ms": 490.046
+      },
+      "arm": {
+        "exact_source_frames": 150,
+        "exact_idr_frames": 150,
+        "exact_samples": 1190419200,
+        "full_frame_sha256": "77f6193a1a08d632fd35e160f8578d016ed96f6dbbfea8af340ac9c34defc785",
+        "pcm_macroblocks": 39587,
+        "vertical_macroblocks": 2269920,
+        "horizontal_macroblocks": 31093
+      }
+    },
+    "arm-minute": {
+      "frames": 1800,
+      "bytes": 363128320,
+      "sha256": "4660825d1f1dbc020cafba1ddfa082317346329749bd6110a3ff70813a8b8ab7",
+      "video_payload_sha256": "3dd1946dc822b5130b90256486f9500f2dc472f9897ae9f10a9cc9511cb2e774",
+      "probe_sha256": {
+        "tile": "f970d30c6cf364e040d3f6ac7aa4e38eda4bf21c536ae13dabfcbaea23e6cd59"
+      },
+      "first_tmcd": 0,
+      "dma": [
+        658,
+        2457
+      ],
+      "pcm_each": 2882880,
+      "bps": 45334858,
+      "peak_30_frames_bps": 45895672,
+      "max_idr_bytes": 193948,
+      "max_chroma_error": 0,
+      "vpu": {
+        "frames_seen": 1800,
+        "encoded": 1800,
+        "go_to_first_ms": 343.648,
+        "frame": {
+          "width": 2656,
+          "height": 1494,
+          "format": "0xf122",
+          "stride": 7168
+        },
+        "params_3003": {
+          "10": [
+            1,
+            50855936
+          ],
+          "9": [
+            1964113
+          ]
+        },
+        "stop_seen": true,
+        "history_frames": 40,
+        "history_span_ms": 1299.583,
+        "median_interval_ms": 33.38,
+        "measured_queue_hz": 30.01,
+        "measured_full_hz": 29.9709,
+        "input_span_ms": 60024.974,
+        "shortest_interval_ms": 31.902,
+        "longest_interval_ms": 34.544,
+        "last_to_stop_ms": 497.151
+      },
+      "arm": {
+        "exact_source_frames": 1800,
+        "exact_idr_frames": 1800,
+        "exact_samples": 14285030400,
+        "full_frame_sha256": "4e2cea7b8ea494f9bbc669b3973a3c6570a8bd7f550151b0fa8de3d0d476b324",
+        "pcm_macroblocks": 486750,
+        "vertical_macroblocks": 27226162,
+        "horizontal_macroblocks": 374288
+      }
+    }
+  },
+  "validation": {
+    "full_frame": {
+      "samples": {
+        "arm-cold5": {
+          "sha256": "77f6193a1a08d632fd35e160f8578d016ed96f6dbbfea8af340ac9c34defc785",
+          "avfoundation_exact_seeks": 15,
+          "ffmpeg_cpu": "default",
+          "source_and_card": true
+        },
+        "arm-minute": {
+          "sha256": "4e2cea7b8ea494f9bbc669b3973a3c6570a8bd7f550151b0fa8de3d0d476b324",
+          "avfoundation_exact_seeks": 20,
+          "ffmpeg_cpu": "default",
+          "source_and_card": true
+        }
+      }
+    }
+  },
+  "total_frames": 1950
+}

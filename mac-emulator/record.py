@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import movie_422
+import movie_arm422 as guest
 import run
 from images import DAT_HASH, ZIP_HASH, local, need, prepare, sha
 from movie_card import movies_from_card
@@ -135,7 +136,7 @@ def stress_report(vpu, hz, sensor=False):
                 params_3003=vpu.get('movie_params', {}))
 
 
-def recording_queues(current, counters, ratio, fps, seconds, takes, strict):
+def recording_queues(current, counters, ratio, fps, seconds, takes, strict, arm=False):
     sessions = [current]
     if current.get('previous_movie'):
         sessions.insert(0, current['previous_movie'])
@@ -145,7 +146,7 @@ def recording_queues(current, counters, ratio, fps, seconds, takes, strict):
         queue = queue_report(source)
         queue.update(cadence(source))
         if fps != '29.97' or strict:
-            queue.update(check_capture(source, counters, ratio, fps, seconds, takes))
+            queue.update(check_capture(source, counters, ratio, fps, seconds, takes, arm=arm))
         result.append(queue)
     if takes == 2:
         need(sessions[0]['movie_stop_tick'] < sessions[1]['movie_timing'][0] and
@@ -163,7 +164,7 @@ def main():
                         help='Target seconds. Use multiples of 15 at 64, 5 at 144 and 6 at 250 fps')
     parser.add_argument('--takes', default=1, choices=(1, 2), type=int,
                         help='Number of separate clips per boot. Seconds apply to each clip.')
-    parser.add_argument('--size', choices=SIZES, default=FHD,
+    parser.add_argument('--size', choices=SIZES,
                         help='Simulated processed chart. Larger sizes use separate virtual buffers')
     parser.add_argument('--chroma', choices=('422', '420'),
                         help='Default 422 requires 10-bit libx264 and verifies every frame. '
@@ -177,6 +178,9 @@ def main():
                         help='Print and verify the MOVDC sequence on the test bars')
     parser.add_argument('--fine-422', action='store_true',
                         help='Color grain only. Request QP 3, verify peak plane MAE <= 0.1, up to 320 Mbps')
+    parser.add_argument('--arm-422', action='store_true',
+                        help='Encode 2656x1494 29.97p on the simulated ARM core. No host x264. '
+                             'Selects numbered 10-bit 4:2:2, two compact packed pools and full verification.')
     parser.add_argument('--packed-422', action='store_true',
                         help='Read checked odd lines from the original MOVDC buffer at VPU submission')
     parser.add_argument('--x264-preset', choices=('superfast', 'ultrafast'),
@@ -193,10 +197,13 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     chroma = recording_chroma(args.chroma, args.stress_hz)
+    guest.select(args, chroma)
+    args.size = args.size or FHD
     use422 = chroma == '422'
+    host422 = use422 and not args.arm_422
     need(not args.packed_422 or use422, '--packed-422 requires 10-bit 4:2:2 recording')
     need(not args.x264_preset or use422, '--x264-preset requires 10-bit 4:2:2 recording')
-    preset = movie_422.preset_for(args.size, args.x264_preset) if use422 else None
+    preset = movie_422.preset_for(args.size, args.x264_preset) if host422 else None
     args.frame_id = args.frame_id or use422
     if args.seconds is None:
         args.seconds = SECOND_STEPS.get(args.fps, 5)
@@ -208,7 +215,7 @@ def main():
     need(not args.compact_buffers or (larger and args.frame_id),
          '--compact-buffers requires a larger chart with --frame-id')
     if args.compact_buffers:
-        buffer_layout(args.size, compact=True)
+        buffer_layout(args.size, compact=True, arm=args.arm_422)
     need(not larger or not args.stress_hz, 'Stress tests require the stock chart')
     need(not args.film_800t or args.r23, '8T requires --r23')
     need(not args.stress_sensor or args.stress_hz, '--stress-sensor requires --stress-hz')
@@ -235,6 +242,8 @@ def main():
         scene = 'color422'
     if args.packed_422:
         scene = 'packed422'
+    if args.arm_422:
+        scene = 'arm422'
     exe, receipt = run.check_build(build, scene)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
@@ -247,6 +256,7 @@ def main():
     with staging(out) as d:
         deliver = d / 'deliver'
         deliver.mkdir(mode=0o700)
+        arm_code = guest.build(d) if args.arm_422 else None
         prepare(args.dat, args.r23, build / 'src', d)
         print('Recording in the simulator. Simulated seconds', ms / 1000, flush=True)
         wall = host_limit(args.seconds, args.size, args.fps, args.takes)
@@ -254,8 +264,11 @@ def main():
                '--seconds', str(ms / 1000), '--wall-seconds', str(wall),
                '--actions', json.dumps(actions), '--screenshot', 'screen.png']
         if hfr or larger:
-            profile = movie_profile(args.fps, at, args.size, args.compact_buffers, restart).encode('ascii')
+            profile = movie_profile(args.fps, at, args.size, args.compact_buffers, restart,
+                                    arm_code=arm_code).encode('ascii')
             (d / 'movie.toml').write_bytes(profile)
+            if args.arm_422:
+                env.update(GFX50S2_ARM422='1', GFX50S2_MOVIE_AT_MS=str(at))
             if hfr:
                 env.update(GFX50S2_MOVIE_FPS=args.fps, GFX50S2_MOVIE_AT_MS=str(at))
             if larger:
@@ -267,8 +280,8 @@ def main():
             cli += ['--patch', 'movie.toml']
         if not args.stress_hz:
             cli += ['--save-card', 'card.img']
-        if use422:
-            per_take = args.seconds * round(RATES[args.fps])
+        per_take = args.seconds * round(RATES[args.fps])
+        if host422:
             texture = movie_422.texture_offset(args.grain_side, args.fps, per_take)
             trace = movie_422.replay(cli, d, env, wall + 60, args.size, args.fps,
                                      args.takes * per_take, texture, args.fine_422, preset)
@@ -288,6 +301,13 @@ def main():
                         audio_converted=sum(x.get('audio_converted', 0) for x in blocks),
                         audio_silent_tail=sum(x.get('audio_silent_tail', 0) for x in blocks),
                         audio_skipped=sum(x.get('audio_skipped', 0) for x in blocks))
+        if args.arm_422:
+            lines = trace.pop('arm_lines')
+            units = guest.receipts(lines, args.takes * per_take)
+            evidence = ('\n'.join(lines) + '\n').encode('ascii')
+            (deliver / 'arm422.sha256').write_bytes(evidence)
+            counters['arm422'] = dict(code_sha256=sha(arm_code), code_bytes=len(arm_code),
+                                      evidence_sha256=sha(evidence), frames=len(units))
         if args.packed_422:
             counters['packed_readback'] = trace['packed_readback']
         check_audio(counters, args.fps)
@@ -305,12 +325,12 @@ def main():
             return
         ratio = trace['state']['timeline']['ratio']
         queues = recording_queues(devices['xp4-mali-v61'], counters, ratio,
-                                  args.fps, args.seconds, args.takes, larger or use422)
+                                  args.fps, args.seconds, args.takes, larger or use422, arm=args.arm_422)
         if hfr or larger:
             counters.update(instructions_per_tick=ratio, switch_ms=at, profile_sha256=sha(profile))
         if extended or use422:
             counters['instructions_per_tick'] = ratio
-            counters['geometry'] = check_geometry(devices, args.size, args.compact_buffers)
+            counters['geometry'] = check_geometry(devices, args.size, args.compact_buffers, arm=args.arm_422)
             counters['sensor_timing_words'] = run.observations('live', trace)['timing_words']
         audio = run.movie_evidence(trace)
         del trace, devices, receiver, blocks
@@ -325,7 +345,9 @@ def main():
                       input='simulated colour bars', chroma='4:2:2' if use422 else '4:2:0',
                       encoder='host libx264, High 4:2:2 Intra, 10-bit' if use422 else 'host OpenH264, IDR only',
                       simulated_audio=audio)
-        if use422:
+        if args.arm_422:
+            report['encoder'] = guest.ENCODER
+        if host422:
             report['x264_preset'] = preset
         if args.grain_side:
             pattern = '10-bit Y/Cb/Cr' if args.grain_side in COLOR_GRAIN else 'luma'
@@ -339,7 +361,7 @@ def main():
             report['compact_buffers'] = True
         clips, takes = [], []
         with (d / 'card.img').open('rb') as card:
-            for i, (name, data) in enumerate(movies_from_card(card, args.takes)):
+            for i, (name, data) in enumerate(movies_from_card(card, args.takes, arm=args.arm_422)):
                 clip = deliver / Path(name).name
                 clip.write_bytes(data)
                 clips.append(clip)
@@ -352,7 +374,8 @@ def main():
             count = take['vpu']['encoded']
             label = i * count // (2 if args.fps == '59.94' else 1)
             take['media'] = inspect_clip(clip, count, args.fps, args.frame_id,
-                                         args.size, args.grain_side, label, chroma, args.fine_422)
+                                         args.size, args.grain_side, label, chroma, args.fine_422,
+                                         arm_units=units[i*count:(i+1)*count] if args.arm_422 else None)
         if args.takes == 1:
             report.update(takes[0])
         else:

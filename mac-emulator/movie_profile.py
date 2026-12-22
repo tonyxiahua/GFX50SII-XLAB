@@ -3,6 +3,7 @@ from fractions import Fraction
 import struct
 
 from images import need
+import movie_arm422 as guest
 from movie_geometry import FHD, geometry_rows, level_for
 
 
@@ -93,11 +94,16 @@ def profile_rows(fps):
     return rows
 
 
-def movie_profile(fps, at, size=FHD, compact=False, restart=None):
+def movie_profile(fps, at, size=FHD, compact=False, restart=None, arm_code=None):
+    arm = arm_code is not None
+    need(not arm or (fps == '29.97' and at > guest.START), 'Unexpected ARM movie clock')
     clock = [] if fps == '29.97' else profile_rows(fps)
-    rows = clock + geometry_rows(size, compact)
+    rows = clock + geometry_rows(size, compact, arm=arm)
+    if arm:
+        rows.extend(guest.settings(arm_code))
     need(rows, 'Stock profile needs no changes')
-    timed = [(at, row) for row in rows]
+    timed = [(guest.START if arm and row[0] == guest.INIT else at, row) for row in rows]
+    timed.sort(key=lambda pair: pair[0])
     if restart is not None:
         # The guest restores the selected rate and the standby DMA table
         # after STOP. Leave the persistent tables and instructions alone.
@@ -110,12 +116,12 @@ def movie_profile(fps, at, size=FHD, compact=False, restart=None):
                    for when, (address, before, after, reason) in timed)
 
 
-def check_capture(vpu, counters, ratio, fps, seconds, takes=1):
+def check_capture(vpu, counters, ratio, fps, seconds, takes=1, arm=False):
     """Independently require guest requests, clock, frame count and a clean drain."""
     rate = RATES[fps]
     period = 54000000 / rate
     expected = round(rate) * seconds
-    budget = 1 if fps == '29.97' else CPU_BUDGET[fps]
+    budget = guest.BUDGET if arm else 1 if fps == '29.97' else CPU_BUDGET[fps]
     need(counters['receiver_period_ticks'] == period and ratio == [budget, 1],
          'Movie clock switch missing')
     need(counters['resz_jobs'] == takes * expected and

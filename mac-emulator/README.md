@@ -105,6 +105,21 @@ python3 -IB xlab/tests/test_movie.py
 
 `movie-probe` 在虚拟机设置中打开无镜头拍摄，再模拟全按快门。该场景保留早期的只观察模式，不启用编码器。请查看报告里的 `vpu`，特别是 `go`、`frames_seen` 和 `encoded`。出现计时器不能证明成功录像。详见[视频实验记录](../docs/MOVIE.md)。
 
+## 模拟 ARM 内录
+
+**2656×1494、30000/1001p、10-bit 4:2:2。** 仅用于 2.12 模拟相机的合成画面。Clang 在临时目录编译 ARMv7 源码，模拟相机的第 4 个 ARM 核在交帧前产生 H.264 High 4:2:2 Intra。2.12 应用执行快门启停、三轨 MOV 封装和虚拟卡写入。此选项不启动 x264，也不需要 x264 开发文件。需要上面的构建工具、支持 ARMv7 的 Clang、FFmpeg、ffprobe 和用于复核的 Swift。
+
+```sh
+python3 -IB mac-emulator/build.py --out out/movie-arm
+python3 -IB mac-emulator/record.py --build out/movie-arm --dat input/GXUP0005.DAT --arm-422 --seconds 5 --out runs/arm-demo
+python3 -IB mac-emulator/verify_422.py runs/arm-demo
+python3 -IB mac-emulator/verify_422.py --commands arm-minute
+```
+
+已缓存上游时，构建可加 `--offline --source mac-emulator/build/reference`。构建与输出目录都要使用新路径。`--arm-422` 自动选定尺寸、帧率、编号和紧凑缓冲区。每段 2–60 秒，可加 `--takes 2`。虚拟卡提取后会删除，留下 MOV、`screen.png`、`report.json` 和 `arm422.sha256`。最后一个文件每帧分别记录 RESZ 输入的可见样本摘要和 ARM 输出的压缩样本摘要，复核时请保留同一目录的全部文件。传录像目录会先对照逐帧记录，再由 AVFoundation 做整幅画面对照和精确跳转。传已收录的单个 MOV 时按[样片索引](examples/movie-arm422.json)核对。
+
+这条路径仅在模拟器里验证。逐行打包传输用同尺寸的 RESZ 模型，`0xf122` 是模拟器约定的已编码数据通道。模拟 CPU 预算为每周期 4 条指令，MOVDC 宽度字段扩展为 12 位。画面可精确预测的块只写预测模式，其余块写 I_PCM。每帧包最多 1 MiB，复杂画面可能超限。该实验未测试实体传感器、硬件编码器、存储卡或散热，不生成相机升级文件。
+
 ## 录制可播放的 MOV
 
 **新录制默认要求 10-bit 4:2:2。** 需要含本次补丁的构建、`cc`、`pkg-config`、支持 10 位输入的 libx264 开发文件、`ffmpeg` 和 `ffprobe`。使用 Homebrew 时可按需安装 `brew install pkgconf x264 ffmpeg`。先在仓库根目录运行下方检查。最后一项含实际编码与独立解码测试，若提示跳过 codec 测试，先补齐本机依赖。

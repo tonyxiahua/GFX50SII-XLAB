@@ -171,8 +171,9 @@ def check_avcc_422(config, level):
          and config[end+3] == 0x68, 'Invalid AVC picture parameter set')
 
 
-def check_idrs(data, index, packets, count):
+def check_idrs(data, index, packets, count, arm_units=None):
     """No overlapping video samples and no non-IDR pictures hidden by container flags."""
+    need(arm_units is None or len(arm_units) == count, 'Missing guest IDR evidence')
     previous_end = frames = 0
     for packet in packets:
         if packet['stream_index'] != index:
@@ -182,6 +183,10 @@ def check_idrs(data, index, packets, count):
              'Invalid or overlapping video sample')
         length, kind = struct.unpack_from('>IB', data, pos)
         need(length == size-4 and kind == 0x65, f'Expected one IDR at frame {frames+1}')
+        if arm_units is not None:
+            need(frames < count and size == arm_units[frames]['idr_bytes'] and
+                 hashlib.sha256(memoryview(data)[pos:pos+size]).hexdigest() == arm_units[frames]['idr_sha256'],
+                 f'Card sample differs from ARM IDR {frames+1}')
         previous_end = pos+size
         frames += 1
     need(frames == count, 'Incorrect IDR count')
@@ -384,9 +389,12 @@ def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
 
 
 def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0,
-                 chroma='422', fine=False):
+                 chroma='422', fine=False, arm_units=None):
     """Decode both streams and check display order, duration and picture changes."""
     level = level_for(size, fps, chroma)
+    if arm_units is not None:
+        import movie_arm422 as guest
+        need((size, fps, chroma) == (guest.SIZE, '29.97', '422'), 'Invalid ARM media profile')
     frame_id = frame_id or chroma == '422'
     validate_grain(grain_side, size, fps, encoded, frame_id, chroma, fine)
     w, h = SIZES[size]
@@ -404,7 +412,9 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
     data = path.read_bytes()
     check_headers(data, Fraction(encoded, 1) / rate, fps, (w, h), level if chroma == '422' else None)
     if chroma == '422':
-        check_idrs(data, v['index'], probe['packets'], encoded)
+        check_idrs(data, v['index'], probe['packets'], encoded, arm_units)
+    if arm_units is not None:
+        need(v.get('field_order') == 'progressive', 'Expected progressive ARM pictures')
     need(Fraction(v['avg_frame_rate']) == Fraction(v['r_frame_rate']) == rate,
          'Unexpected frame rate')
     need(v['level'] == level, 'Unexpected H.264 level')
@@ -429,6 +439,8 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
         'ffmpeg', '-nostdin', '-v', 'error', '-i', path, '-map', '0:v:0',
         '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], text=True).strip()
     need(digest.startswith('SHA256='), 'Missing video payload hash')
+    if arm_units is not None:
+        numbers['arm422'] = guest.check_pixels(path, arm_units)
     return dict(width=w, height=h, codec=v['codec_name'], pixel_format=v['pix_fmt'],
                 profile=v['profile'], bits_per_component=10 if chroma == '422' else 8,
                 h264_level=v['level'], timecode_base=base, timecode_samples=encoded,

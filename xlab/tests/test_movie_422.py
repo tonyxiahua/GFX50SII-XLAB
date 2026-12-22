@@ -159,10 +159,11 @@ class PublishedResults(unittest.TestCase):
         self.assertEqual(len(pairs), proof['totals']['two_take_sessions'])
         self.assertEqual(len(sessions), proof['totals']['sessions'])
         pin = json.loads((run.HERE / 'pin.json').read_bytes())
-        self.assertEqual(proof['current_build'], pin['patch_sha256'][:10])
+        # This archived set was produced by the host-codec builds.
+        self.assertEqual(proof['current_build'], pin['packed_patch_sha256'][:10])
         self.assertEqual({row['patch'] for row in proof['builds'].values()},
                          {pin['intra_patch_sha256'], pin['studio_patch_sha256'],
-                          pin['color_patch_sha256'], pin['patch_sha256']})
+                          pin['color_patch_sha256'], pin['packed_patch_sha256']})
         for s in sessions.values():
             w, h = g.SIZES[s['size']]
             self.assertEqual(s['host_chroma_bytes_per_frame'], 0 if 'packed_readback' in s else w*h)

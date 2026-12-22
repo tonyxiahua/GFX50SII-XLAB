@@ -2,6 +2,7 @@
 import struct
 
 from images import need
+import movie_arm422 as guest
 
 
 FHD = '1920x1080'
@@ -58,10 +59,16 @@ POOL_BYTES = sum(length * 16 for _, length, _ in ORIGINAL)
 FULL_SLOT = (24 << 20, 20 << 20)
 
 
-def buffer_layout(size, compact=False):
+def buffer_layout(size, compact=False, arm=False):
     need(size in SIZES, 'Unknown chart for frame buffers')
     need(not compact or size != FHD, 'FHD already uses its original buffers')
-    if size in (FHD, '2048x1080') and (compact or size == FHD):
+    if arm:
+        need(size == guest.SIZE and compact, 'ARM422 requires compact 2656x1494 slots')
+        name, slots = 'arm422', 8
+        lengths = [guest.SLOT, guest.SLOT + guest.PACKET]
+        need(ORIGINAL[0][0] + slots * sum(lengths) <= guest.CODE and
+             guest.SEQ + 4 <= ORIGINAL[0][0] + POOL_BYTES, 'ARM422 memory ranges overlap')
+    elif size in (FHD, '2048x1080') and (compact or size == FHD):
         name, slots = 'original', 16
         lengths = [row[1] for row in ORIGINAL]
     elif compact:
@@ -89,18 +96,18 @@ def pools(layout):
         base += length * layout['slots']
 
 
-def check_slot_pointers(size, dma, source, output):
-    layout = buffer_layout(size, compact=True)
+def check_slot_pointers(size, dma, source, output, arm=False):
+    layout = buffer_layout(size, compact=True, arm=arm)
     (src, a), (dst, b) = pools(layout)
     packed = range(src, src + a * layout['slots'], a)
-    y0l2 = range(dst, dst + b * layout['slots'], b)
-    need(dma in packed and source in packed and output in y0l2,
+    destinations = range(dst, dst + b * layout['slots'], b)
+    need(dma in packed and source in packed and output in destinations,
          'DMA or scaler left the expected movie frame pools')
 
 
-def geometry_rows(size, compact=False):
+def geometry_rows(size, compact=False, arm=False):
     """Guard all instruction and descriptor edits with their 2.12 originals."""
-    layout = buffer_layout(size, compact)
+    layout = buffer_layout(size, compact, arm=arm)
     if size == FHD:
         return []
     w, h = SIZES[size]
@@ -122,7 +129,11 @@ def geometry_rows(size, compact=False):
         (0x2501090, bytes.fromhex('1e3da013'), movw_r3(aligned(w, 6), 1), 'Packed source width'),
         (0x2501098, bytes.fromhex('383400e3'), movw_r3(h), 'Processed source height'),
     ]
-    if dma > 2048 or h > 2048:
+    if arm:
+        # Only the output width needs the twelfth bit. Leave height alone.
+        changes.append((0x11bd528, bytes.fromhex('1c10cae7'),
+                        bytes.fromhex('1c10cbe7'), '12-bit MOVDC width'))
+    elif dma > 2048 or h > 2048:
         # Explicitly model a 12th bit for this packed output only. No claim
         # about the implemented register width on a physical device.
         changes.append((0x11bd528, bytes.fromhex('1c10cae71318dae7'),
@@ -139,21 +150,22 @@ def geometry_rows(size, compact=False):
         return [row for row in changes if row[1] != row[2]]
     for stage, (base, length) in enumerate(pools(layout)):
         old, span, step = ORIGINAL[stage]
-        stride = y0l2 // 2 if stage else packed
+        stride = y0l2 // 2 if stage and not arm else packed
         need(lines * stride <= length, 'Insufficient simulated image storage')
         for slot in range(16):
             a, b = old + slot * span, base + (slot % layout['slots']) * length
             changes.append((0x26f27dc + 0x300 * stage + slot * 48,
                             struct.pack('<9I', a, a, 0, a, 0, span, step, 4096, 1088),
                             struct.pack('<9I', b, b, 0, b, 0, length, stride, stride, lines),
-                            'Virtual packed slot' if not stage else 'Virtual Y0L2 slot'))
+                            'Virtual packed slot' if not stage else
+                            'Packed output with ARM packet tail' if arm else 'Virtual Y0L2 slot'))
             if not stage:
                 changes.append((0x30f3ce8 + slot * 16, struct.pack('<III', a, 0, span),
                                 struct.pack('<III', b, 0, length), 'Packed slot at standby'))
     return [row for row in changes if row[1] != row[2]]
 
 
-def check_geometry(devices, size, compact=False):
+def check_geometry(devices, size, compact=False, arm=False):
     """Reject a larger label if the DMA, scaler or encoder still reports FHD."""
     w, h = SIZES[size]
     packed, y0l2 = strides(w)
@@ -166,21 +178,28 @@ def check_geometry(devices, size, compact=False):
     vpu = devices['xp4-mali-v61']
     previous = vpu.get('previous_movie', {})
     need((dma[2], dma[6], dma[52]) == (0x101, dims(padded, h), packed), 'Wrong MOVDC chart or stride')
-    expected = {0x0c: dims(source, h), 0x14: dims(w, h), 0x18: dims(w, output),
-                0x1c: 4096, 0x20: 4096, 0xd0: packed, 0xe4: y0l2}
+    if arm:
+        output = h
+    stride = packed if arm else y0l2
+    expected = {0x0c: dims(source, h), 0x14: dims(w, h), 0x18: dims(source if arm else w, output),
+                0x1c: 4096, 0x20: 4096, 0xd0: packed, 0xe4: stride}
+    if arm:
+        expected[8] = 0x111
     need(all(words[str(reg)] == value for reg, value in expected.items()), 'Wrong RESZ geometry')
     received = vpu['frames_seen'] + previous.get('frames_seen', 0)
     encoded = vpu['encoded'] + previous.get('encoded', 0)
-    need(vpu['movie_input'] == [w, h, 0x121, y0l2] and
+    need(vpu['movie_input'] == [w, h, guest.FRAME if arm else 0x121, stride] and
          (not previous or previous['movie_input'] == vpu['movie_input']) and
          scaler['jobs'] == received == encoded > 0,
          'Scaler and encoder disagree')
-    layout = buffer_layout(size, compact)
+    layout = buffer_layout(size, compact, arm=arm)
     if compact:
         need(dma[48] == words.get('192', 0) == words.get('212', 0) == 0,
              'Unexpected movie buffer address high bits')
-        check_slot_pointers(size, dma[49], words['196'], words['216'])
-    return dict(width=w, height=h, packed_stride=packed, y0l2_stride=y0l2,
+        check_slot_pointers(size, dma[49], words['196'], words['216'], arm=arm)
+    destination = (dict(packed_output_stride=packed, resz_format='0x111',
+                        scaler_output_width=source, height_bits=11) if arm else dict(y0l2_stride=y0l2))
+    return dict(width=w, height=h, packed_stride=packed, **destination,
                 dma_width=padded, scaler_input_width=source, scaler_output_height=output,
                 movdc_window_words=[dma[3], dma[5]], movdc_step_words=[dma[7], dma[8]],
                 dimension_bits=12 if max(padded, h) > 2048 else 11,

@@ -3,6 +3,7 @@ import re
 import struct
 
 from images import need
+import movie_arm422 as guest
 
 
 def word(data, offset):
@@ -14,7 +15,7 @@ def movie_from_card(card):
     return next(movies_from_card(card, 1))
 
 
-def movies_from_card(card, expected):
+def movies_from_card(card, expected, arm=False):
     """Follow directory entries and FAT chains. Never mount or repair the image."""
     need(expected in (1, 2), 'Expected one or two takes')
     length = card.seek(0, 2)
@@ -80,7 +81,7 @@ def movies_from_card(card, expected):
     need(len(matches) == len({p.rsplit('/', 1)[1] for p, _, _ in matches}) == expected,
          f'Expected {expected} distinct MOV file(s) in DCIM')
     for path, first, length_bytes in sorted(matches):
-        need(0 < length_bytes <= 256 << 20, 'Empty or oversized MOV')
+        need(0 < length_bytes <= (guest.LIMIT if arm else 256 << 20), 'Empty or oversized MOV')
         payload = b''.join(clusters(first, length_bytes))
         need(len(payload) >= length_bytes, 'Truncated MOV on virtual card')
         yield path, payload[:length_bytes]
