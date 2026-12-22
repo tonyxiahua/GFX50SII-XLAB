@@ -1,14 +1,14 @@
 {
   "upstream": "https://github.com/justjake/fujimod.git",
   "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-  "patch_sha256": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+  "patch_sha256": "7e990f5b9f17f1518bdfecdc09b6616b77186acf458897a69b692d22245339a7",
   "files": {
-    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "b0c6270afa24f300a4ca6e11cc5a48680b30501b5c7e5f077f3209eca113ce09",
+    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "0425002b6d275066f2d875a3245a944888dc1184291435ce1ff654c3ff3beaa0",
     "crates/emulator-exr2-serial/src/serial_dma.rs": "e6fd52c849943bc6773f980dcc40d7d44d09f6fa4c3312159c8b63a1f78e9def",
     "crates/emulator-ip/src/jpeg.rs": "3ad444a839da507271605a4f63a2aa3ac7073f5b1fdbb5832faec3e1ad09591c",
     "crates/emulator-sensor-input/src/sensor.rs": "faa34b06525c3fc841678de4594ad8273e8f9aab48942888b09229602bc4f0e6",
-    "crates/emulator-sensor-input/src/slvs.rs": "0a57eb9927140d00bce73276d86aefd67bd712a8decafd9b38c8b0e6a1ccc744",
-    "crates/emulator-xp4-board/src/catalog.rs": "bbf629d6b3253be2379399fae3b3bc3dda9933b18df9b54d74c03d397edd8782",
+    "crates/emulator-sensor-input/src/slvs.rs": "2076d22438336ee205e4e23882ce65de35038a7f73c59f9d68c8f9e6de585f76",
+    "crates/emulator-xp4-board/src/catalog.rs": "5987cb30b83536975b216ecfd3dd77c9805a073b07cd14ef0813db7d03ae8ef4",
     "crates/emulator-xp4-board/src/still.rs": "990e1f6f9ba0a76744a80b9e2efb7526cb211718a898310a39a49d68e0c267b1",
     "crates/emulator-xp4-io/src/checksum_power_serial.rs": "c75f3365cc4a01137d2f39d12af3be3722b27ef196aa37ba3398c2dc096f7461",
     "crates/emulator-xp4-io/src/register_bank.rs": "a9d6ec0d2124127ecc56d6e15dbebab3f30724e9daccdc128d8a996f7e1639c2",
@@ -22,13 +22,15 @@
     "catalog/firmware/gfx50s2/2.12/firmware.json": "f1bbcde8a288ba2a2743112c92eb1141b310b514219a6df8d0ac055f4ee18a92",
     "configurations/emulator/gfx50s2-212/run.json": "759ac36a30f552e2ad197f24ff245f63a2ccb0141fce42467d28aa6f38690358",
     "crates/emulator-xp4-io/src/face_detector.rs": "f29f2b77ae2fae33f645559fc9b50ebd296ce1cd35ade9764e1e2cfb7503e9c5",
-    "crates/emulator-xp4-video/src/mali_v61.rs": "a2f6430255c483b39c106ddfba6e497efa07b72d8cd2118386f7c8a7d0291be6",
+    "crates/emulator-xp4-video/src/mali_v61.rs": "de8cf69ca2ec3f231c860f76bb12179d49f4ae74e97f9fb8d8738734a977d96b",
     "crates/emulator-xp4-video/Cargo.toml": "410362273bb764e4d1e03c5942fa90222af640e37403eb240fb5efca1b59341e",
     "Cargo.lock": "51d6560c104ec57c17112e96db63bebf04458f1e0aa63d2a33667abb345f490d",
-    "crates/emulator-xp4-board/src/devices.rs": "bca29184651c4df4a373bce59e5471d29f4665f75b5ae586c010617b990f31fb",
-    "crates/emulator-xp4-display/src/movdc.rs": "77c227b5cdaba2b028927adcf5269f593576db633aafa0c3dc8ad9753c48506f",
-    "crates/emulator-xp4-board/src/device_build.rs": "6fac23e1373441f989a4b8ee8ce4f97557755e20a01aa01cda0f8602fe82b060",
-    "crates/emulator-xp4-board/src/definition.rs": "2ae28d8f807f0b2ff4ad391536fdc6eef1d8b5a41e65c59494dc1c5babfc4b4c"
+    "crates/emulator-xp4-board/src/devices.rs": "c1a84bde579984cbc89da32abadd787af80e8ce10500a581c221396938eb9812",
+    "crates/emulator-xp4-display/src/movdc.rs": "dd33fec202c55914e70b68223d5cf3bd91a88c3a856ed96e8b6009b9625953f9",
+    "crates/emulator-xp4-board/src/device_build.rs": "43060765d18ff1af52169c7617ff944552d1cf6e6ba18e25e69f8045686c88d6",
+    "crates/emulator-xp4-board/src/definition.rs": "3dc870ce53f5a756f2f57e01a3716ec10026223f8e19bcea261fe1911c30ea4a",
+    "crates/emulator-cpu/src/timeline.rs": "d95fc10a5e43e5fc36bf2036e0778484e3bf57a2186227c5487497f77741565c",
+    "crates/emulator/src/board/mod.rs": "ed8ecffe9cc0b2b323c65ae1f35ebc128be3255e927f2bb206351ff2eac29d6e"
   },
   "submodules": {
     "crates/emulator-cpu-dynarmic/vendor/dynarmic": "b3ef2bf93ee65c7f159f66ef9ff7bbafc7562dec",
@@ -46,5 +48,6 @@
     "crates/emulator-cpu-unicorn/vendor/unicorn/docs/Unicorn_Engine_Documentation": "db5434ad4e40c6657766aa6a54eafd92af38192e"
   },
   "previous_patch_sha256": "eab1b27adf01760358d11b1791a610460da3ea4a837b4f47b4c174cf11c82ec8",
-  "probe_patch_sha256": "db65e856dae30d5e05664c4af8c29f6e7f5af21830fb58a60928d1614466afe9"
+  "probe_patch_sha256": "db65e856dae30d5e05664c4af8c29f6e7f5af21830fb58a60928d1614466afe9",
+  "record_patch_sha256": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726"
 }

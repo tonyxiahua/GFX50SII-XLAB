@@ -105,12 +105,12 @@ def session_env(scene):
     return env
 
 
-def replay(cli, directory, env):
+def replay(cli, directory, env, timeout=480):
     """Read the emulator trace locally. Hide only its repetitive scaler log."""
     trace = directory / 'trace.json'
     with trace.open('wb') as f:
         result = subprocess.run(cli, cwd=directory, env=env, stdout=f,
-                                stderr=subprocess.PIPE, timeout=480)
+                                stderr=subprocess.PIPE, timeout=timeout)
     for line in result.stderr.decode('utf-8', errors='replace').splitlines():
         if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
             print(line, file=sys.stderr)
@@ -160,9 +160,11 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    need(meta['commit']==spec['commit'] and (current or legacy or meta['patch']==spec['probe_patch_sha256'])
+    recorder = current or meta['patch'] == spec['record_patch_sha256']
+    need(meta['commit']==spec['commit'] and (recorder or legacy or meta['patch']==spec['probe_patch_sha256'])
          and meta['executable']==sha(exe.read_bytes()),'Build does not match its receipt or the project pin.')
-    need(scene != 'record' or current, 'Recording requires a build with the GFX50S II recording model.')
+    need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
+    need(scene != 'hfr' or current, 'High-speed recording requires the new clock model.')
     need(not legacy or scene not in MOVIE_SCENES,
          'Movie scenes need the XP4 audio model. Rebuild in a new folder and pass --build.')
     return exe,meta

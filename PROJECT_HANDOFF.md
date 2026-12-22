@@ -34,7 +34,7 @@
 - `movie-probe` 先打开虚拟“无镜头拍摄”，再进入视频全按快门。该探针开启 XP4 队列应答，禁用预制码流。原厂与 R23 各收到 11 条请求，含 4 条 SET_OPTION 和 GO，均为零输入图像帧。原厂延长观察仍为零。证据在 `runs/movie-final-probe*/` 和 [运行摘要](mac-emulator/examples/movie-checks.json)。这是仅观察模式的历史对照。
 - 此时尚无可验收的 MOV，后续见下。
 
-## 当前任务 · 2026-12-21 首帧和录像
+## 2026-12-21 首帧和录像
 
 机主要求先解决首帧并录出能播放的 MOV，再沿五个方向开发，帧率方向加试 120 fps。仍只做 Mac 和模拟器。本轮没有改 DAT 或试机包，没有接真机或写实体卡。请先读[视频实验](docs/MOVIE.md)。
 
@@ -43,6 +43,18 @@
 - 五个方向保留为 800T 视频效果、提高码率、2.7K 30p、1080p 60 / 120 fps、4K / Open Gate。8T 可选，彩条的 H.264 样本和 STD 相同。3003 参数 10 的第二个字 50855936 是码率候选，实际模拟视频约 1.7 Mbps。高分辨率需先查宽度字段、分块及帧缓冲分配。
 - 只提高 MOVDC 到 60 或 120 Hz，三秒均为 90 帧。同时提高模拟传感器时序，60 Hz 未启动，120 Hz 送达 19 帧后无 STOP。两次快门各延后两秒，60 Hz 仍未启动，120 Hz 送达 17 帧后无 STOP。均未实现高速录制，不能推断实机上限。证据在 `runs/accept/record-*`、`runs/stress-final/record-*`、`runs/shift-final/record-*` 和[验收摘要](mac-emulator/examples/record-checks.json)。探针对照 `runs/rec11/record-probe` 仍为零帧。
 - 旧的 `mac-emulator/build`、`out/movie-build` 不支持录制。新工具不导出卡镜像、固件内存或原始跟踪。只在忽略目录保留本地构建、样片、截图与验收数据。
+
+## 当前任务 · 2026-12-21 1080p 60 / 120 fps
+
+按机主要求先打通 60，再处理 120 只送达十几帧的问题。下列结果全部来自 Mac 模拟器。DAT 和 R23 试机 ZIP 未改动，未接相机、未写实体卡、未生成高速刷机包。
+
+- **录制入口**　先读[高速录制命令](mac-emulator/README.md#录制-1080p-60-和-120-fps)和[实验记录](docs/MOVIE.md#1080p-高速录制)。使用 `python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --fps 120 --frame-id --seconds 120 --out runs/new-test`，改 `--fps 60` 测 60。每次使用新目录。默认仍是 29.97，`--fps 59.94` 单独处理。旧 `out/rec-build` 可录默认档。
+- **长录制**　原厂基线两分钟实测 60 档 7200 帧、120 档 14400 帧，逐帧完整，音视频时长和时间码匹配。两档支持 2 至 120 秒。保留的本地构建为 `out/hfr`，每次录制需要几倍于模拟时长的运行时间。
+- **证据目录**　`runs/hfr-validation/<配置>-<帧率>-<快门间隔秒数>/` 保存原片、停录画面和报告，`logs/*.av` 是独立的 AVFoundation 验收。长片在两次独立构建中逐字节相同。菜单和探针回归在 `runs/hfr-regression/`，10 个场景的截图都匹配既有基准。目录均由 Git 忽略。
+- **对照旧故障**　`--stress-hz 120 --stress-sensor` 只测量，普通和延时两种情况仍可重现 19 和 17 帧无 STOP。录制用 `--fps`。同样延后两秒，整数 60/120 在三秒内分别完成 180/360 帧。避免把全部原因归结为中断。
+- **代码入口**　`mac-emulator/movie_profile.py` 定义 2.12 临时内存设置和计时指令，按原值核对。待机后才切换模拟接收器和预览时钟。适配补丁同步 MOVDC、调整模拟 CPU 指令预算、统计首帧至末帧的队列吞吐。每组仍为 60 帧，120 档每组 0.5 秒、24000 个 PCM 样本。整数档的时间码逐帧递增。改上游补丁时同步更新 `pin.json` 的补丁和文件摘要。
+- **验证**　原厂 STD、R23 选 8T 均通过一分钟 60/120 档测试，按序读回 3600/7200 个不同画面。R23 STD 与 8T 各录五秒。固件把 MOV 写到虚拟 FAT32，由 `movie_card.py` 原样取出。`movie_checks.py` 用 FFmpeg 检查画面、逐包时间、PCM 和时间码。`check_movie.swift` 通过 AVFoundation 独立解码和逐帧跳转。验收范围见[精简数据](mac-emulator/examples/hfr-checks.json)。
+- **边界**　模拟输入是带移动白线的彩条，编号写在缩放之前。音频为静音。Mac 的 OpenH264 编码每一帧，使用额外的模拟 CPU 预算。R23 的菜单选择路径正常，同档 STD 和 8T 的彩条 H.264 摘要相同。没有高速 RAW 读出、实机编码、胶片效果、温升或 HDMI 证据。停录后界面可能回到 29.97。
 
 ## 此前的照片开发方向（保留待办）
 
@@ -59,12 +71,13 @@
 
 ## TODO
 
-1. 视频先在正常待机后再提速，核对缩放完成与下一条 3001 之间的中断应答、缓冲回收和音视频队列。把帧率参数与传感器时序分开验证。按视频实验表继续其余方向。照片方向仍可从构图线和遮幅开始（`0x88c400` 一带是菜单文字）。
+1. 高速视频后续可测试同一会话连续启停，拆分 CPU 预算和各外设时序对吞吐的影响。按视频实验表继续 800T 视频效果、码率、2.7K 30p 和 4K / Open Gate。照片方向仍可从构图线和遮幅开始（`0x88c400` 一带是菜单文字）。
 2. 查 `FFINIT.BIN`：它怎么读 `FFBOOT.BIN`、长度能否加大、CRC 怎么校验。目前没有读过。
 3. 首页和发布说明里的下载链接还指向 `GrauArchive/GFX50SII-800T`。
 
 ## 证据入口
 
+- `python3 -IB xlab/tests/test_hfr.py`（无需固件，高速时钟、编号、队列、音视频与时间码）
 - `python3 -IB xlab/tests/test_record.py`（无需固件，虚拟卡、双快门、逐帧色条、队列时序）
 - `python3 -IB xlab/tests/test_movie.py`（无需固件，只测脚本与报告）
 - `python3 -IB xlab/pack.py verify input/r23/GFX50SII-2.12-R23-800T-RC1.zip`

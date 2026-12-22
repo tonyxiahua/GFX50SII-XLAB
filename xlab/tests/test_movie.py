@@ -115,7 +115,12 @@ class MovieTests(unittest.TestCase):
             run.check_build(d, 'movie-probe')
             with self.assertRaisesRegex(ValueError, 'Recording'):
                 run.check_build(d, 'record')
+            write(pin['record_patch_sha256'])
+            run.check_build(d, 'record')
+            with self.assertRaisesRegex(ValueError, 'High-speed'):
+                run.check_build(d, 'hfr')
             write(pin['patch_sha256'])
+            run.check_build(d, 'hfr')
             run.check_build(d, 'record')
             run.check_build(d, 'movie')
             (d / 'fujimod-emulator').write_bytes(b'changed')

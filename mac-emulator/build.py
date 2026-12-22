@@ -30,12 +30,20 @@ def run(args, cwd, env):
     subprocess.run([str(x) for x in args], check=True, cwd=cwd, env=env)
 
 
+def source_git(*args):
+    # This CLI uses none of the upstream LFS models, RAFs or profile archives.
+    # SKIP_SMUDGE alone still launches git-lfs, which may no longer be installed.
+    # Keep the tracked pointers, with overrides scoped to this git invocation.
+    return ['git', '-c', 'filter.lfs.required=false', '-c', 'filter.lfs.process=',
+            '-c', 'filter.lfs.smudge=', *args]
+
+
 def archive(src, revision, dest, env):
     obj = subprocess.check_output(['git','rev-parse','--verify',revision+'^{commit}'], cwd=src, env=env)
     need(obj.decode().strip()==revision, 'Missing pinned commit '+revision)
     dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryFile(dir=dest.parent) as data:
-        subprocess.run(['git','archive','--format=tar',revision],cwd=src,stdout=data,check=True,env=env)
+        subprocess.run(source_git('archive','--format=tar',revision),cwd=src,stdout=data,check=True,env=env)
         data.seek(0)
         subprocess.run(['/usr/bin/tar','-xf','-'],cwd=dest,stdin=data,check=True,env=env)
 
@@ -67,8 +75,8 @@ def main():
         run(['git','init','--quiet',src],out,env)
         run(['git','remote','add','origin',URL],src,env)
         run(['git','fetch','--depth=1','origin',REV],src,env)
-        run(['git','checkout','--detach',REV],src,env)
-        run(['git','submodule','update','--init','--recursive'],src,env)
+        run(source_git('checkout','--detach',REV),src,env)
+        run(source_git('submodule','update','--init','--recursive'),src,env)
     tree=out/'src'
     archive(src,REV,tree,env)
     for name,revision in sorted(PIN['submodules'].items()):

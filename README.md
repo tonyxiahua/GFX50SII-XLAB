@@ -34,7 +34,7 @@
 | 想做的事 | 需要准备的东西 |
 | --- | --- |
 | [看原厂中文菜单](mac-emulator/README.md) | Apple Silicon Mac、开发工具和自备的原厂 2.12 DAT |
-| [视频取景、录制模拟 MOV 和帧率实验](docs/MOVIE.md) | 具备音频 DMA 模型的新版 Mac 模拟器、原厂 2.12 DAT，可选 R23 |
+| [模拟器录制 1080p MOV，含 60 和 120 fps](docs/MOVIE.md) | 新版 Mac 模拟器、原厂 2.12 DAT 和 FFmpeg，可选 R23。高速档仅限模拟器 |
 | [看 8T 选项与光晕开关](mac-emulator/README.md#r23) | 同上，另加下载的 R23 RC1 试机 ZIP |
 | [测光晕算法](r23/README.md) | 独立合成测试，无需固件或相机 |
 | [从旧包复核发布文件](r23/README.md) | 仅此可选开发工具需要指定的 R19S、R20、R21 或 R22 |
@@ -43,6 +43,7 @@
 
 ```sh
 python3 -IB r23/tests/test_update.py
+python3 -IB xlab/tests/test_hfr.py
 ```
 
 测试不接设备、不下载固件。试拍遇到问题，可按[反馈模板](.github/ISSUE_TEMPLATE/feedback.md)提供版本、设置和症状。请勿上传原始固件、机身备份、内存快照或含个人信息的照片。

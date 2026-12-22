@@ -1,0 +1,577 @@
+{
+  "date": "2026-12-21",
+  "scope": "GFX50S II 2.12 simulator only. Synthetic MOVDC bars, host OpenH264 IDR, virtual 48 kHz stereo 24-bit silence. No camera or physical card.",
+  "build": {
+    "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+    "patch": "7e990f5b9f17f1518bdfecdc09b6616b77186acf458897a69b692d22245339a7",
+    "executable": "2879cf06b69f294f4a902e85dd50829ccf47c7dc004c9305179b294a9fb822ce"
+  },
+  "profiles": "stock = 2.12 STD, r23 = R23 STD, 8t = R23 with 8T selected. Keys are profile-fps-shutter_seconds. Integer modes use non-drop timecode. ID ranges include both endpoints.",
+  "checks": "Every file passed FFmpeg decode, colour, motion, per-packet timing, timecode and PCM checks. AVFoundation independently decoded every frame and checked sample times, PCM length and timecode. Seeks count exact-time requests. Numbered charts also passed sequential DMA IDs and distinct frame hashes.",
+  "recordings": {
+    "8t-120-5": {
+      "fps": "120/1",
+      "seconds": 5.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.0195,
+      "interval_ms": [
+        7.545,
+        9.044
+      ],
+      "go_to_first_ms": 199.785,
+      "resz": 600,
+      "encoded": 600,
+      "stop": true,
+      "decoded": 600,
+      "motion_steps": 599,
+      "distinct_images": 240,
+      "payload_sha256": "3ecf6152645123ef2345468ffb8d39a8d9e50e877f562d9a1047943fd62392af",
+      "timecode_base": 120,
+      "timecode_samples": 600,
+      "pcm_per_channel": 240000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "60c7b8eebdd0a43ed02c9cde9743e2b2b303fbff71549e212cc9f7767a7aee9f"
+    },
+    "8t-120-60": {
+      "fps": "120/1",
+      "seconds": 60.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.0017,
+      "interval_ms": [
+        7.332,
+        9.302
+      ],
+      "go_to_first_ms": 199.785,
+      "resz": 7200,
+      "encoded": 7200,
+      "stop": true,
+      "decoded": 7200,
+      "motion_steps": 7199,
+      "distinct_images": 7200,
+      "dma_ids": [
+        659,
+        7858
+      ],
+      "payload_sha256": "e4d760cdb945ae238ef76a1e5aa2e1188fc30a65cb853b2210a0adfb37bb0e0e",
+      "timecode_base": 120,
+      "timecode_samples": 7200,
+      "pcm_per_channel": 2880000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "e5d56151ee4c4a2ec82d8e48345241d02d0fa087b28d024cc642f5b8773ffd92"
+    },
+    "8t-60-5": {
+      "fps": "60/1",
+      "seconds": 5.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 60.0006,
+      "interval_ms": [
+        14.987,
+        18.417
+      ],
+      "go_to_first_ms": 274.88,
+      "resz": 300,
+      "encoded": 300,
+      "stop": true,
+      "decoded": 300,
+      "motion_steps": 299,
+      "distinct_images": 240,
+      "payload_sha256": "b92330fc8ea3e7af25fb60e612e57b30f4df8442e470c323ca4115b74e9230d6",
+      "timecode_base": 60,
+      "timecode_samples": 300,
+      "pcm_per_channel": 240000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "be51ddc8da804e4a0d5da51a45e0dd684701646fc41507f8e254c03c6275f6a2"
+    },
+    "8t-60-60": {
+      "fps": "60/1",
+      "seconds": 60.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 60.0,
+      "interval_ms": [
+        14.884,
+        18.548
+      ],
+      "go_to_first_ms": 274.88,
+      "resz": 3600,
+      "encoded": 3600,
+      "stop": true,
+      "decoded": 3600,
+      "motion_steps": 3599,
+      "distinct_images": 3600,
+      "dma_ids": [
+        659,
+        4258
+      ],
+      "payload_sha256": "ad6c309906083a56009461dbf77338f4574ff81c550df79258a4ac2963cb7dba",
+      "timecode_base": 60,
+      "timecode_samples": 3600,
+      "pcm_per_channel": 2880000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "9d096cf452322eda98b20943af87fbdcac1dcf3d2de6345da8f6acc36a24b035"
+    },
+    "r23-120-5": {
+      "fps": "120/1",
+      "seconds": 5.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.0214,
+      "interval_ms": [
+        7.475,
+        9.06
+      ],
+      "go_to_first_ms": 198.165,
+      "resz": 600,
+      "encoded": 600,
+      "stop": true,
+      "decoded": 600,
+      "motion_steps": 599,
+      "distinct_images": 240,
+      "payload_sha256": "3ecf6152645123ef2345468ffb8d39a8d9e50e877f562d9a1047943fd62392af",
+      "timecode_base": 120,
+      "timecode_samples": 600,
+      "pcm_per_channel": 240000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "8687ba68adcc26ea4201ec0bdebf411e30f044040b06d0dbf12ec4ba362625a1"
+    },
+    "r23-60-5": {
+      "fps": "60/1",
+      "seconds": 5.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 59.9998,
+      "interval_ms": [
+        14.958,
+        18.454
+      ],
+      "go_to_first_ms": 273.797,
+      "resz": 300,
+      "encoded": 300,
+      "stop": true,
+      "decoded": 300,
+      "motion_steps": 299,
+      "distinct_images": 240,
+      "payload_sha256": "b92330fc8ea3e7af25fb60e612e57b30f4df8442e470c323ca4115b74e9230d6",
+      "timecode_base": 60,
+      "timecode_samples": 300,
+      "pcm_per_channel": 240000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "31b26b21149574d494ae9f575b122e4c2798859c153c36b8198c91b6f6c482ad"
+    },
+    "stock-120-12": {
+      "fps": "120/1",
+      "seconds": 12.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.0075,
+      "interval_ms": [
+        7.586,
+        8.989
+      ],
+      "go_to_first_ms": 198.225,
+      "resz": 1440,
+      "encoded": 1440,
+      "stop": true,
+      "decoded": 1440,
+      "motion_steps": 1439,
+      "distinct_images": 240,
+      "payload_sha256": "6b0bf4752a995f452ff55e2fe74240e4cf85277da59ef184bff903d3b3c077b4",
+      "timecode_base": 120,
+      "timecode_samples": 1440,
+      "pcm_per_channel": 576000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "52ff57f62beebcd62ab30f4c8f4282b2af00086305a67adb14617490388f5494"
+    },
+    "stock-120-120": {
+      "fps": "120/1",
+      "seconds": 120.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.0008,
+      "interval_ms": [
+        7.487,
+        9.124
+      ],
+      "go_to_first_ms": 198.225,
+      "resz": 14400,
+      "encoded": 14400,
+      "stop": true,
+      "decoded": 14400,
+      "motion_steps": 14399,
+      "distinct_images": 14400,
+      "dma_ids": [
+        658,
+        15057
+      ],
+      "payload_sha256": "c8c77e10a1785f122b10fcc03e5b54fb5c63a9af1ce0f93460eeada7f1bb9b6a",
+      "timecode_base": 120,
+      "timecode_samples": 14400,
+      "pcm_per_channel": 5760000,
+      "avfoundation_exact_seeks": 19,
+      "movie_sha256": "8d8d29123fc08b173cca508e36acf3b1ac50ddbad0d46de87be50d87967384aa"
+    },
+    "stock-120-2": {
+      "fps": "120/1",
+      "seconds": 2.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.046,
+      "interval_ms": [
+        7.589,
+        8.951
+      ],
+      "go_to_first_ms": 198.225,
+      "resz": 240,
+      "encoded": 240,
+      "stop": true,
+      "decoded": 240,
+      "motion_steps": 239,
+      "distinct_images": 240,
+      "dma_ids": [
+        658,
+        897
+      ],
+      "payload_sha256": "299636eec8cbb22f5626e078d38eedb5d97b60646b11bff54a0d87369a85e184",
+      "timecode_base": 120,
+      "timecode_samples": 240,
+      "pcm_per_channel": 96000,
+      "avfoundation_exact_seeks": 14,
+      "movie_sha256": "6a1302f895fa36db1ee2ef302486efd24d973f39807da1ef8394e9af853c2e47"
+    },
+    "stock-120-3": {
+      "fps": "120/1",
+      "seconds": 3.0,
+      "shutter_delay_ms": 2000,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.029,
+      "interval_ms": [
+        7.599,
+        8.887
+      ],
+      "go_to_first_ms": 196.78,
+      "resz": 360,
+      "encoded": 360,
+      "stop": true,
+      "decoded": 360,
+      "motion_steps": 359,
+      "distinct_images": 360,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "payload_sha256": "7c91be3211781b33932537c84bcbc2e5db3e6180cbcb270e3636d0891b7e2197",
+      "timecode_base": 120,
+      "timecode_samples": 360,
+      "pcm_per_channel": 144000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "166bc682cb8acd01528aa009a1a96b602de69543f8bf0ff3b4318f6c1faacf7f"
+    },
+    "stock-120-60": {
+      "fps": "120/1",
+      "seconds": 60.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 450000,
+      "instructions_per_tick": 4,
+      "queue_hz": 120.0015,
+      "interval_ms": [
+        7.527,
+        9.124
+      ],
+      "go_to_first_ms": 198.225,
+      "resz": 7200,
+      "encoded": 7200,
+      "stop": true,
+      "decoded": 7200,
+      "motion_steps": 7199,
+      "distinct_images": 7200,
+      "dma_ids": [
+        658,
+        7857
+      ],
+      "payload_sha256": "a1b10f061aebf071d3a0fe3f823fa80f0fe5d80a9a31d45ccfc669575b5ac671",
+      "timecode_base": 120,
+      "timecode_samples": 7200,
+      "pcm_per_channel": 2880000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "2656e1e24d22e3f58260e6eb1b4d947a05e6a1a8cf742c4d95991708f231d0b1"
+    },
+    "stock-29.97-3": {
+      "fps": "30000/1001",
+      "seconds": 3.003,
+      "shutter_delay_ms": 0,
+      "go_to_first_ms": 437.986,
+      "resz": 90,
+      "encoded": 90,
+      "stop": true,
+      "decoded": 90,
+      "motion_steps": 89,
+      "distinct_images": 90,
+      "payload_sha256": "e8d07bf3c0939097ef614a86a3e8adba9e107ed4cb69462bcb2220df202688e7",
+      "timecode_base": 30,
+      "timecode_samples": 90,
+      "pcm_per_channel": 144144,
+      "avfoundation_exact_seeks": 13,
+      "movie_sha256": "a9f9283ce28312815c2085eb5bd0dde6b507917633faf03aff73a77676363dcb"
+    },
+    "stock-59.94-12": {
+      "fps": "60000/1001",
+      "seconds": 12.012,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900900,
+      "instructions_per_tick": 2,
+      "queue_hz": 59.9412,
+      "interval_ms": [
+        14.635,
+        18.658
+      ],
+      "go_to_first_ms": 273.219,
+      "resz": 720,
+      "encoded": 720,
+      "stop": true,
+      "decoded": 720,
+      "motion_steps": 719,
+      "distinct_images": 720,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "payload_sha256": "dcb28e2ab62301dbdbb0069a029e69e147aaf8c204f098e5fd15f964e3aea7e2",
+      "timecode_base": 30,
+      "timecode_samples": 720,
+      "pcm_per_channel": 576576,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "f240e6fd43061368d1654d2aeab372e25302412b1236eff526495401a1d86191"
+    },
+    "stock-59.94-2": {
+      "fps": "60000/1001",
+      "seconds": 2.002,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900900,
+      "instructions_per_tick": 2,
+      "queue_hz": 59.9456,
+      "interval_ms": [
+        14.644,
+        18.322
+      ],
+      "go_to_first_ms": 273.219,
+      "resz": 120,
+      "encoded": 120,
+      "stop": true,
+      "decoded": 120,
+      "motion_steps": 119,
+      "distinct_images": 120,
+      "dma_ids": [
+        658,
+        777
+      ],
+      "payload_sha256": "74ace40f6ef8b1162dd9c306f939d440a21372de52c8a1ef5ac0a02cf9e15e75",
+      "timecode_base": 30,
+      "timecode_samples": 120,
+      "pcm_per_channel": 96096,
+      "avfoundation_exact_seeks": 12,
+      "movie_sha256": "2e229c64159e33a9baabe4e364021dd6bd8028909306ee22d7be0c1685fd2d05"
+    },
+    "stock-59.94-3": {
+      "fps": "60000/1001",
+      "seconds": 3.003,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900900,
+      "instructions_per_tick": 2,
+      "queue_hz": 59.9447,
+      "interval_ms": [
+        14.594,
+        18.32
+      ],
+      "go_to_first_ms": 273.219,
+      "resz": 180,
+      "encoded": 180,
+      "stop": true,
+      "decoded": 180,
+      "motion_steps": 179,
+      "distinct_images": 180,
+      "payload_sha256": "df8fc5ea54239fdedbbd7ac39fb200a0646a9030ba60c5e5a835dc4457c1a31b",
+      "timecode_base": 30,
+      "timecode_samples": 180,
+      "pcm_per_channel": 144144,
+      "avfoundation_exact_seeks": 15,
+      "movie_sha256": "5ea1921f76f128e97d675b2109133018aeb6d9c06ab256fb7c4f16b2cd3bb497"
+    },
+    "stock-60-12": {
+      "fps": "60/1",
+      "seconds": 12.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 60.0003,
+      "interval_ms": [
+        14.937,
+        18.458
+      ],
+      "go_to_first_ms": 272.321,
+      "resz": 720,
+      "encoded": 720,
+      "stop": true,
+      "decoded": 720,
+      "motion_steps": 719,
+      "distinct_images": 240,
+      "payload_sha256": "62e3f54ddeb6e19ef29264b3b92538057a77196a0e3f652d58a33e512e0fa7f6",
+      "timecode_base": 60,
+      "timecode_samples": 720,
+      "pcm_per_channel": 576000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "0b69ded7e460a1c20a2c9463655fb4c6fa2bd0abdb3342cec93a1284009807f7"
+    },
+    "stock-60-120": {
+      "fps": "60/1",
+      "seconds": 120.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 60.0001,
+      "interval_ms": [
+        14.809,
+        18.598
+      ],
+      "go_to_first_ms": 272.321,
+      "resz": 7200,
+      "encoded": 7200,
+      "stop": true,
+      "decoded": 7200,
+      "motion_steps": 7199,
+      "distinct_images": 7200,
+      "dma_ids": [
+        658,
+        7857
+      ],
+      "payload_sha256": "a1b10f061aebf071d3a0fe3f823fa80f0fe5d80a9a31d45ccfc669575b5ac671",
+      "timecode_base": 60,
+      "timecode_samples": 7200,
+      "pcm_per_channel": 5760000,
+      "avfoundation_exact_seeks": 19,
+      "movie_sha256": "b77a2dc8ab52062003acb67f1df1b6bfc76e9c42572bed1b53ce0848f119a1b3"
+    },
+    "stock-60-2": {
+      "fps": "60/1",
+      "seconds": 2.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 59.9992,
+      "interval_ms": [
+        15.655,
+        18.046
+      ],
+      "go_to_first_ms": 272.321,
+      "resz": 120,
+      "encoded": 120,
+      "stop": true,
+      "decoded": 120,
+      "motion_steps": 119,
+      "distinct_images": 120,
+      "dma_ids": [
+        658,
+        777
+      ],
+      "payload_sha256": "74ace40f6ef8b1162dd9c306f939d440a21372de52c8a1ef5ac0a02cf9e15e75",
+      "timecode_base": 60,
+      "timecode_samples": 120,
+      "pcm_per_channel": 96000,
+      "avfoundation_exact_seeks": 12,
+      "movie_sha256": "a475afa7254611c7b8766f536dea19e679fb0567006d207c9ac69b7626424656"
+    },
+    "stock-60-3": {
+      "fps": "60/1",
+      "seconds": 3.0,
+      "shutter_delay_ms": 2000,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 60.0334,
+      "interval_ms": [
+        15.257,
+        18.273
+      ],
+      "go_to_first_ms": 273.141,
+      "resz": 180,
+      "encoded": 180,
+      "stop": true,
+      "decoded": 180,
+      "motion_steps": 179,
+      "distinct_images": 180,
+      "dma_ids": [
+        658,
+        837
+      ],
+      "payload_sha256": "75d108d3caa4546c8dce41ea52b225cebd8ca0c7a01da6b59e18d4c6e6bdc93f",
+      "timecode_base": 60,
+      "timecode_samples": 180,
+      "pcm_per_channel": 144000,
+      "avfoundation_exact_seeks": 15,
+      "movie_sha256": "680317e6b0de6e1cae31ca16fcbb5551f656ea54ca50df6ecdafb6d744cb24a9"
+    },
+    "stock-60-60": {
+      "fps": "60/1",
+      "seconds": 60.0,
+      "shutter_delay_ms": 0,
+      "receiver_ticks": 900000,
+      "instructions_per_tick": 2,
+      "queue_hz": 60.0001,
+      "interval_ms": [
+        14.809,
+        18.598
+      ],
+      "go_to_first_ms": 272.321,
+      "resz": 3600,
+      "encoded": 3600,
+      "stop": true,
+      "decoded": 3600,
+      "motion_steps": 3599,
+      "distinct_images": 3600,
+      "dma_ids": [
+        658,
+        4257
+      ],
+      "payload_sha256": "64c707579707adb068f5d0db71a844efae1601b5f3a4c9f1f9044d38d4c27b30",
+      "timecode_base": 60,
+      "timecode_samples": 3600,
+      "pcm_per_channel": 2880000,
+      "avfoundation_exact_seeks": 17,
+      "movie_sha256": "8bc0b8a5ca1b1e8a58720bd098181081a62d43b709e32deaaeb9cfcc1c1c6b97"
+    }
+  },
+  "stress_sensor_controls": {
+    "stress-120-0": {
+      "requested_hz": 120,
+      "shutter_delay_ms": 0,
+      "frames": 19,
+      "stop": false,
+      "status": "no_stop"
+    },
+    "stress-120-2000": {
+      "requested_hz": 120,
+      "shutter_delay_ms": 2000,
+      "frames": 17,
+      "stop": false,
+      "status": "no_stop"
+    },
+    "stress-60": {
+      "requested_hz": 60,
+      "shutter_delay_ms": 0,
+      "frames": 0,
+      "stop": false,
+      "status": "no_go"
+    }
+  }
+}

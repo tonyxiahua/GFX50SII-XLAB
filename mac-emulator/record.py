@@ -1,6 +1,5 @@
-"""Record a short, simulated GFX50S II clip. Never open a physical card."""
+"""Record a simulated GFX50S II MOV to a temporary virtual card."""
 import argparse
-from fractions import Fraction
 import json
 from pathlib import Path
 import shutil
@@ -13,10 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run
 from images import DAT_HASH, ZIP_HASH, local, need, prepare, sha
 from movie_card import movie_from_card
+from movie_checks import check_bars, inspect_clip
+from movie_profile import MAX_SECONDS, RATES, check_capture, movie_profile, profile_time
 
 
-def recording_actions(seconds, film, delay_ms=0):
-    need(2 <= seconds <= 12, 'Use 2 to 12 seconds between shutter presses')
+def recording_actions(seconds, film, delay_ms=0, fps='29.97'):
+    limit = MAX_SECONDS[fps]
+    need(2 <= seconds <= limit, f'Use 2 to {limit} seconds between shutter presses')
     actions, start = run.movie_ready()
     if film:
         # Same menu path as movie-film, relative to the later lensless standby.
@@ -27,67 +29,6 @@ def recording_actions(seconds, film, delay_ms=0):
     first = start + 700 + delay_ms
     last = first + 1000 * seconds
     return actions + run.shutter(first) + run.shutter(last), last + 7200
-
-
-def check_bars(rgb, frames):
-    """Reject even one blank/green frame, including a bad first DMA buffer."""
-    size = 32 * 18 * 3
-    need(len(rgb) == size * frames, 'Short decoded colour sequence')
-    for i in range(frames):
-        row = rgb[i*size+96:i*size+192]
-        for col, channel in ((12, 1), (20, 0), (24, 2)):
-            # Test the central two pixels of each primary bar. A narrow moving
-            # stripe may partially cover either sample.
-            pixels = (row[x*3:x*3+3] for x in (col+1, col+2))
-            need(any(p[channel] > 150 and sum(p) - p[channel] < 160 for p in pixels),
-                 'Missing test bars at decoded frame ' + str(i + 1))
-
-
-def inspect_clip(path, encoded):
-    """Decode both streams and check display order, duration and picture changes."""
-    result = subprocess.check_output([
-        'ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path])
-    probe = json.loads(result)
-    video = [s for s in probe['streams'] if s['codec_type'] == 'video']
-    audio = [s for s in probe['streams'] if s['codec_type'] == 'audio']
-    need(len(video) == len(audio) == 1, 'Expected video and audio tracks')
-    v, a = video[0], audio[0]
-    need(v['codec_name'] == 'h264' and (v['width'], v['height']) == (1920, 1080),
-         'Unexpected video format')
-    need(Fraction(v['avg_frame_rate']) == Fraction(30000, 1001), 'Unexpected frame rate')
-    need(a['codec_name'] == 'pcm_s24le' and a['channels'] == 2 and a['sample_rate'] == '48000',
-         'Unexpected audio format')
-    need(abs(float(v['duration']) - float(a['duration'])) < 0.1, 'Audio/video length mismatch')
-    result = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path,
-        '-map', '0:v:0', '-fps_mode', 'passthrough', '-f', 'framemd5', '-',
-        '-map', '0:a:0', '-f', 'null', '-'], text=True)
-    frames = [line.split(',') for line in result.splitlines() if line and not line.startswith('#')]
-    pts = [int(row[2]) for row in frames]
-    need(30 <= len(frames) == int(v['nb_frames']) == encoded, 'Frame counts disagree')
-    need(pts == list(range(len(frames))), 'Non-contiguous video timestamps')
-    unique = len({row[-1].strip() for row in frames})
-    need(unique > 1, 'Decoded movie has no motion')
-    pixels = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-        '-vf', 'scale=32:18:flags=area', '-fps_mode', 'passthrough',
-        '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'])
-    check_bars(pixels, len(frames))
-    samples = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:a:0',
-        '-f', 's24le', '-'])
-    need(samples and not any(samples), 'Expected a silent audio track')
-    digest = subprocess.check_output([
-        'ffmpeg', '-nostdin', '-v', 'error', '-i', path, '-map', '0:v:0',
-        '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-'], text=True).strip()
-    need(digest.startswith('SHA256='), 'Missing video payload hash')
-    return dict(width=v['width'], height=v['height'], codec=v['codec_name'],
-                video_payload_sha256=digest[7:],
-                fps=v['avg_frame_rate'], video_seconds=float(v['duration']),
-                video_bps=int(v['bit_rate']), decoded_frames=len(frames), unique_frames=unique,
-                bars_passed=len(frames), silent_samples_per_channel=len(samples) // 6,
-                audio_codec=a['codec_name'], channels=a['channels'], sample_rate=int(a['sample_rate']),
-                audio_seconds=float(a['duration']))
 
 
 def queue_report(vpu):
@@ -142,23 +83,32 @@ def main():
     parser.add_argument('--dat', type=Path, required=True)
     parser.add_argument('--r23', type=Path)
     parser.add_argument('--film-800t', action='store_true', help='Select 8T in the R23 movie menu')
-    parser.add_argument('--seconds', type=int, default=5, help='Interval between presses (2-12)')
-    parser.add_argument('--stress-hz', type=int, choices=(60, 120),
-                        help='Test packed DMA cadence. Save metrics instead of a MOV.')
+    parser.add_argument('--seconds', type=int, default=5,
+                        help='Interval between presses (2-12, up to 120 for integer 60/120 fps)')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--fps', choices=RATES, default='29.97',
+                      help='Simulator movie profile. Default 29.97, high rates use temporary RAM.')
+    parser.add_argument('--frame-id', action='store_true',
+                        help='Print and verify the MOVDC sequence on high-speed test bars')
+    mode.add_argument('--stress-hz', type=int, choices=(60, 120),
+                      help='Test packed DMA cadence. Save metrics instead of a MOV.')
     parser.add_argument('--stress-sensor', action='store_true',
                         help='Also scale simulated sensor timing to --stress-hz')
-    parser.add_argument('--stress-delay-ms', type=int, choices=(0, 2000), default=0,
-                        help='Delay both shutter presses for the timing control')
+    parser.add_argument('--shutter-delay-ms', '--stress-delay-ms', type=int, choices=(0, 2000),
+                        default=0, help='Delay both presses without moving the high-speed clock switch')
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     need(not args.film_800t or args.r23, '8T requires --r23')
     need(not args.stress_sensor or args.stress_hz, '--stress-sensor requires --stress-hz')
-    need(not args.stress_delay_ms or args.stress_hz, '--stress-delay-ms requires --stress-hz')
+    hfr = args.fps != '29.97'
+    need(not args.shutter_delay_ms or args.stress_hz or hfr,
+         '--shutter-delay-ms needs a high-speed profile or stress mode')
     need(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Install ffmpeg and ffprobe first')
-    actions, ms = recording_actions(args.seconds, args.film_800t, args.stress_delay_ms)
+    actions, ms = recording_actions(args.seconds, args.film_800t, args.shutter_delay_ms, args.fps)
     build, out = local(args.build), local(args.out)
-    exe, receipt = run.check_build(build, 'record')
+    need(not args.frame_id or hfr, '--frame-id requires --fps 59.94, 60 or 120')
+    exe, receipt = run.check_build(build, 'hfr' if hfr else 'record')
     out.mkdir(mode=0o700, parents=True)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
@@ -170,12 +120,21 @@ def main():
         d = Path(tmp)
         prepare(args.dat, args.r23, build / 'src', d)
         print('Recording in the simulator. Simulated seconds', ms / 1000, flush=True)
+        wall = max(420, 120 + 18 * args.seconds)
         cli = [exe, 'boot', '--camera', 'camera.json', '--cpu-backend', 'dynarmic',
-               '--seconds', str(ms / 1000), '--wall-seconds', '420',
+               '--seconds', str(ms / 1000), '--wall-seconds', str(wall),
                '--actions', json.dumps(actions), '--screenshot', 'screen.png']
+        if hfr:
+            at = profile_time(actions, args.shutter_delay_ms)
+            profile = movie_profile(args.fps, at).encode('ascii')
+            (d / 'movie.toml').write_bytes(profile)
+            env.update(GFX50S2_MOVIE_FPS=args.fps, GFX50S2_MOVIE_AT_MS=str(at))
+            if args.frame_id:
+                env['GFX50S2_FRAME_ID'] = '1'
+            cli += ['--patch', 'movie.toml']
         if not args.stress_hz:
             cli += ['--save-card', 'card.img']
-        trace = run.replay(cli, d, env)
+        trace = run.replay(cli, d, env, timeout=wall + 60)
         need(not trace['state']['failure'] and not trace['discovery_callee_stubs']
              and trace['now'] >= ms * 54000, 'Stopped or incomplete recording session')
         devices = {x['kind']: x.get('state') for x in trace['state']['bus']['devices']}
@@ -197,14 +156,21 @@ def main():
                  'Simulated receiver timing differs from requested period')
             report.update(build=receipt, shutter_interval_s=args.seconds, counters=counters,
                           timing_words=run.observations('live', trace)['timing_words'])
-            if args.stress_delay_ms:
-                report['shutter_delay_ms'] = args.stress_delay_ms
+            if args.shutter_delay_ms:
+                report['shutter_delay_ms'] = args.shutter_delay_ms
             (d / 'screen.png').rename(out / 'screen.png')
             (out / 'stress.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
             print(report)
             return
         vpu = queue_report(devices['xp4-mali-v61'])
         vpu.update(cadence(devices['xp4-mali-v61']))
+        if hfr:
+            ratio = trace['state']['timeline']['ratio']
+            vpu.update(check_capture(devices['xp4-mali-v61'], counters, ratio,
+                                     args.fps, args.seconds))
+            counters.update(instructions_per_tick=ratio, switch_ms=at, profile_sha256=sha(profile))
+        audio = run.movie_evidence(trace)
+        del trace, devices, receiver, blocks
         with (d / 'card.img').open('rb') as card:
             name, data = movie_from_card(card)
         clip = d / Path(name).name
@@ -212,11 +178,15 @@ def main():
         report = dict(source=name, bytes=len(data), sha256=sha(data), build=receipt,
                       dat_sha256=DAT_HASH, r23_sha256=ZIP_HASH if args.r23 else None,
                       requested_film='8T' if args.film_800t else 'STD',
+                      requested_fps=args.fps, frame_id=args.frame_id,
                       shutter_interval_s=args.seconds, virtual_ms=ms,
                       counters=counters,
                       input='simulated colour bars', encoder='host OpenH264, IDR only',
-                      simulated_audio=run.movie_evidence(trace), vpu=vpu,
-                      media=inspect_clip(clip, vpu['encoded']))
+                      simulated_audio=audio, vpu=vpu)
+        del data
+        report['media'] = inspect_clip(clip, vpu['encoded'], args.fps, args.frame_id)
+        if args.shutter_delay_ms:
+            report['shutter_delay_ms'] = args.shutter_delay_ms
         (d / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
         for file in [clip, d / 'screen.png', d / 'report.json']:
             file.rename(out / file.name)

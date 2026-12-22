@@ -29,6 +29,8 @@ python3 -IB mac-emulator/build.py
 
 构建脚本按 [pin.json](pin.json) 取得指定版本，在独立目录应用 [GFX50S II 适配补丁](patches/gfx50s2-212.patch)，核对清单中的全部文件后用 Cargo 锁定依赖编译。成功后生成 `mac-emulator/build/fujimod-emulator` 和 `build.json`。不修改已有的上游仓库。
 
+此 CLI 不读取上游的大型 3D 模型、RAF 或预设归档。构建只保留这些文件的 Git LFS 指针。相关选项仅用于本次源码提取，不会改动用户的 Git 设置。
+
 如需指定 Boost 位置，让 `BOOST_ROOT` 指向含 `boost/` 或 `include/boost/` 的目录。若编译占用过高可加 `--jobs 2`。已经存在的输出目录不会被覆盖，重试请用新的 `--out`，运行时配套指定 `--build`。
 
 已有完整上游仓库与本地缓存时，可**改用**下面这条命令。只检查源码和补丁可附加 `--prepare-only`，此时不会生成可执行程序。
@@ -112,11 +114,45 @@ python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DA
 python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --r23 input/r23/*.zip --film-800t --out runs/record-r23-8t
 ```
 
-`--seconds` 是两次虚拟快门之间的间隔，默认 5，接受 2 至 12。成片以固件封装的实际轨道时长为准。输出包括从 FAT32 目录读取的 `DSCF0001.MOV`、停录后画面 `screen.png` 和队列、解码、音轨数据 `report.json`。工具只读取临时文件内的虚拟卡，不挂载磁盘。失败时不会把诊断画面当成成功录像。
+`--seconds` 是两次虚拟快门之间的间隔，默认 5。29.97 和 59.94 档接受 2 至 12 秒，整数 60 和 120 档接受 2 至 120 秒。输出包括从虚拟 FAT32 目录原样读取的 `DSCF0001.MOV`、停录后画面 `screen.png` 和队列、解码、音轨数据 `report.json`。工具只读取临时文件内的虚拟卡，不挂载磁盘。验收失败时不会导出影片。
 
-现阶段固定为 FHD 29.97p。输入是带移动标记的模拟彩条，音频为静音。Mac 上的 OpenH264 读取固件交给视频单元的内存，逐帧生成 IDR。固件控制启停、时间戳和原始 MOV 封装。FFmpeg 仅用于验收。选 `--film-800t` 后应查看停录截图的 8T 标志，模拟彩条不经过胶片调色。
+默认录制 FHD 29.97p。输入是带移动标记的模拟彩条，音频为静音。Mac 上的 OpenH264 读取固件交给视频单元的内存，逐帧生成 IDR。固件控制启停、时间戳和原始 MOV 封装。FFmpeg 仅用于验收。选 `--film-800t` 后应查看停录截图的 8T 标志，模拟彩条不经过胶片调色。
+
+### 录制 1080p 60 和 120 fps
+
+仅供本地模拟。使用此次更新的补丁重新构建，旧 `out/rec-build` 仍能录制 29.97p。在仓库根目录运行下列命令。若已有本次构建 `out/hfr`，跳过构建行。没有上游缓存时去掉 `--offline --source mac-emulator/build/reference`。每次指定未使用的输出目录。
+
+```sh
+python3 -IB mac-emulator/build.py --offline --source mac-emulator/build/reference --out out/hfr
+python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --fps 60 --seconds 12 --out runs/fhd60
+python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --fps 120 --seconds 12 --out runs/fhd120
+python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --fps 120 --seconds 3 --frame-id --shutter-delay-ms 2000 --out runs/fhd120-late
+python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --fps 120 --seconds 120 --frame-id --out runs/fhd120-long
+python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --fps 59.94 --seconds 3 --out runs/fhd5994
+python3 -IB mac-emulator/record.py --build out/hfr --dat input/GXUP0005.DAT --r23 input/r23/*.zip --film-800t --fps 120 --frame-id --seconds 60 --out runs/8t120
+```
+
+- `--fps 60` 和 `--fps 120` 是整数帧率。`--fps 59.94` 输出 60000/1001，三秒快门间隔对应 180 帧、3.003 秒。
+- 60 和 120 均使用非丢帧时间码，每次增加一帧，起点为零。高帧率文件按正常速度播放。若要查看 120 fps 素材的四倍慢动作，可在剪辑软件里以 30 fps 解释素材。
+- `--frame-id` 可用于三个高速档。在缩放和编码之前把五位 MOVDC 序号写进测试图。序号包含待机阶段的计数，首帧可以大于零。解码时逐帧读回数字，并检查白线位置和每帧摘要。无编号时白线每 240 帧循环。
+- `--shutter-delay-ms 2000` 让两次快门都延后两秒，切换时钟的时刻保持不变。可对照旧压力测试中延迟后 120 Hz 只送达 17 帧的情况。
+- 高速档从正常待机开始，按输入版本和内存原值核对后，在本次虚拟应用内存调整帧率、音频、编码参数与封装计时。停录后界面可能显示 29.97。工具没有新增相机菜单，也不生成刷机包。数字表示模拟时间，运行耗时取决于 Mac。
+- 查看 `report.json` 的 `vpu.measured_full_hz`、`vpu.stop_seen`、`media.fps`、`media.decoded_frames`、`media.timecode_samples` 和 `media.motion_steps`。前 40 帧的测量另存为 `measured_queue_hz`。详见[高速实验](../docs/MOVIE.md#1080p-高速录制)。
+
+无需 DAT 或模拟器即可重验已有样片。`movie_checks.py` 使用 FFmpeg 检查模拟彩条和三条轨道。`check_movie.swift` 使用 Mac 自带的 AVFoundation 独立核验可播放性、全部视频时间戳、时间码轨和音轨长度。Swift 脚本的参数依次为帧率、预期帧数、一个或多个同规格的本地文件。
+
+```sh
+python3 -IB mac-emulator/movie_checks.py --fps 120 --frames 360 --frame-id runs/fhd120-late/DSCF0001.MOV
+swift mac-emulator/check_movie.swift 60 720 runs/fhd60/DSCF0001.MOV
+swift mac-emulator/check_movie.swift 120 1440 runs/fhd120/DSCF0001.MOV
+swift mac-emulator/check_movie.swift 120 14400 runs/fhd120-long/DSCF0001.MOV
+swift mac-emulator/check_movie.swift 120 7200 runs/8t120/DSCF0001.MOV
+python3 -IB xlab/tests/test_hfr.py
+```
 
 ### 60 与 120 Hz 压力测试
+
+以下命令保留原先的故障对照，输出测量数据。录制高速 MOV 请用上面的 `--fps`，两组参数互斥。
 
 ```sh
 python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --seconds 3 --stress-hz 60 --out runs/record-60
