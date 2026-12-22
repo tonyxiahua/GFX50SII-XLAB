@@ -21,7 +21,11 @@ COLOR_GRAIN = {180: ('240', '250'), 264: ('120',), 384: ('60',)}
 GRAIN_FRAMES = {180: 1920, 264: 960, 384: 480, 512: 1200, 768: 600, 848: 480}
 
 
-def validate_grain(side, size, fps, frames, numbered, chroma="422"):
+def validate_grain(side, size, fps, frames, numbered, chroma="422", fine=False):
+    need(type(fine) is bool, 'Invalid fine setting')
+    if fine:
+        need(side in COLOR_GRAIN and fps in COLOR_GRAIN[side] and frames <= 6 * int(fps),
+             'Fine 4:2:2 requires a color grain chart up to six seconds')
     if not side:
         return
     if side in COLOR_GRAIN:
@@ -36,6 +40,15 @@ def validate_grain(side, size, fps, frames, numbered, chroma="422"):
     need(side in GRAIN_FRAMES and (fps == '60' or side == 512), 'Unsupported grain size')
     need(int(fps) <= frames <= GRAIN_FRAMES[side],
          f'For {side} pixels of grain use up to {GRAIN_FRAMES[side]} frames')
+
+
+def check_grain_budget(peak, fine, stats):
+    """Keep the original 240 Mbps gate. The opt-in profile also tightens all three planes."""
+    budget = 320000000 if fine else 240000000
+    need(peak <= budget, f'Video exceeds the {budget//1000000} Mbps test budget')
+    if fine:
+        need(stats and max(stats['worst']) <= 2 and stats['peak_plane_mae'] <= 0.1,
+             'Fine 4:2:2 color precision check failed')
 
 
 def check_color(path, side, frames, first):
@@ -361,11 +374,11 @@ def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
 
 
 def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0,
-                 chroma='422'):
+                 chroma='422', fine=False):
     """Decode both streams and check display order, duration and picture changes."""
     level = level_for(size, fps, chroma)
     frame_id = frame_id or chroma == '422'
-    validate_grain(grain_side, size, fps, encoded, frame_id, chroma)
+    validate_grain(grain_side, size, fps, encoded, frame_id, chroma, fine)
     w, h = SIZES[size]
     path = Path(path)
     result = subprocess.check_output([
@@ -400,7 +413,7 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
         sizes = [int(p['size']) for p in probe['packets'] if p['stream_index'] == v['index']]
         hz = int(rate)
         peak = max(sum(sizes[i:i+hz]) for i in range(encoded - hz + 1)) * 8
-        need(peak <= 240000000, 'Video exceeds the 240 Mbps test budget')
+        check_grain_budget(peak, fine, numbers.get('color_grain'))
         numbers.update(largest_video_sample_bytes=max(sizes), peak_one_second_bps=peak)
     digest = subprocess.check_output([
         'ffmpeg', '-nostdin', '-v', 'error', '-i', path, '-map', '0:v:0',
@@ -462,6 +475,7 @@ def main():
     parser.add_argument('--size', choices=SIZES, default=FHD)
     parser.add_argument('--frames', type=int, required=True, help='Expected number of pictures')
     parser.add_argument('--frame-id', action='store_true', help='Verify the five-digit DMA counter')
+    parser.add_argument('--fine-422', action='store_true', help='Require fine 4:2:2 accuracy and rate limits')
     parser.add_argument('--grain-side', choices=GRAIN_FRAMES, type=int, default=0)
     parser.add_argument('--first-label', type=int, default=0, help='Expected initial tmcd counter')
     args = parser.parse_args()
@@ -471,7 +485,7 @@ def main():
     need(30 <= args.frames <= maximum, f'Expected 30 to {maximum} frames')
     need(0 <= args.first_label <= maximum, 'Invalid initial timecode')
     print(json.dumps(inspect_clip(path, args.frames, args.fps, args.frame_id,
-                                  args.size, args.grain_side, args.first_label, args.chroma), indent=2))
+                                  args.size, args.grain_side, args.first_label, args.chroma, args.fine_422), indent=2))
 
 
 if __name__ == '__main__':

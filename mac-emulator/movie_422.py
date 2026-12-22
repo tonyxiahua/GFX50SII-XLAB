@@ -39,14 +39,25 @@ def texture_offset(side, fps, frames):
     return 15 if side == 768 and frames <= 480 else 20
 
 
-def replay(cli, directory, env, timeout, size, fps, expected, texture=0):
+def packed_receipt(lines, frames, height):
+    """Require one emulator-side completion message covering every lower scanline."""
+    m = re.fullmatch(r'GFX PACKED422 ([0-9]+) ([0-9]+) ([0-9]+)', lines[0]) if len(lines) == 1 else None
+    need(m and int(m[1]) == frames and int(m[2]) == frames * (height // 2)
+         and 1 <= int(m[3]) <= 16, 'Missing or incomplete packed 4:2:2 readback')
+    return dict(frames=frames, rows=int(m[2]), max_pending=int(m[3]), row_tag_bytes=4*height)
+
+
+def replay(cli, directory, env, timeout, size, fps, expected, texture=0, fine=False):
     """Use private inherited pipe ends, and fail closed if the worker was bypassed."""
     w, h = SIZES[size]
     rate = RATES[fps]
     exe = compile_encoder(directory)
     command = [exe, str(w), str(h), str(rate.numerator), str(rate.denominator),
                str(level_for(size, fps, '422'))]
-    if texture:
+    if fine:
+        need(not texture, 'Cannot combine fine 4:2:2 and activity offsets')
+        command.append('fine')
+    elif texture:
         command.append(str(texture))
     with (directory / 'x264.log').open('w+b') as log, subprocess.Popen(
             command, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -67,4 +78,6 @@ def replay(cli, directory, env, timeout, size, fps, expected, texture=0):
         counts = re.findall(r'^I422-10 encoded (\d+)$', msg, re.MULTILINE)
         need(status == 0 and counts == [str(expected)],
              f'Expected {expected} 10-bit 4:2:2 frames, worker reported {msg.strip()}')
+    if options.get('GFX50S2_PACKED422') == '1':
+        trace['packed_readback'] = packed_receipt(trace.pop('packed_lines', []), expected, h)
     return trace

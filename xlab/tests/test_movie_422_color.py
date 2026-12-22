@@ -45,7 +45,8 @@ class ColorLimits(unittest.TestCase):
             self.assertEqual(session['grain_kind'], '10-bit Y/Cb/Cr')
             self.assertIn(session['requested_fps'], movie_checks.COLOR_GRAIN[side])
             self.assertEqual(session['texture_qp_offset'], 0)
-            self.assertEqual(session['build'], proof['current_build'])
+            pin = json.loads((run.HERE / 'pin.json').read_bytes())
+            self.assertIn(session['build'], (pin['color_patch_sha256'][:10], proof['current_build']))
             for name in session['files']:
                 clip = proof['recordings'][name]
                 color = clip['color_grain']

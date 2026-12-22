@@ -175,6 +175,10 @@ def main():
                       help='Simulator movie profile. Default 29.97, high rates use temporary RAM.')
     parser.add_argument('--frame-id', action='store_true',
                         help='Print and verify the MOVDC sequence on the test bars')
+    parser.add_argument('--fine-422', action='store_true',
+                        help='Color grain only. Request QP 3, verify peak plane MAE <= 0.1, up to 320 Mbps')
+    parser.add_argument('--packed-422', action='store_true',
+                        help='Read checked odd lines from the original MOVDC buffer at VPU submission')
     parser.add_argument('--grain-side', type=int, choices=GRAIN_FRAMES, default=0,
                         help='Noise width. 180/264/384 use 10-bit Y/Cb/Cr, 512/768/848 vary luma')
     mode.add_argument('--stress-hz', type=int, choices=(60, 120),
@@ -188,13 +192,14 @@ def main():
     args = parser.parse_args()
     chroma = recording_chroma(args.chroma, args.stress_hz)
     use422 = chroma == '422'
+    need(not args.packed_422 or use422, '--packed-422 requires 10-bit 4:2:2 recording')
     args.frame_id = args.frame_id or use422
     if args.seconds is None:
         args.seconds = SECOND_STEPS.get(args.fps, 5)
     actions, ms = recording_actions(args.seconds, args.film_800t, args.shutter_delay_ms,
                                     args.fps, args.size, chroma or '420')
     validate_grain(args.grain_side, args.size, args.fps,
-                   args.seconds * round(RATES[args.fps]), args.frame_id, chroma)
+                   args.seconds * round(RATES[args.fps]), args.frame_id, chroma, args.fine_422)
     larger = args.size != FHD
     need(not args.compact_buffers or (larger and args.frame_id),
          '--compact-buffers requires a larger chart with --frame-id')
@@ -224,9 +229,13 @@ def main():
         scene = 'extended422'
     if args.grain_side in COLOR_GRAIN:
         scene = 'color422'
+    if args.packed_422:
+        scene = 'packed422'
     exe, receipt = run.check_build(build, scene)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
+    if args.packed_422:
+        env['GFX50S2_PACKED422'] = '1'
     if args.stress_hz:
         env['GFX50S2_STRESS_HZ'] = str(args.stress_hz)
     if args.stress_sensor:
@@ -258,7 +267,7 @@ def main():
             per_take = args.seconds * round(RATES[args.fps])
             texture = movie_422.texture_offset(args.grain_side, args.fps, per_take)
             trace = movie_422.replay(cli, d, env, wall + 60, args.size, args.fps,
-                                     args.takes * per_take, texture)
+                                     args.takes * per_take, texture, args.fine_422)
         else:
             trace = run.replay(cli, d, env, timeout=wall + 60)
         need(not trace['state']['failure'] and not trace['discovery_callee_stubs']
@@ -275,6 +284,8 @@ def main():
                         audio_converted=sum(x.get('audio_converted', 0) for x in blocks),
                         audio_silent_tail=sum(x.get('audio_silent_tail', 0) for x in blocks),
                         audio_skipped=sum(x.get('audio_skipped', 0) for x in blocks))
+        if args.packed_422:
+            counters['packed_readback'] = trace['packed_readback']
         check_audio(counters, args.fps)
         if args.stress_hz:
             report = stress_report(devices['xp4-mali-v61'], args.stress_hz, args.stress_sensor)
@@ -316,6 +327,8 @@ def main():
                           requested_grain_side=args.grain_side)
             if use422:
                 report['texture_qp_offset'] = texture
+                if args.fine_422:
+                    report['fine_422'] = True
         if args.compact_buffers:
             report['compact_buffers'] = True
         clips, takes = [], []
@@ -333,7 +346,7 @@ def main():
             count = take['vpu']['encoded']
             label = i * count // (2 if args.fps == '59.94' else 1)
             take['media'] = inspect_clip(clip, count, args.fps, args.frame_id,
-                                         args.size, args.grain_side, label, chroma)
+                                         args.size, args.grain_side, label, chroma, args.fine_422)
         if args.takes == 1:
             report.update(takes[0])
         else:

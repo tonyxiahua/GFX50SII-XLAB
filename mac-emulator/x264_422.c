@@ -1,5 +1,5 @@
 /* Process-local 10-bit 4:2:2 encoder for the GFX simulator.
- * stdin: one pitched Y0L2 frame followed by the scaler's odd-line Cb/Cr
+ * stdin: one pitched Y0L2 frame followed by the matching odd-line Cb/Cr
  * samples (little-endian uint16 pairs). stdout: SPS, PPS, IDR, each with
  * a little-endian 32-bit size followed by a four-byte Annex B start code.
  * No file or camera access. Compile against the user's installed libx264.
@@ -19,9 +19,13 @@ static int number(const char *text, long maximum)
 
 static int unpack(x264_picture_t *pic, const uint8_t *input, int w, int h, size_t pitch)
 {
-    const uint8_t *odd = input + pitch * (h / 2);
+    /* Consume one lower line at a time, including in the staged control. */
+    uint8_t chroma[2 * 4032];
     for (int y = 0; y < h; y += 2) {
         const uint8_t *row = input + pitch * (y / 2);
+        if (fread(chroma, 2, w, stdin) != (size_t)w)
+            return 0;
+        const uint8_t *odd = chroma;
         uint16_t *line[3][2];
         for (int c = 0; c < 3; ++c)
             for (int j = 0; j < 2; ++j)
@@ -97,8 +101,12 @@ int main(int argc, char **argv)
         (level != 40 && level != 42 && level != 51 && level != 52 &&
          level != 60 && level != 61 && level != 62))
         return 2;
-    int offset = argc == 7 ? number(argv[6], 20) : 0;
-    if (argc == 7 && (!offset || w != 3840 || h != 2160 || base != 1 ||
+    int fine = argc == 7 && !strcmp(argv[6], "fine");
+    if (fine && (base != 1 || (rate != 60 && rate != 120 && rate != 240 && rate != 250)
+                 || !((w == 3840 && h == 2160) || (w == 4032 && (h == 2268 || h == 3024)))))
+        return 2;
+    int offset = argc == 7 && !fine ? number(argv[6], 20) : 0;
+    if (argc == 7 && !fine && (!offset || w != 3840 || h != 2160 || base != 1 ||
                       (rate != 60 && rate != 64)))
         return 2;
     x264_param_t param;
@@ -119,7 +127,7 @@ int main(int argc, char **argv)
     param.b_annexb = 1;
     param.b_cabac = 1;
     param.rc.i_rc_method = X264_RC_CQP;
-    param.rc.i_qp_constant = 14;
+    param.rc.i_qp_constant = fine ? 3 : 14;
     if (offset) {
         /* Only for UHD synthetic noise. x264 needs AQ enabled for
          * quant_offsets. Fix each picture's base QP below. */
@@ -135,7 +143,7 @@ int main(int argc, char **argv)
     if (!encoder)
         return 3;
     size_t pitch = (size_t)((w + 255) & ~255) * 4;
-    size_t size = pitch * (h / 2) + (size_t)w * h;
+    size_t size = pitch * (h / 2);
     uint8_t *frame = malloc(size);
     x264_picture_t input, output;
     if (!frame || x264_picture_alloc(&input, param.i_csp, w, h) < 0) {

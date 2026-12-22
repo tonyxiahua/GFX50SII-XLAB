@@ -161,14 +161,19 @@ class PublishedResults(unittest.TestCase):
         pin = json.loads((run.HERE / 'pin.json').read_bytes())
         self.assertEqual(proof['current_build'], pin['patch_sha256'][:10])
         self.assertEqual({row['patch'] for row in proof['builds'].values()},
-                         {pin['intra_patch_sha256'], pin['studio_patch_sha256'], pin['patch_sha256']})
+                         {pin['intra_patch_sha256'], pin['studio_patch_sha256'],
+                          pin['color_patch_sha256'], pin['patch_sha256']})
         for s in sessions.values():
             w, h = g.SIZES[s['size']]
-            self.assertEqual(s['host_chroma_bytes_per_frame'], w*h)
+            self.assertEqual(s['host_chroma_bytes_per_frame'], 0 if 'packed_readback' in s else w*h)
+            rate = movie_profile.RATES[s['requested_fps']]
+            self.assertEqual(s['active_10bit_422_Bps'], round(w*h*5*rate/2))
+            src, dst = g.strides(w)
+            self.assertEqual(s['two_buffer_rw_Bps'], round((2*src+dst)*h*rate))
             if s['grain_side']:
                 for key in s['files']:
                     c = clips[key]
-                    self.assertLessEqual(c['peak_one_second_bps'], 240000000)
+                    self.assertLessEqual(c['peak_one_second_bps'], 320000000 if s.get('fine_422') else 240000000)
                     self.assertLessEqual(c['max_grain_mae'], 12)
                     self.assertEqual(s['texture_qp_offset'], movie_422.texture_offset(
                         s['grain_side'], s['requested_fps'], c['frames']))
@@ -178,7 +183,7 @@ class PublishedResults(unittest.TestCase):
         expected = {'stock': 90, 'f60': 300, 'f120': 600, 'window': 150, 'u60': 300,
                     'u120': 360, 'u240': 720, 'u250': 1500, 'wide250': 1500, 'four43': 90,
                     'u120long': 7200, 'peak250': 1500, 'two60': 7200, 'color60': 300,
-                    'original2k60': 1800}
+                    'original2k60': 1800, 'two120': 14400, 'color240': 720, 'ucolor250': 1500}
         clips = proof['recordings']
         for name, n in expected.items():
             self.assertEqual(clips[name]['frames'], n)

@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/justjake/fujimod.git",
   "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-  "patch_sha256": "9bcba9d6b19bcf810f80b89a02f758187e41ee936811b259f97b4a9c0e3ee8e9",
+  "patch_sha256": "3b11eb48c45ca6f714e0a1b7cb341df89a5ba4df8856d94ae81fb8b0d3beb709",
   "files": {
     "crates/emulator-cli/src/bin/fujimod-emulator.rs": "f224efba141e602dde72736dc3d7580f9656d414ddb52266dbea750fb5983006",
     "crates/emulator-exr2-serial/src/serial_dma.rs": "e6fd52c849943bc6773f980dcc40d7d44d09f6fa4c3312159c8b63a1f78e9def",
@@ -9,7 +9,7 @@
     "crates/emulator-sensor-input/src/sensor.rs": "faa34b06525c3fc841678de4594ad8273e8f9aab48942888b09229602bc4f0e6",
     "crates/emulator-sensor-input/src/slvs.rs": "2076d22438336ee205e4e23882ce65de35038a7f73c59f9d68c8f9e6de585f76",
     "crates/emulator-xp4-board/src/catalog.rs": "05e7fde71b124fe13946fcb8695c9bc1075cb5289ab3f942781fc84fe0c8512e",
-    "crates/emulator-xp4-board/src/still.rs": "4033838644d7f14228fbfb1584fd40b20b610e60c6120d283f3092d1b89fe28f",
+    "crates/emulator-xp4-board/src/still.rs": "972d4e581b0f635a211a16abee3540d484813c685a11601dee66a388e053356e",
     "crates/emulator-xp4-io/src/checksum_power_serial.rs": "c75f3365cc4a01137d2f39d12af3be3722b27ef196aa37ba3398c2dc096f7461",
     "crates/emulator-xp4-io/src/register_bank.rs": "a9d6ec0d2124127ecc56d6e15dbebab3f30724e9daccdc128d8a996f7e1639c2",
     "crates/emulator-xp4-io/src/stabilizer_link.rs": "1b6dc8ccde22320468bfbcc7b93dd6ad469c03f97826f6735f50b18f5a89e6f2",
@@ -22,7 +22,7 @@
     "catalog/firmware/gfx50s2/2.12/firmware.json": "f1bbcde8a288ba2a2743112c92eb1141b310b514219a6df8d0ac055f4ee18a92",
     "configurations/emulator/gfx50s2-212/run.json": "759ac36a30f552e2ad197f24ff245f63a2ccb0141fce42467d28aa6f38690358",
     "crates/emulator-xp4-io/src/face_detector.rs": "f29f2b77ae2fae33f645559fc9b50ebd296ce1cd35ade9764e1e2cfb7503e9c5",
-    "crates/emulator-xp4-video/src/mali_v61.rs": "8726001118fd23c0334f4212773275e31cd68e69e4aea9fc3f215d78053669ac",
+    "crates/emulator-xp4-video/src/mali_v61.rs": "1f6ead5d47a7e8d45fb3d0e5b361cdb4bcbfe6807bae16981b6d5927b8d22b96",
     "crates/emulator-xp4-video/Cargo.toml": "410362273bb764e4d1e03c5942fa90222af640e37403eb240fb5efca1b59341e",
     "Cargo.lock": "51d6560c104ec57c17112e96db63bebf04458f1e0aa63d2a33667abb345f490d",
     "crates/emulator-xp4-board/src/devices.rs": "fef3829caefdd034409d26fa409cde130d47752f830ecc8a75aa4256bbf470ef",
@@ -55,5 +55,6 @@
   "hfr_patch_sha256": "7e990f5b9f17f1518bdfecdc09b6616b77186acf458897a69b692d22245339a7",
   "limits_patch_sha256": "275e48c95c18e8263f85a6373d8df4a2165f9a75742f7df28f179ce26ff5df4d",
   "intra_patch_sha256": "5e8865010003b51ee1e7d7b3bae30ef730ac78c2531b3aac82218150fcebb3c6",
-  "studio_patch_sha256": "2754a5ea3d1df841f796e247a45f14ba257e3b2b2f282a2f5df6da8852f165e9"
+  "studio_patch_sha256": "2754a5ea3d1df841f796e247a45f14ba257e3b2b2f282a2f5df6da8852f165e9",
+  "color_patch_sha256": "9bcba9d6b19bcf810f80b89a02f758187e41ee936811b259f97b4a9c0e3ee8e9"
 }

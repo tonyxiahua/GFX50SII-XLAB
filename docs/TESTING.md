@@ -79,6 +79,24 @@ python3 -IB mac-emulator/verify_422.py --commands color120
 
 `--show-samples` 在完整验收后显示前两帧，包含临时降采样和舍入对照。全幅检验覆盖 4032×2268 和 4032×3024 的行尾、行间填充与最后一行，仅验证编解码器。实际 MOV 中逐帧检查的是彩条、编号、运动、逐行标记、细线与启用的动态颗粒。彩色颗粒的每个分量均按 10-bit 读数，记录于 `color_grain`。逐帧原生色块的误差另见 `max_chroma_error`。所有数据见[逐段报告](../mac-emulator/examples/movie-422.json)。
 
+### 原打包帧回读和高码率档
+
+`out/movie-rows` 的七个 Rust 模块通过 551 项测试。回读用例覆盖末行、最后一对像素、行间无效数据、数据截短、有效行被覆盖及地址范围异常。Python 的额外测试在编码器进程中验证了末尾色度截断和高位异常。另按报告逐条重建录制参数，核对同一文件的时间码起点及重复录制签名。新构建仍可用默认暂存方式。
+
+```sh
+python3 -IB xlab/tests/test_movie_422_source.py -v
+python3 -IB xlab/tests/test_movie_422_fine.py -v
+python3 -IB mac-emulator/verify_422.py --commands readPair
+python3 -IB mac-emulator/verify_422.py --commands fine120
+```
+
+对 `fine120` 的原片直接运行常规检查，预期在码率处停止。加上 `--fine-422` 后必须同时满足更严格的分量误差与对应的码率预算。两条验收路径均禁止回退到 4:2:0。
+
+```sh
+python3 -IB mac-emulator/movie_checks.py --size 3840x2160 --fps 120 --frames 600 --grain-side 264 runs/fine-120/DSCF0001.MOV
+python3 -IB mac-emulator/movie_checks.py --size 3840x2160 --fps 120 --frames 600 --grain-side 264 --fine-422 runs/fine-120/DSCF0001.MOV
+```
+
 ## 本轮开发时的记录
 
 下面的数据取自[阶段验收记录](../r23/tests/results.json)。真实照片、完整快照、机身备份和原始启动包未上传，因此下载仓库后不能直接复跑下面全部场景。

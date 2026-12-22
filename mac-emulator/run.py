@@ -125,13 +125,17 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
                 result = subprocess.run(cli, cwd=directory, env=env, stdout=sink,
                                         stderr=subprocess.PIPE, timeout=timeout, pass_fds=pass_fds)
             done.result()
-        for line in result.stderr.decode('utf-8', errors='replace').splitlines():
+        lines = result.stderr.decode('utf-8', errors='replace').splitlines()
+        for line in lines:
             if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
                 print(line, file=sys.stderr)
         result.check_returncode()
         trace.seek(0)
         with gzip.GzipFile(mode='rb', fileobj=trace) as data:
-            return json.load(data)
+            result = json.load(data)
+        if env.get('GFX50S2_PACKED422') == '1':
+            result['packed_lines'] = [s for s in lines if s.startswith('GFX PACKED422 ')]
+        return result
 
 
 def movie_evidence(trace):
@@ -176,7 +180,8 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    studio = current or meta['patch'] == spec['studio_patch_sha256']
+    color = current or meta['patch'] == spec['color_patch_sha256']
+    studio = color or meta['patch'] == spec['studio_patch_sha256']
     intra = studio or meta['patch'] == spec['intra_patch_sha256']
     extended = intra or meta['patch'] == spec['limits_patch_sha256']
     hfr = extended or meta['patch'] == spec['hfr_patch_sha256']
@@ -186,7 +191,8 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
-    need(scene != 'color422' or current, 'Rebuild for native 4:2:2 color grain.')
+    need(scene != 'packed422' or current, 'Rebuild for packed 4:2:2 readback.')
+    need(scene != 'color422' or color, 'Rebuild for native 4:2:2 color grain.')
     need(scene != 'extended422' or studio, 'Rebuild for extended 4:2:2 recording.')
     need(scene != '422' or intra, 'Rebuild for 10-bit 4:2:2 recording.')
     need(not legacy or scene not in MOVIE_SCENES,

@@ -29,14 +29,14 @@ def digest(path):
     return sha.hexdigest()
 
 
-def expected(size, fps, seconds, grain, index, payload):
+def expected(size, fps, seconds, grain, index, payload, fine=False):
     level_for(size, fps, '422')
     need(type(seconds) is int and 2 <= seconds <= max_seconds(fps, size, '422'),
          'Invalid recording length')
     count = seconds * round(RATES[fps])
-    validate_grain(grain, size, fps, count, True)
+    validate_grain(grain, size, fps, count, True, fine=fine)
     label = index * count // (2 if fps == '59.94' else 1)
-    return dict(size=size, fps=fps, count=count, grain=grain, label=label, payload=payload)
+    return dict(size=size, fps=fps, count=count, grain=grain, label=label, payload=payload, fine=fine)
 
 
 def identify(proof, checksum):
@@ -47,7 +47,8 @@ def identify(proof, checksum):
             row = proof['recordings'][name]
             if row['sha256'] == checksum:
                 matches[name] = expected(s['size'], s['requested_fps'], s['seconds'],
-                                         s['grain_side'], i, row['video_payload_sha256'])
+                                         s['grain_side'], i, row['video_payload_sha256'],
+                                         s.get('fine_422', False))
     need(matches, 'MOV checksum unknown. For a new recording pass the report directory.')
     job = next(iter(matches.values()))
     need(all(x == job for x in matches.values()), 'Conflicting records for a single file')
@@ -71,12 +72,13 @@ def private_clips(folder):
         need(digest(path) == take['sha256'] and path.stat().st_size == take['bytes'],
              f'{name} checksum or length changed')
         yield path, expected(r['requested_size'], r['requested_fps'], r['requested_seconds'],
-                             r.get('requested_grain_side', 0), i, take['media']['video_payload_sha256'])
+                             r.get('requested_grain_side', 0), i, take['media']['video_payload_sha256'],
+                             r.get('fine_422', False))
 
 
 def record_command(name, s):
     """Print the original options, substituting the current build and a new output directory."""
-    args = ['python3', '-IB', 'mac-emulator/record.py', '--build', 'out/movie-color',
+    args = ['python3', '-IB', 'mac-emulator/record.py', '--build', 'out/movie-rows',
             '--dat', 'input/GXUP0005.DAT', '--chroma', '422', '--size', s['size'],
             '--fps', s['requested_fps'], '--seconds', str(s['seconds'])]
     if s['source'].startswith('R23 '):
@@ -87,6 +89,10 @@ def record_command(name, s):
         args += ['--compact-buffers']
     if s['delay_ms']:
         args += ['--shutter-delay-ms', str(s['delay_ms'])]
+    if s.get('packed_readback'):
+        args.append('--packed-422')
+    if s.get('fine_422'):
+        args.append('--fine-422')
     if s['grain_side']:
         args += ['--grain-side', str(s['grain_side'])]
     if len(s['files']) == 2:
@@ -124,8 +130,8 @@ def marker_comparison(path, first):
     return results
 
 
-def verify(native, path, size, fps, count, grain, label, payload, show_samples=False):
-    result = inspect_clip(path, count, fps, True, size, grain, label, '422')
+def verify(native, path, size, fps, count, grain, label, payload, fine=False, show_samples=False):
+    result = inspect_clip(path, count, fps, True, size, grain, label, '422', fine)
     need(result['video_payload_sha256'] == payload, 'Video payload checksum changed')
     print(f'{path.name} FFmpeg OK {size} {fps} fps, {count} frames, '
           f"max chroma error {result['max_chroma_error']}", flush=True)
