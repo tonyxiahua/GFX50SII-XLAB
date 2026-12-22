@@ -171,6 +171,7 @@ python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DA
 python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --size 2656x1494 --fps 29.97 --frame-id --compact-buffers --seconds 60 --shutter-delay-ms 2000 --out runs/window-minute
 python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --size 2656x1494 --fps 29.97 --frame-id --compact-buffers --seconds 5 --takes 2 --out runs/window-pair
 python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --size 3840x2160 --fps 60 --frame-id --grain-side 512 --seconds 5 --out runs/uhd-grain
+python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --size 3840x2160 --fps 60 --grain-side 848 --seconds 5 --compact-buffers --out runs/uhd-233
 python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --size 3840x2160 --fps 64 --compact-buffers --seconds 60 --shutter-delay-ms 2000 --out runs/uhd-64
 python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --size 2560x1440 --fps 144 --frame-id --seconds 60 --shutter-delay-ms 2000 --out runs/qhd-144
 python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DAT --fps 250 --frame-id --seconds 60 --out runs/fhd-250
@@ -183,7 +184,7 @@ python3 -IB mac-emulator/record.py --build out/movie-422 --dat input/GXUP0005.DA
 | `--seconds` | 64 档需 15 的倍数，144 档需 5 的倍数，250 档需 6 的倍数。这三档默认分别为 15、5、6。扩展分辨率和 240 / 250 每段最多 60 秒。原尺寸的 29.97 和 59.94 仍限 12 秒。实际快门间隔见报告。 |
 | `--frame-id` | 4:2:2 默认启用。旧 4:2:0 对照使用以下三项时要显式添加。 |
 | `--compact-buffers` | 大图仅使用原两块帧缓冲区域。2048×1080 沿用原描述符，更大画面会复用存储，存在写入覆盖风险。长录优先用默认独立缓冲。 |
-| `--grain-side` | 为 UHD 60 增加边长 512 / 768 / 848 像素的动态灰阶噪声块，最多分别录 20 / 10 / 8 秒。UHD 64 可用 512 录 15 秒。只调输入复杂度。 |
+| `--grain-side` | 为 UHD 60 增加边长 512 / 768 / 848 像素的动态灰阶噪声块，最多分别录 20 / 10 / 8 秒。UHD 64 可用 512 录 15 秒。4:2:2 对高活动块按单段时长调整量化，录制报告中记录 `texture_qp_offset`。 |
 | `--takes 2` | 同一启动中依次录两段，首段停录到再次按下快门间隔 8.3 个模拟秒。两段均通过检查才导出。每段时长相同，第二段延续时间码。 |
 
 独立复核时，第一段默认首个时间码计数为零。第二段从上一段的结束计数继续。下面 29.97 档五秒有 150 个时间码。59.94 档每两帧使用一个计数。

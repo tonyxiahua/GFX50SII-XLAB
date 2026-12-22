@@ -8,7 +8,7 @@
 
 现在的模拟录像默认输出 H.264 High 4:2:2 Intra、10-bit MOV。FFmpeg 和 macOS AVFoundation 都必须能读出测试图中逐行交替的色度，以及相差一个码值的四级亮度。早期 4:2:0 只作历史对照，验收失败不会自动降级。
 
-首批 4:2:2 实测覆盖 1080p29.97、60、120，2656×1494 29.97p 和 3840×2160 60 fps，共 1,440 帧。逐帧检查和 79 次精确跳转通过。[逐段数据与失败对照](mac-emulator/examples/movie-422.json) · [录制与复跑](mac-emulator/README.md#录制可播放的-mov)
+已验证的 4:2:2 模拟录像包含 1080p250、4K64 的一分钟长录，以及约 233 Mbps 的 4K60 动态颗粒测试。27 段共 30,390 帧，454 次精确跳转。[逐段数据与失败对照](mac-emulator/examples/movie-422.json) · [录制与复跑](mac-emulator/README.md#录制可播放的-mov)
 
 画面由模拟器生成。Mac 保留每对扫描线下行的色度并用 libx264 编码，2.12 相机程序封装 MOV、24 位双声道静音与时间码。**下方 R23 试机包未包含这些改动。** 原厂[机内记录为 8-bit 4:2:0，HDMI 为 10-bit 4:2:2](https://app.fujifilm-dsc.com/en/manual/gfx50s-ii/technical_notes/spec/)。真机高速读出、4:2:2 内录、4K 和 800T 视频效果均未验证。
 

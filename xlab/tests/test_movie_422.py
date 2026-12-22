@@ -12,12 +12,23 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'mac-emulator'))
 import movie_checks
+import movie_422
 import movie_profile
 import record
 import run
 
 
 class RecordingDefaults(unittest.TestCase):
+    def test_quantization_budget_is_per_take_and_opt_in_for_noise(self):
+        self.assertEqual(movie_422.texture_offset(0, '250', 15000), 0)
+        for side, fps, n, offset in [(512, '60', 300, 0), (512, '60', 1200, 18),
+                                     (512, '64', 960, 14), (768, '60', 300, 15),
+                                     (768, '60', 600, 20), (848, '60', 480, 20)]:
+            self.assertEqual(movie_422.texture_offset(side, fps, n), offset)
+        for bad in [(768, '64', 960), (848, '60', 600), (256, '60', 300)]:
+            with self.assertRaises(ValueError):
+                movie_422.texture_offset(*bad)
+
     def test_large_trace_survives_a_pipe_without_leaving_a_dump(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
@@ -85,6 +96,30 @@ class RecordingDefaults(unittest.TestCase):
 
 
 class PublishedResults(unittest.TestCase):
+    def test_long_recordings_pairs_film_control_and_bitrate(self):
+        proof = json.loads((run.HERE / 'examples/movie-422.json').read_bytes())
+        clips, sessions = proof['recordings'], proof['sessions']
+        self.assertEqual(clips['limit250']['frames'], 15000)
+        self.assertEqual(clips['latest64']['frames'], 3840)
+        self.assertEqual(sessions['latest64']['delay_ms'], 2000)
+        self.assertEqual(clips['r238T']['dma_ids'], clips['r23std']['dma_ids'])
+        self.assertEqual(clips['r238T']['video_payload_sha256'],
+                         clips['r23std']['video_payload_sha256'])
+        self.assertGreater(clips['g848']['video_bps'], 230000000)
+        pairs = [s for s in sessions.values() if len(s['files']) == 2]
+        self.assertGreaterEqual(len(pairs), 5)
+        self.assertEqual(len(pairs), proof['totals']['two_take_sessions'])
+        self.assertEqual(len(sessions), proof['totals']['sessions'])
+        for s in sessions.values():
+            if s['grain_side']:
+                for key in s['files']:
+                    c = clips[key]
+                    self.assertLessEqual(c['peak_one_second_bps'], 240000000)
+                    self.assertLessEqual(c['max_grain_mae'], 12)
+                    self.assertEqual(s['texture_qp_offset'], movie_422.texture_offset(
+                        s['grain_side'], s['requested_fps'], c['frames']))
+
+
     def test_accepted_files_have_independent_chroma_and_exact_clocks(self):
         proof = json.loads((run.HERE / 'examples/movie-422.json').read_bytes())
         expected = {'stock': 90, 'f60': 300, 'f120': 600, 'window': 150, 'u60': 300}
@@ -165,8 +200,31 @@ def codec_available():
 
 @unittest.skipUnless(codec_available(), 'Requires libx264 headers, FFmpeg, pkg-config and cc')
 class EncoderTests(unittest.TestCase):
+    def test_texture_budget_uses_the_input_not_a_marker_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            c = d / 'test.c'
+            c.write_text('#define main worker_main\n#include "x264_422.c"\n#undef main\n' + r'''
+int main(void) {
+    uint16_t rows[16][24] = {{0}};
+    for (int y = 0; y < 16; y++)
+        for (int x = 8; x < 16; x++)
+            rows[y][x] = 940;
+    if (busy_luma(rows[0], 24)) return 1;  /* single bar edge */
+    for (int y = 0; y < 16; y++)
+        for (int x = 0; x < 16; x++)
+            rows[y][x] = (x * 379 + y * 109) % 880;
+    if (!busy_luma(rows[0], 24)) return 2;
+    return 0;
+}
+''')
+            flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'x264'], text=True)
+            import shlex
+            subprocess.run(['cc', '-std=c11', '-I', run.HERE, c, '-o', d/'test',
+                            *shlex.split(flags)], check=True)
+            subprocess.run([d/'test'], check=True)
+
     def test_odd_chroma_is_independent_of_the_upper_row(self):
-        import movie_422
         with tempfile.TemporaryDirectory() as tmp:
             exe = movie_422.compile_encoder(Path(tmp))
             w, h = 1920, 1080

@@ -45,6 +45,19 @@ static int unpack(x264_picture_t *pic, const uint8_t *input, int w, int h, size_
     return 1;
 }
 
+/* Detect texture in the actual luma samples. No dependence on the position
+ * of the noise square, the colour bars or the low-bit validation tile. */
+static int busy_luma(const uint16_t *row, int stride)
+{
+    unsigned transitions = 0;
+    for (int y = 0; y < 16; ++y) {
+        const uint16_t *line = row + y * stride;
+        for (int x = 1; x < 16; ++x)
+            transitions += abs((int)line[x] - line[x-1]) > 64;
+    }
+    return transitions > 24;
+}
+
 static int emit(x264_nal_t *nals, int count)
 {
     const x264_nal_t *units[3] = {NULL, NULL, NULL};
@@ -76,11 +89,15 @@ static int emit(x264_nal_t *nals, int count)
 int main(int argc, char **argv)
 {
     const uint16_t order = 1;
-    if (argc != 6 || *(const uint8_t *)&order != 1)
+    if ((argc != 6 && argc != 7) || *(const uint8_t *)&order != 1)
         return 2;
     int w = number(argv[1], 3840), h = number(argv[2], 2160);
     int rate = number(argv[3], 60000), base = number(argv[4], 1001), level = number(argv[5], 52);
     if (w < 1920 || w % 16 || h < 1080 || h % 2 || !rate || !base || !level)
+        return 2;
+    int offset = argc == 7 ? number(argv[6], 20) : 0;
+    if (argc == 7 && (!offset || w != 3840 || h != 2160 || base != 1 ||
+                      (rate != 60 && rate != 64)))
         return 2;
     x264_param_t param;
     if (x264_param_default_preset(&param, "ultrafast", "zerolatency") < 0)
@@ -101,6 +118,14 @@ int main(int argc, char **argv)
     param.b_cabac = 1;
     param.rc.i_rc_method = X264_RC_CQP;
     param.rc.i_qp_constant = 14;
+    if (offset) {
+        /* Only for UHD synthetic noise. x264 needs AQ enabled for
+         * quant_offsets. Fix each picture's base QP below. */
+        param.rc.i_rc_method = X264_RC_CRF;
+        param.rc.f_rf_constant = 2;
+        param.rc.i_aq_mode = X264_AQ_VARIANCE;
+        param.rc.f_aq_strength = 0.001f;
+    }
     param.i_log_level = X264_LOG_WARNING;
     if (x264_param_apply_profile(&param, "high422") < 0)
         return 3;
@@ -116,6 +141,7 @@ int main(int argc, char **argv)
         x264_encoder_close(encoder);
         return 3;
     }
+    float adjustments[(3840/16)*(2160/16)];
     int done = 0, ok = 0;
     for (;;) {
         size_t n = fread(frame, 1, size, stdin);
@@ -127,6 +153,16 @@ int main(int argc, char **argv)
             break;
         x264_nal_t *nals = NULL;
         int count = 0;
+        if (offset) {
+            int stride = input.img.i_stride[0] / 2;
+            for (int y = 0; y < h; y += 16) {
+                const uint16_t *row = (const uint16_t *)input.img.plane[0] + y * stride;
+                for (int x = 0; x < w; x += 16)
+                    adjustments[(y/16)*(w/16)+x/16] = busy_luma(row+x, stride) ? offset : 0;
+            }
+            input.i_qpplus1 = 15;
+            input.prop.quant_offsets = adjustments;
+        }
         input.i_pts = done;
         if (x264_encoder_encode(encoder, &nals, &count, &input, &output) <= 0 ||
             output.i_pts != done || !emit(nals, count))

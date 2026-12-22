@@ -238,8 +238,10 @@ def main():
         if not args.stress_hz:
             cli += ['--save-card', 'card.img']
         if use422:
-            expected = args.takes * args.seconds * round(RATES[args.fps])
-            trace = movie_422.replay(cli, d, env, wall + 60, args.size, args.fps, expected)
+            per_take = args.seconds * round(RATES[args.fps])
+            texture = movie_422.texture_offset(args.grain_side, args.fps, per_take)
+            trace = movie_422.replay(cli, d, env, wall + 60, args.size, args.fps,
+                                     args.takes * per_take, texture)
         else:
             trace = run.replay(cli, d, env, timeout=wall + 60)
         need(not trace['state']['failure'] and not trace['discovery_callee_stubs']
@@ -294,6 +296,8 @@ def main():
         if args.grain_side:
             report.update(input='simulated colour bars with dynamic luma noise',
                           requested_grain_side=args.grain_side)
+            if use422:
+                report['texture_qp_offset'] = texture
         if args.compact_buffers:
             report['compact_buffers'] = True
         clips, takes = [], []

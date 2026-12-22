@@ -41,7 +41,7 @@ R23 RC1 试机 ZIP 解压后只有两件启动文件和一份配置。启动时�
 
 ### 逐行色度与低位亮度
 
-2026-12-22 从固定上游重新提取源码，核对全部 29 个修改文件。七个 Rust 模块的 546 项测试通过。包含 Unicorn 依赖的虚拟环境运行 `.venv/bin/python -IB -m unittest discover -s xlab/tests`，64 项通过。Python 单测覆盖构建版本、旧编码器误用、输入截断、时间码、色度、亮度和输出目录清理。使用本机 x264 0.165.3222、FFmpeg 9.0.2 和 macOS 27.0。FFmpeg 在验收阶段解码，模拟器内的相机程序已经完成原片封装。
+2026-12-22 从固定上游重新提取源码，核对全部 29 个修改文件。七个 Rust 模块的 546 项测试通过。包含 Unicorn 依赖的虚拟环境运行 `.venv/bin/python -IB -m unittest discover -s xlab/tests`，加入颗粒预算、连续录制和视频载荷对照后 67 项通过。Python 单测覆盖构建版本、旧编码器误用、输入截断、时间码、色度、亮度和输出目录清理。使用本机 x264 0.165.3222、FFmpeg 9.0.2 和 macOS 27.0。FFmpeg 在验收阶段解码，模拟器内的相机程序已经完成原片封装。
 
 ```sh
 python3 -IB -m unittest discover -s xlab/tests -p 'test_movie*.py'

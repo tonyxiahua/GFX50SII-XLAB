@@ -6,6 +6,7 @@ import shutil
 import subprocess
 
 from images import need
+from movie_checks import validate_grain
 from movie_geometry import SIZES, level_for
 from movie_profile import RATES
 import run
@@ -22,13 +23,29 @@ def compile_encoder(directory):
     return target
 
 
-def replay(cli, directory, env, timeout, size, fps, expected):
+def texture_offset(side, fps, frames):
+    """Budget the moving noise tests per file. Plain charts always use CQP."""
+    if not side:
+        return 0
+    validate_grain(side, '3840x2160', fps, frames, True)
+    # The stress budget is 240 Mb/s, and the virtual-card reader accepts
+    # 256 MiB including tables and audio. Longer takes need more headroom.
+    if side == 512:
+        if fps == '64':
+            return 14
+        return 0 if frames <= 600 else 18
+    return 15 if side == 768 and frames <= 480 else 20
+
+
+def replay(cli, directory, env, timeout, size, fps, expected, texture=0):
     """Use private inherited pipe ends, and fail closed if the worker was bypassed."""
     w, h = SIZES[size]
     rate = RATES[fps]
     exe = compile_encoder(directory)
     command = [exe, str(w), str(h), str(rate.numerator), str(rate.denominator),
                str(level_for(size, fps))]
+    if texture:
+        command.append(str(texture))
     with (directory / 'x264.log').open('w+b') as log, subprocess.Popen(
             command, cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=log) as encoder:
