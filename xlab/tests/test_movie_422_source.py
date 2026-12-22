@@ -29,7 +29,8 @@ class SourceRows(unittest.TestCase):
         sessions, clips = proof['sessions'], proof['recordings']
         matches = proof['validation']['same_mov_as_staged']
         self.assertTrue({'read60', 'read120', 'readU120', 'readWindow',
-                         'readPair-1', 'readPair-2'} <= matches.keys())
+                         'readPair-1', 'readPair-2', 'readPair4-1', 'readPair4-2',
+                         'readPeak'} <= matches.keys())
         compared = set()
         for s in sessions.values():
             if 'packed_readback' not in s:

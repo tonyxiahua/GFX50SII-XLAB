@@ -183,7 +183,8 @@ class PublishedResults(unittest.TestCase):
         expected = {'stock': 90, 'f60': 300, 'f120': 600, 'window': 150, 'u60': 300,
                     'u120': 360, 'u240': 720, 'u250': 1500, 'wide250': 1500, 'four43': 90,
                     'u120long': 7200, 'peak250': 1500, 'two60': 7200, 'color60': 300,
-                    'original2k60': 1800, 'two120': 14400, 'color240': 720, 'ucolor250': 1500}
+                    'original2k60': 1800, 'two120': 14400, 'color240': 720, 'ucolor250': 1500,
+                    'u250long': 15000, 'fine250': 1500}
         clips = proof['recordings']
         for name, n in expected.items():
             self.assertEqual(clips[name]['frames'], n)

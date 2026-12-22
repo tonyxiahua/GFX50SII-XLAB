@@ -39,7 +39,8 @@ class Fine422(unittest.TestCase):
         proof = json.loads((verify_422.HERE / 'examples/movie-422.json').read_bytes())
         controls = proof['validation']['fine_control']
         metadata = proof['sessions']
-        self.assertIn('fine120', controls)
+        self.assertTrue({'fine120','fine250'} <= controls.keys())
+        self.assertIn('precision', proof['validation']['negative_controls']['color120_as_fine'])
         self.assertIn('240 Mbps', proof['validation']['negative_controls']['fine120_as_regular'])
         self.assertEqual(set(controls), {k for k, s in metadata.items() if s.get('fine_422')})
         for key, original in controls.items():

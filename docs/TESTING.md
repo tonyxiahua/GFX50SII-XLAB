@@ -81,7 +81,7 @@ python3 -IB mac-emulator/verify_422.py --commands color120
 
 ### 原打包帧回读和高码率档
 
-`out/movie-rows` 的七个 Rust 模块通过 551 项测试。回读用例覆盖末行、最后一对像素、行间无效数据、数据截短、有效行被覆盖及地址范围异常。Python 的额外测试在编码器进程中验证了末尾色度截断和高位异常。另按报告逐条重建录制参数，核对同一文件的时间码起点及重复录制签名。新构建仍可用默认暂存方式。
+`out/movie-rows` 的七个 Rust 模块通过 551 项测试，带本机编解码依赖运行 Python 全套 94 项通过。回读用例覆盖末行、最后一对像素、行间无效数据、数据截短、有效行被覆盖及地址范围异常。Python 的额外测试在编码器进程中验证了末尾色度截断和高位异常。另按报告逐条重建录制参数，核对同一文件的时间码起点及重复录制签名。新构建仍可用默认暂存方式。GitHub 图表来自已发布的分量数据，运行 `python3 -IB mac-emulator/plot_422.py > docs/movie-422.svg` 可重新生成。
 
 ```sh
 python3 -IB xlab/tests/test_movie_422_source.py -v
@@ -90,7 +90,7 @@ python3 -IB mac-emulator/verify_422.py --commands readPair
 python3 -IB mac-emulator/verify_422.py --commands fine120
 ```
 
-对 `fine120` 的原片直接运行常规检查，预期在码率处停止。加上 `--fine-422` 后必须同时满足更严格的分量误差与对应的码率预算。两条验收路径均禁止回退到 4:2:0。
+对 `fine120` 的原片直接运行常规检查，预期在码率处停止。加上 `--fine-422` 后必须同时满足更严格的分量误差与对应的码率预算。另将 `color120` 原片作为高精度档复查，码率在预算内，仍因分量误差被拒绝。两条验收路径均禁止回退到 4:2:0。
 
 ```sh
 python3 -IB mac-emulator/movie_checks.py --size 3840x2160 --fps 120 --frames 600 --grain-side 264 runs/fine-120/DSCF0001.MOV

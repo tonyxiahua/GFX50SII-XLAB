@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 464" role="img">
+<title>10-bit 4:2:2 彩色颗粒的码率与误差</title>
+<desc>同一行以相同的画幅、时钟和传输编号录制两次。每组上条为常规档，下条为高精度档。</desc>
+<style>text {font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums}</style>
+<rect width="1180" height="464" rx="20" fill="#f4f6ef"/>
+<text x="32" y="53" font-size="33" fill="#163633" font-weight="650">10-bit 4:2:2   /   码率与彩色颗粒误差</text>
+<rect x="775" y="36" width="34.00" height="14" rx="4" fill="#ae522b"/>
+<text x="820" y="50" font-size="21" fill="#163633" font-weight="600">常规  QP 14</text>
+<rect x="965" y="36" width="34.00" height="14" rx="4" fill="#007266"/>
+<text x="1010" y="50" font-size="21" fill="#163633" font-weight="600">高精度  QP 3</text>
+<text x="32" y="93" font-size="19" fill="#46645c" font-weight="500">GFX50S II   ·   Mac 模拟器   /   相同尺寸、帧率、颗粒和画面编号</text>
+<text x="32" y="143" font-size="23" fill="#163633" font-weight="600">画幅与帧率</text>
+<text x="302" y="143" font-size="23" fill="#163633" font-weight="600">平均视频码率   /   Mbps</text>
+<text x="744" y="143" font-size="23" fill="#163633" font-weight="600">平均绝对误差   /   码值</text>
+<text x="302" y="175" font-size="17" fill="#46645c" font-weight="500">0</text>
+<path d="M302 188 V380" stroke="#ccd9d1" stroke-dasharray="4 5"/>
+<text x="457" y="175" font-size="17" fill="#46645c" font-weight="500">160</text>
+<path d="M457 188 V380" stroke="#ccd9d1" stroke-dasharray="4 5"/>
+<text x="612" y="175" font-size="17" fill="#46645c" font-weight="500">320</text>
+<path d="M612 188 V380" stroke="#ccd9d1" stroke-dasharray="4 5"/>
+<text x="744" y="175" font-size="17" fill="#46645c" font-weight="500">0</text>
+<path d="M744 188 V380" stroke="#ccd9d1" stroke-dasharray="4 5"/>
+<text x="899" y="175" font-size="17" fill="#46645c" font-weight="500">0.3</text>
+<path d="M899 188 V380" stroke="#ccd9d1" stroke-dasharray="4 5"/>
+<text x="1054" y="175" font-size="17" fill="#46645c" font-weight="500">0.6</text>
+<path d="M1054 188 V380" stroke="#ccd9d1" stroke-dasharray="4 5"/>
+<g id="fine120">
+<path d="M32 188 H1148" stroke="#c2d1c9"/>
+<text x="32" y="228" font-size="25" fill="#163633" font-weight="650">3840 × 2160</text>
+<text x="32" y="259" font-size="21" fill="#46645c" font-weight="500">120 fps   ·   5 秒</text>
+<rect x="302" y="213" width="217.65" height="14" rx="4" fill="#ae522b"/>
+<rect x="744" y="213" width="286.31" height="14" rx="4" fill="#ae522b"/>
+<text x="624" y="227" font-size="21" fill="#ae522b" font-weight="600">224.67</text>
+<text x="1067" y="227" font-size="21" fill="#ae522b" font-weight="600">0.5542</text>
+<rect x="302" y="246" width="287.19" height="14" rx="4" fill="#007266"/>
+<rect x="744" y="246" width="15.17" height="14" rx="4" fill="#007266"/>
+<text x="624" y="260" font-size="21" fill="#007266" font-weight="600">296.46</text>
+<text x="1067" y="260" font-size="21" fill="#007266" font-weight="600">0.0294</text>
+</g>
+<g id="fine250">
+<path d="M32 284 H1148" stroke="#c2d1c9"/>
+<text x="32" y="324" font-size="25" fill="#163633" font-weight="650">4032 × 3024</text>
+<text x="32" y="355" font-size="21" fill="#46645c" font-weight="500">250 fps   ·   6 秒</text>
+<rect x="302" y="309" width="223.16" height="14" rx="4" fill="#ae522b"/>
+<rect x="744" y="309" width="286.55" height="14" rx="4" fill="#ae522b"/>
+<text x="624" y="323" font-size="21" fill="#ae522b" font-weight="600">230.35</text>
+<text x="1067" y="323" font-size="21" fill="#ae522b" font-weight="600">0.5546</text>
+<rect x="302" y="342" width="292.58" height="14" rx="4" fill="#007266"/>
+<rect x="744" y="342" width="15.42" height="14" rx="4" fill="#007266"/>
+<text x="624" y="356" font-size="21" fill="#007266" font-weight="600">302.02</text>
+<text x="1067" y="356" font-size="21" fill="#007266" font-weight="600">0.0299</text>
+</g>
+<path d="M32 380 H1148" stroke="#c2d1c9"/>
+<text x="32" y="412" font-size="18" fill="#46645c" font-weight="500">误差按颗粒区域的全部样本计算，每两个亮度值对应一对 Cb、Cr。码率仅含视频轨。</text>
+<text x="32" y="440" font-size="18" fill="#46645c" font-weight="500">模拟时钟下的合成输入。测试未涉及真实传感器、硬件编码器与实体存储卡。</text>
+</svg>

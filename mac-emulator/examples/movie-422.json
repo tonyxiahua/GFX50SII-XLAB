@@ -29,15 +29,15 @@
     }
   },
   "totals": {
-    "files": 83,
-    "decoded_frames": 104760,
-    "exact_seeks": 1446,
-    "sessions": 70,
+    "files": 86,
+    "decoded_frames": 122760,
+    "exact_seeks": 1509,
+    "sessions": 73,
     "two_take_sessions": 13,
     "current": {
-      "files": 10,
-      "decoded_frames": 4950,
-      "exact_seeks": 174
+      "files": 12,
+      "decoded_frames": 7950,
+      "exact_seeks": 216
     }
   },
   "windows": {
@@ -872,6 +872,43 @@
       },
       "packed_reread_Bps": 1327104000
     },
+    "fine250": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "4032x3024",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 939524096,
+      "grain_side": 180,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 1500,
+      "audio_converted": 2552,
+      "audio_silent_tail": 0,
+      "files": [
+        "fine250"
+      ],
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 7620480000,
+      "two_buffer_rw_Bps": 28643328000,
+      "fine_422": true,
+      "requested_qp": 3,
+      "packed_readback": {
+        "frames": 1500,
+        "rows": 2268000,
+        "max_pending": 1,
+        "row_tag_bytes": 12096
+      },
+      "packed_reread_Bps": 4064256000
+    },
     "four43": {
       "build": "2754a5ea3d",
       "slot_policy": "isolated",
@@ -1657,6 +1694,42 @@
       },
       "packed_reread_Bps": 1327104000
     },
+    "readWide": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "4032x2268",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 180,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 1500,
+      "audio_converted": 2552,
+      "audio_silent_tail": 0,
+      "files": [
+        "readWide"
+      ],
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 5715360000,
+      "two_buffer_rw_Bps": 21482496000,
+      "requested_qp": 14,
+      "packed_readback": {
+        "frames": 1500,
+        "rows": 1701000,
+        "max_pending": 1,
+        "row_tag_bytes": 9072
+      },
+      "packed_reread_Bps": 3048192000
+    },
     "readWindow": {
       "build": "3b11eb48c4",
       "slot_policy": "compact",
@@ -2041,6 +2114,33 @@
       "audio_silent_tail": 0,
       "files": [
         "u250"
+      ],
+      "host_chroma_bytes_per_frame": 8294400,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 5184000000,
+      "two_buffer_rw_Bps": 19353600000
+    },
+    "u250long": {
+      "build": "2754a5ea3d",
+      "slot_policy": "UHD-full-slots",
+      "size": "3840x2160",
+      "requested_fps": "250",
+      "seconds": 60,
+      "shutter_interval_s": 60.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 4,
+      "allocated_bytes": 184549376,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 15000,
+      "audio_converted": 9752,
+      "audio_silent_tail": 0,
+      "files": [
+        "u250long"
       ],
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -3227,6 +3327,58 @@
         "peak_plane_mae": 0.033115
       }
     },
+    "fine250": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 302015606,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 160.653,
+      "queue_hz": 250.0137,
+      "exact_seeks": 21,
+      "bytes": 233707008,
+      "sha256": "c47efd4eb1dfbc6486195448e520f98441e0fd219cd828988d3f81ffb1503cb7",
+      "video_payload_sha256": "f44017fcd62d64e6663bef9f05472428806651cd59ed3a976195722b92a789c8",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 0,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.673,
+      "shortest_interval_ms": 3.856,
+      "longest_interval_ms": 4.362,
+      "last_to_stop_ms": 220.727,
+      "largest_video_sample_bytes": 151804,
+      "peak_one_second_bps": 302264456,
+      "max_grain_mae": 0.035741,
+      "color_grain": {
+        "components": 97200000,
+        "worst": [
+          1,
+          1,
+          1
+        ],
+        "mean_absolute": [
+          0.028222,
+          0.03149,
+          0.031466
+        ],
+        "peak_plane_mae": 0.035741
+      }
+    },
     "four43": {
       "fps": "30000/1001",
       "frames": 90,
@@ -4341,6 +4493,58 @@
       "longest_interval_ms": 8.996,
       "last_to_stop_ms": 485.232
     },
+    "readWide": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 235055534,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 158.135,
+      "queue_hz": 250.0129,
+      "exact_seeks": 21,
+      "bytes": 183486464,
+      "sha256": "bf95849171834658198dbdbbb66793eeb7a335d1e0f0252c8df1fa5984618766",
+      "video_payload_sha256": "2cf2a9f1fb691a1eb3f565d05fdd58de1190f917a6e93119dac9e1023b3a15c2",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.692,
+      "shortest_interval_ms": 3.865,
+      "longest_interval_ms": 4.211,
+      "last_to_stop_ms": 218.774,
+      "largest_video_sample_bytes": 118065,
+      "peak_one_second_bps": 235293152,
+      "max_grain_mae": 0.575741,
+      "color_grain": {
+        "components": 97200000,
+        "worst": [
+          4,
+          4,
+          4
+        ],
+        "mean_absolute": [
+          0.549317,
+          0.561182,
+          0.561414
+        ],
+        "peak_plane_mae": 0.575741
+      }
+    },
     "readWindow": {
       "fps": "30000/1001",
       "frames": 150,
@@ -4936,6 +5140,41 @@
       "longest_interval_ms": 4.233,
       "last_to_stop_ms": 214.365
     },
+    "u250long": {
+      "fps": "250/1",
+      "frames": 15000,
+      "seconds": 60.0,
+      "video_bps": 13337337,
+      "level": 61,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        15657
+      ],
+      "go_to_first_ms": 158.128,
+      "queue_hz": 250.0013,
+      "exact_seeks": 21,
+      "bytes": 122891776,
+      "sha256": "c5d80de3495ca0cc5700bc3e8e55eb43d3c2362dc4246ffb212de77ca81673e7",
+      "video_payload_sha256": "d9f4cf778c3ade9a8ba1649318617d54ffbe9f2933f88086ac5178c5f32f65ef",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 15000,
+      "luma_step_frames": 15000,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 15000,
+      "unique_frames": 15000,
+      "motion_steps": 14999,
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 15000,
+      "input_span_ms": 59995.687,
+      "shortest_interval_ms": 3.871,
+      "longest_interval_ms": 4.294,
+      "last_to_stop_ms": 212.607
+    },
     "u60": {
       "fps": "60/1",
       "frames": 300,
@@ -5483,7 +5722,8 @@
           }
         }
       },
-      "fine120_as_regular": "Stopped. Video exceeds the 240 Mbps test budget"
+      "fine120_as_regular": "Stopped. Video exceeds the 240 Mbps test budget",
+      "color120_as_fine": "Stopped. Fine 4:2:2 color precision check failed"
     },
     "source_clip": "f60",
     "isolated_field": {
@@ -5661,6 +5901,7 @@
       "read120": "f120",
       "readWindow": "window",
       "readU120": "u120",
+      "readWide": "wcolor250",
       "readPeak": "color250",
       "readPair-1": "f120x2-1",
       "readPair-2": "f120x2-2",
@@ -5668,7 +5909,8 @@
       "readPair4-2": "u120x2-2"
     },
     "fine_control": {
-      "fine120": "color120"
+      "fine120": "color120",
+      "fine250": "color250"
     },
     "construction": {
       "readback": "Opt-in packed readback at unity scale. The emulator keeps an eight-byte change detector per odd line. Check each live row before streaming Cb/Cr. packed_reread_Bps is modeled extra source traffic, not measured bandwidth.",

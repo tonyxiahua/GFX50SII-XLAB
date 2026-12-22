@@ -232,6 +232,8 @@ python3 -IB xlab/tests/test_movie_422_field.py -v
 
 ```sh
 python3 -IB mac-emulator/verify_422.py --commands fine120
+python3 -IB mac-emulator/verify_422.py --commands fine250
+python3 -IB mac-emulator/verify_422.py --commands u250long
 python3 -IB mac-emulator/record.py --build out/movie-rows --dat input/GXUP0005.DAT --size 3840x2160 --fps 120 --seconds 5 --grain-side 264 --packed-422 --fine-422 --out runs/fine-120
 python3 -IB mac-emulator/verify_422.py runs/fine-120
 python3 -IB xlab/tests/test_movie_422_fine.py -v
