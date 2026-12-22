@@ -64,60 +64,73 @@ python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --package out/some-build.zip --
 
 没有验证过：`FFINIT.BIN` 的行为（内存初始化、读卡、CRC）、真机冷启动、任何改过的包在真机上的表现。模拟器从已装入的程序开始，不执行加载器。
 
-## R23 Video V1 的构建和回放
+## R23 Video V1.1 的构建和回放
 
-这是供机主在本机编译、核对的实验分支。先读[试录条件和已知限制](../docs/R23-VIDEO.md)。原来的 `pack.py` 默认仍拒绝超过 RC1 的记录池。V1 在固定原包和所有改动地址的内容都通过检查后，才允许有限增加。构建时不访问设备。
+这是供机主在本机编译、核对的实验分支。先读[试录条件和已知限制](../docs/R23-VIDEO.md)。原来的 `pack.py` 默认仍拒绝超过 RC1 的记录池。V1.1 在固定原包和所有改动地址的内容都通过检查后，才允许有限增加。构建时不访问设备。
 
 需要按[模拟器准备说明](../mac-emulator/README.md)在内置盘准备指定的 2.12 DAT、原 R23 RC1 ZIP 和已验证构建树。另需 Clang、LLD、LLVM 的 `llvm-nm` 和 `llvm-objcopy`、Python 3.9+、Unicorn、ffmpeg、ffprobe。下列命令在仓库根目录执行。已有 `out/movie-arm` 时跳过第一行。若目录不同，在构建和回放时均显式给出 `--build`。
 
 ```sh
 python3 -IB mac-emulator/build.py --out out/movie-arm
-pkg=out/GFX50SII-212-R23-Video-V1.zip
+pkg=out/GFX50SII-212-R23-Video-V1.1.zip
 base=input/r23/GFX50SII-2.12-R23-800T-RC1.zip
 python3 -IB xlab/video/build.py --out "$pkg"
 .venv/bin/python -IB xlab/loader_check.py "$pkg" --against "$base"
-python3 -IB tools/check_card.py --video-v1 "$pkg"
+python3 -IB tools/check_card.py --video-v1-1 "$pkg"
 .venv/bin/python -IB -m unittest discover -s xlab/tests -v
 ```
 
 工具链差异可能改变链接结果。验包工具核对本轮交付版本的全部字节。只要摘要不同，之前的回放记录就不能直接用于该构建。勿修改原包的校验规则来消除差异。
+
+### 核对原生菜单
+
+V1.1 的录像程序与 V1 逐字节相同。主页面、展开选项和末行提示分别使用不同文字。编译时同时输出 `code_sha256`、`menu_sha256`。原版 RC1 验包不加参数，旧 Video V1 使用 `--video-v1`，V1.1 使用 `--video-v1-1`。
+
+[菜单复查工具](video/check_menu.py)读取[核对过的截图摘要及按键](../mac-emulator/examples/movie-r23-menu.json)，依次从 ZIP 冷启动，保存原图与报告。它会检查展开列表每行的文字区域是否可见，再比较整张截图摘要。运行时请保留足够内置盘空间。只查一个画面可加 `--case bitrate`、`--case duration` 或 `--case detail-120`。下方第二条命令只回读存档。
+
+```sh
+python3 -IB xlab/video/check_menu.py --package "$pkg" --out out/v11-menu
+python3 -IB xlab/video/check_menu.py --package "$pkg" --out out/v11-menu --existing
+```
 
 ### 从同一 ZIP 驱动机身应用
 
 回放使用未占用的输出目录，每次启动都从 ZIP 提取记录。加载器另由上面的 Unicorn 检查。保留 `screen.png`、`report.json` 和 MOV，退出时清除临时镜像。模拟板仍需选择合成 4:2:2 输入、宽度和计时模型。传给模拟板的运行时改动表为空，回放还会核对没有动态写入、主机编码命令或旧码流通道回执。
 
 ```sh
-python3 -IB xlab/emu.py --package "$pkg" --dat input/GXUP0005.DAT --build out/movie-arm --scene movie-menu --keys '....dddddddddddddddd.....' --out out/v1-start
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-off --stock --pair
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-pair --pair
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-mid --limit 120 --seconds 5 --grain 144
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-long --limit 160 --seconds 10 --policy ex --grain 240
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-manual --seconds 5 --manual --grain 240
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-center --limit 120 --policy dc --grain 240 --pair
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-dc --limit 160 --policy dc --grain 240
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-overflow --reject-overflow
-python3 -IB xlab/video/replay.py --package "$pkg" --out out/v1-recover --recover-overflow
-python3 -IB tools/check_r23_video.py --signal --limit 160 out/v1-long/DSCF0001.MOV
-python3 -IB tools/check_r23_video.py --first-trial --signal out/v1-off/DSCF0001.MOV out/v1-pair/DSCF0001.MOV
+python3 -IB xlab/emu.py --package "$pkg" --dat input/GXUP0005.DAT --build out/movie-arm --scene movie-menu --keys '....dddddddddddddddd.......' --out out/v11-start
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-off --stock --pair
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-pair --pair
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-mid --limit 120 --seconds 5 --grain 144
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-long --limit 160 --seconds 10 --policy ex --grain 240
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-manual --seconds 5 --manual --grain 240
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-center --limit 120 --policy dc --grain 240 --pair
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-dc --limit 160 --policy dc --grain 240
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-overflow --reject-overflow
+python3 -IB xlab/video/replay.py --package "$pkg" --out out/v11-recover --recover-overflow
+python3 -IB tools/check_r23_video.py --signal --limit 160 out/v11-long/DSCF0001.MOV
+python3 -IB tools/check_r23_video.py --first-trial --signal out/v11-off/DSCF0001.MOV out/v11-pair/DSCF0001.MOV
 ```
 
-用相同按键比较原版与 V1 的胶片选项时，`xlab/emu.py --flat` 固定预览背景，排除移动白线。省略此项时保留默认动态彩条。场景可换为 `movie-film` 或 `halo`。
+命令行 `--policy auto`、`ex`、`dc` 对应「自动」「全画面」「仅中心」。报告中的 `EX` 表示全画面，`DC160` 等表示中心预览及其边长。
+
+用相同按键比较原版与 V1.1 的胶片选项时，`xlab/emu.py --flat` 固定预览背景，排除移动白线。省略此项时保留默认动态彩条。场景可换为 `movie-film` 或 `halo`。
 
 ```sh
-python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --build out/movie-arm --package "$base" --flat --scene film --out out/v1-old-film
-python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --build out/movie-arm --package "$pkg" --flat --scene film --out out/v1-new-film
-cmp out/v1-old-film/screen.png out/v1-new-film/screen.png
+python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --build out/movie-arm --package "$base" --flat --scene film --out out/v11-old-film
+python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --build out/movie-arm --package "$pkg" --flat --scene film --out out/v11-new-film
+cmp out/v11-old-film/screen.png out/v11-new-film/screen.png
 ```
 
 ### 第二个解码器
 
-在 Mac 上用 AVFoundation 读取 v210，并逐帧核对时间戳、音频、时间码和精确跳转。EX 同时检查合成色块，完整解码摘要应与回放报告中的 `planar_sha256` 一致。DC 预览的外围已经改变，必须提供从 FFmpeg 取得的整幅解码摘要。两端一致只说明两种解码结果一致。第二段的时间码起点等于第一段帧数，可在 `--full-frame` 前加 `--first-label 60`。超限恢复用例的 `DSCF0002.MOV` 在前一次失败后从 1 开始，使用 `--first-label 1`，并从 `out/v1-recover/report.json` 取第一个且唯一的解码摘要。
+在 Mac 上用 AVFoundation 读取 v210，并逐帧核对时间戳、音频、时间码和精确跳转。EX 同时检查合成色块，完整解码摘要应与回放报告中的 `planar_sha256` 一致。DC 预览的外围已经改变，必须提供从 FFmpeg 取得的整幅解码摘要。两端一致只说明两种解码结果一致。第二段的时间码起点等于第一段帧数，可在 `--full-frame` 前加 `--first-label 60`。超限恢复用例的 `DSCF0002.MOV` 在前一次失败后从 1 开始，使用 `--first-label 1`，并从 `out/v11-recover/report.json` 取第一个且唯一的解码摘要。
 
 ```sh
-swiftc -O mac-emulator/check_movie.swift -o out/check-v1
-out/check-v1 29.97 60 --size 2656x1494 --full-frame out/v1-pair/DSCF0001.MOV
-digest=$(python3 -IB -c 'import json; print(json.load(open("out/v1-dc/report.json"))["recordings"][0]["planar_sha256"])')
-out/check-v1 29.97 60 --size 2656x1494 --full-frame --dc-decoded-sha256 "$digest" out/v1-dc/DSCF0001.MOV
+swiftc -O mac-emulator/check_movie.swift -o out/check-v11
+out/check-v11 29.97 60 --size 2656x1494 --full-frame out/v11-pair/DSCF0001.MOV
+digest=$(python3 -IB -c 'import json; print(json.load(open("out/v11-dc/report.json"))["recordings"][0]["planar_sha256"])')
+out/check-v11 29.97 60 --size 2656x1494 --full-frame --dc-decoded-sha256 "$digest" out/v11-dc/DSCF0001.MOV
 ```
 
-[按版本查看模拟结果](../mac-emulator/examples/movie-r23-video.json) · [现场试录和回退](../docs/R23-VIDEO.md)
+[V1.1 模拟结果](../mac-emulator/examples/movie-r23-menu.json) · [旧 V1 记录](../mac-emulator/examples/movie-r23-video.json) · [现场试录和回退](../docs/R23-VIDEO.md)

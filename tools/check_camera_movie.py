@@ -13,7 +13,8 @@ RATE = Fraction(30000, 1001)
 FIELDS = ('stream=index,codec_name,width,height,pix_fmt,field_order,time_base,avg_frame_rate,'
           'duration_ts,nb_frames,bits_per_raw_sample,bit_rate:'
           'frame=stream_index,key_frame,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
-RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422', 'movie-r23-video')
+RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422',
+           'movie-r23-video', 'movie-r23-menu')
 
 
 def need(ok, message):

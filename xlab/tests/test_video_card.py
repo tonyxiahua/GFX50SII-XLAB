@@ -1,4 +1,4 @@
-"""Card V1 layout and ARM checks. These need neither a DAT nor R23 binaries."""
+"""Card V1 and V1.1 layout and ARM checks. These need neither a DAT nor R23 binaries."""
 from importlib.util import module_from_spec, spec_from_file_location
 import hashlib
 import io
@@ -62,6 +62,69 @@ class CardLayout(unittest.TestCase):
                                  int(next(iter(t['slices']))[2:]))
         self.assertEqual({k for t in targets for k in t['slices']}, set(inspect.SHAPES.values()))
 
+    def test_menu_receipt_matches_card_and_original_recorder(self):
+        folder = ROOT/'mac-emulator/examples'
+        ref = json.loads((folder/'movie-r23-menu.json').read_bytes())
+        old = json.loads((folder/'movie-r23-video.json').read_bytes())
+        self.assertIs(ref['hardware_verified'], False)
+        self.assertEqual(ref['zip_sha256'], check_card.VIDEO_11_ZIP_SHA)
+        self.assertEqual(len({check_card.ZIP_SHA, check_card.VIDEO_ZIP_SHA, ref['zip_sha256']}), 3)
+        self.assertEqual(ref['build']['files'], {k: v[1] for k, v in check_card.VIDEO_11_FILES.items()})
+        self.assertEqual(ref['build']['code_sha256'], old['build']['code_sha256'])
+        self.assertEqual(ref['old_popup_control']['zip_sha256'], old['zip_sha256'])
+        self.assertEqual(ref['old_popup_control']['option_pixels'], [0]*7)
+        cases = ref['menu_screens']
+        self.assertEqual(set(cases), {'default', 'format', 'bitrate', 'duration',
+                                      'detail-80', 'detail-120', 'detail-160'})
+        self.assertEqual(len({c['screen_sha256'] for c in cases.values()}), len(cases))
+        self.assertEqual([val for _, val in cases['default']['rows']], ['关', '80Mbps', '2 秒', '自动', '未录制'])
+        for key, case in cases.items():
+            self.assertTrue(case['keys'].startswith('....'+'d'*16))
+            if key == 'default':
+                continue
+            n = 2 if key == 'format' else 3
+            self.assertEqual(len(case['choices']), n)
+            self.assertEqual([i for i, count in enumerate(case['option_pixels']) if count > 400],
+                             list(range(5-n, 5)))
+
+    def test_menu_clips_match_the_independent_v1_runs(self):
+        folder = ROOT/'mac-emulator/examples'
+        ref = json.loads((folder/'movie-r23-menu.json').read_bytes())
+        old = json.loads((folder/'movie-r23-video.json').read_bytes())
+        self.assertEqual(ref['same_keys_after']['keys'], ref['old_popup_control']['keys'])
+        self.assertEqual(sum(n > 400 for n in ref['same_keys_after']['option_pixels']), 3)
+        self.assertEqual(ref['independent_menu_runs_per_screen'], 2)
+        self.assertEqual(set(ref['unchanged_rc1_flat_screens']), {'film', 'movie-film'})
+        previous = {**old['recordings'], 'recovery-1': old['overflow']['recovery']['movie']}
+        actual = ref['recordings']
+        self.assertEqual(set(previous), set(actual))
+        known = inspect.movie.simulator_hashes()
+        targets = [clip for clip in actual.values() if clip['target_format']]
+        self.assertEqual(len(targets), 9)
+        self.assertEqual(sum(clip['frames'] for clip in targets), 870)
+        self.assertEqual(sum(clip['apple_exact_seeks'] for clip in targets), 95)
+        self.assertEqual(sum(clip['source_samples_checked'] for clip in targets), 570*2656*1494*2)
+        for key, clip in actual.items():
+            self.assertEqual(clip['sha256'], previous[key]['sha256'])
+            self.assertIn(clip['sha256'], known)
+            self.assertEqual(clip['source'], 'known_simulator')
+            session = ref['sessions'][clip['session']]
+            if clip['target_format']:
+                self.assertTrue(clip['avfoundation_matches_ffmpeg'])
+                self.assertEqual(clip['planar_sha256'], previous[key]['planar_sha256'])
+                self.assertEqual(session['observed'][1], f"{clip['frames']} 帧")
+                expected = '全画面' if set(clip['slices']) == {'EX'} else '中心预览'
+                self.assertIn(expected, session['observed'][0])
+                if expected == '中心预览':
+                    side = clip['center_vs_ex_160']['aligned_side']
+                    self.assertEqual(clip['slices'], {f'DC{side}': 60})
+                signal = session['signal']
+                self.assertEqual((signal['runtime_patches'], signal['vpu_commands']), (0, 0))
+        self.assertEqual(ref['sessions']['overflow']['movies_in_dcim'], 0)
+        self.assertEqual(ref['sessions']['overflow']['observed'], ['编码失败  E2', '0 帧'])
+        self.assertEqual(ref['sessions']['recovery']['signal']['recovered'], 60)
+        self.assertEqual(actual['recovery-1']['first_timecode'], 1)
+
     def test_startup_and_overflow_receipts(self):
         proof = json.loads((ROOT/'mac-emulator/examples/movie-r23-video.json').read_bytes())
         start = proof['startup_menu']
@@ -74,6 +137,17 @@ class CardLayout(unittest.TestCase):
         for row, frames in ((overflow, 0), (overflow['recovery'], 60)):
             self.assertEqual(row['signal'], dict(aborted=1, recovered=frames, rejected=1,
                              resize_jobs=frames+1, submitted=frames+1, runtime_patches=0, vpu_commands=0))
+
+    def test_mac_results_use_the_same_names_as_the_camera(self):
+        examples = json.loads((ROOT/'mac-emulator/examples/movie-r23-video.json').read_bytes())
+        full = inspect.summary(examples['recordings']['auto-80-1'])
+        self.assertIn('全画面 60 帧', full)
+        self.assertNotIn('中心预览', full)
+        for key, side in [('auto-80-manual-1', 160), ('dc-120-1', 256), ('dc-160-1', 320)]:
+            message = inspect.summary(examples['recordings'][key])
+            self.assertIn(f'中心预览 {side}×{side} 60 帧', message)
+            self.assertIn('外围', message)
+            self.assertNotIn(f'DC{side}', message)
 
     def test_first_trial_counts_and_source_are_independent(self):
         records = json.loads((ROOT/'mac-emulator/examples/movie-r23-video.json').read_bytes())['recordings']
@@ -163,6 +237,104 @@ class CardLayout(unittest.TestCase):
             self.assertEqual(base.read_bytes(), b'original')
 
 
+class MenuTables(unittest.TestCase):
+    """Read the generated native records back without a copy of the ROM."""
+
+    class MovieMenu:
+        # An opaque 48-byte OFF option to check that R23 translations survive.
+        off = bytes(range(48))
+        style = 0x65
+
+        def __init__(self):
+            self.out = {}
+
+        def word(self, address):
+            if address == 0x1518b68:
+                return 0x154bd9c
+            if address == 0x154bd9c:
+                return self.style
+            if 0x862300 <= address < 0x862b60:
+                return 0xe3530027 if address < 0x862300 + 4*29 else 0
+            if address == 0x863020 or 0x863404 <= address < 0x86348c:
+                return (0x8910d0, 0x891260, 0x8913f0)[((address - 0x863404)//4) % 3]
+            raise AssertionError(hex(address))
+
+        def read(self, address, size):
+            return self.off if address == 0x88ce98 else bytes(size)
+
+        def add(self, address, data, previous=None):
+            assert address not in self.out
+            self.out[address] = data
+
+    def test_photo_overlay_does_not_masquerade_as_movie_list(self):
+        app = self.MovieMenu()
+        app.style = 0x8008f
+        with self.assertRaisesRegex(ValueError, 'movie list'):
+            video.menu_records(app)
+        self.assertFalse(app.out)
+
+    def test_every_choice_has_a_summary_and_a_visible_popup(self):
+        app = self.MovieMenu()
+        video.menu_records(app)
+        data = app.out
+
+        def pointer(address):
+            return struct.unpack('<I', data[address])[0]
+
+        def unpack(address, n=1):
+            index = address - video.TEXT
+            self.assertGreaterEqual(index, 0)
+            return struct.unpack_from(f'<{n}I', data[video.TEXT], index)
+
+        def labels(key):
+            self.assertGreaterEqual(key, 0x2028)
+            result = []
+            for lang in range(3):
+                table = pointer(0x863404 + lang*4)
+                width, descriptor = unpack(table + 8*(key-0x2000), 2)
+                self.assertGreater(width, 0x10000)
+                start, scale, flags = unpack(descriptor, 3)
+                self.assertEqual((scale, flags), (0x640064, 0))
+                base = video.DISPLAY if start >= video.DISPLAY else video.TEXT
+                if base == video.DISPLAY:
+                    self.assertEqual((start-base)//128, lang)
+                raw = data[base][start-base:start-base+64]
+                end = next(k for k in range(0, len(raw), 2) if raw[k:k+2] == b'\0\0')
+                text = raw[:end].decode('utf-16le')
+                self.assertTrue(text)
+                self.assertNotRegex(text, r'XLAB|\b(?:EX|DC)\b|000F')
+                result.append(text)
+            return result
+
+        expected = [
+            ('视频内录 2656×1494', [None, ('29.97P', '2656×1494  29.97P')]),
+            ('10-bit 4:2:2 码率上限', [('80Mbps', '80 Mbps  10 MB/s'), ('120Mbps', '120 Mbps  15 MB/s'),
+                                  ('160Mbps', '160 Mbps  20 MB/s')]),
+            ('自动停止录制', [('2 秒', '2 秒  60 帧'), ('5 秒', '5 秒  150 帧'), ('10 秒', '10 秒  300 帧')]),
+            ('细节保留范围', [('自动', '自动（全画面优先）'), ('全画面', '全画面（超限停录）'),
+                          ('仅中心', '仅中心  160×160')]),
+            ('上次录制', [('未录制', '未录制')]),
+        ]
+        items = pointer(0x1519088) + 16*8
+        captions = pointer(0x151908c) + 16*48
+        for i, (title, choices) in enumerate(expected):
+            row, desc = unpack(items + i*8, 2)
+            self.assertEqual(row, 0x2f5+i)
+            style, key, stride, _, _, values, options, label = unpack(desc, 8)
+            self.assertEqual((style, key, stride, label), (0x65, 0x7f5+i, 8, 0x4b0+i))
+            self.assertEqual(labels(unpack(captions + i*48 + 4)[0])[1], title)
+            for j, pair in enumerate(choices):
+                self.assertEqual(unpack(values + j*8, 2), (j, 0))
+                words = unpack(options + j*48, 12)
+                if pair is None:
+                    self.assertEqual(video.words(*words), app.off)
+                    continue
+                self.assertEqual((words[0], *words[3:]), (0,)*10)
+                self.assertEqual((labels(words[1])[1], labels(words[2])[1]), pair)
+            self.assertEqual(unpack(values + len(choices)*8, 2), (0x7ffffffe, 0))
+        self.assertEqual(unpack(items + len(expected)*8, 2), (0x7ffffffe, 0))
+
+
 @unittest.skipUnless(Uc, 'needs Unicorn, Clang, LLD and LLVM')
 class SessionMachine(unittest.TestCase):
     @classmethod
@@ -224,6 +396,50 @@ class SessionMachine(unittest.TestCase):
         for k in (1, 0x7f3, 0x7fa, 0x812, 0xffffffff):
             self.assertEqual(self.call('get_pref', k, stop=0x892048), k)
             self.assertEqual(self.call('set_pref', k, 1, stop=0x892074), k)
+
+    def label(self, language, offset):
+        # Three distinct fixed-size locale slots follow the original take counter.
+        data = self.uc.mem_read(video.DISPLAY + 128*language + offset, 16 if offset==48 else 48)
+        return data.decode('utf-16le').split(chr(0))[0]
+
+    def test_menu_reports_current_values_in_each_language(self):
+        # The menu must work even before video/NEON is available.
+        self.uc.reg_write(reg.UC_ARM_REG_FPEXC, 0)
+        self.uc.reg_write(reg.UC_ARM_REG_C1_C0_2, 0)
+        tail = video.DISPLAY + 3*128
+        self.uc.mem_write(tail, b'guard')
+        self.assertEqual(self.call('get_pref', 0x7f9), 0)
+        self.assertEqual(self.label(1, 0), '上次录制')
+        self.assertEqual(self.label(1, 48), '未录制')
+        self.assertEqual(self.label(2, 48), '未錄製')
+        self.assertEqual(self.label(0, 48), 'NONE')
+        for setting, side in enumerate(('160', '256', '320')):
+            self.call('set_pref', 0x7f6, setting)
+            self.assertEqual(self.call('get_pref', 0x7f6), setting)
+            for lang in range(3):
+                self.assertIn(side+'×'+side, self.label(lang, 64))
+        self.call('set_pref', 0x7f6, 0xffffffff)
+        self.assertIn('320×320', self.label(1, 64))
+        for raw, title, frames in [('EX 060F', '全画面', '60 帧'), ('DC 300F', '中心预览', '300 帧'),
+                                   ('E2 000F', '编码', '0 帧'), ('EX 002F', '全画面', '2 帧')]:
+            original = (raw+chr(0)).encode('utf-16le')
+            self.uc.mem_write(video.LAST, original)
+            self.assertEqual(self.call('get_pref', 0x7f9), 0)
+            self.assertEqual(self.uc.mem_read(video.LAST, 16), original)
+            self.assertIn(title, self.label(1, 0))
+            self.assertEqual(self.label(1, 48), frames)
+            self.assertEqual(self.label(2, 48), frames.replace('帧', '幀'))
+            self.assertEqual(self.label(0, 48), frames.replace(' 帧', 'F'))
+        for n in range(1, 10):
+            self.uc.mem_write(video.LAST, f'E{n} 000F\0'.encode('utf-16le'))
+            self.assertEqual(self.call('get_pref', 0x7f9), 0)
+            for language in range(3):
+                self.assertIn(f'E{n}', self.label(language, 0))
+        for bad in ('XX 000F', 'EX 30AF', 'E0 000F', 'DC 999F', 'E1 3!1F', '-- 000F'):
+            self.uc.mem_write(video.LAST, (bad+chr(0)).encode('utf-16le'))
+            self.assertEqual(self.call('get_pref', 0x7f9), 0)
+            self.assertEqual(self.label(1, 48), '未录制')
+        self.assertEqual(self.uc.mem_read(tail, 5), b'guard')
 
     def stock(self, full=False):
         u = self.uc

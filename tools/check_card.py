@@ -1,4 +1,4 @@
-"""Read-only R23 RC1 or explicit Video V1 verification for the exact ZIP or its extracted root."""
+"""Read-only R23 RC1 or explicit Video V1 / V1.1 verification for the exact ZIP or its extracted root."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -18,6 +18,13 @@ VIDEO_ZIP_SHA = '89c2d3d18fa9519608b79a215ea17740ff754f70544204e9bad7953e9dc00e8
 VIDEO_FILES = {
     'FFINIT.BIN': (43112, 'd7888d7043f70c7f918f02e197599e1b9d76fd239c8b6a3ad4c8136e6d53aac0'),
     'FFBOOT.BIN': (230400, '93ce1938d606c057323becb37c0b95a65af0a681a80b60c96e79457a0c403f94'),
+    'FFMOD.CFG': FILES['FFMOD.CFG'],
+}
+
+VIDEO_11_ZIP_SHA = '59aaf0195f8dece48073a27a63d89e6d4667e80d044e42518419a4a573d29393'
+VIDEO_11_FILES = {
+    'FFINIT.BIN': (43112, '05dd6c51de6af6524f2e8926b71bcd873558680e6469ad25527372a00b1af771'),
+    'FFBOOT.BIN': (230400, '6990aa05e5130eda889831c253ce508722ff7903fd310511faf27c6c9881ed3a'),
     'FFMOD.CFG': FILES['FFMOD.CFG'],
 }
 
@@ -60,10 +67,14 @@ def verify_file(name, data, files=None):
     return found
 
 
-def check(source, *, video_v1=False):
-    files = VIDEO_FILES if video_v1 else FILES
-    label = 'R23 Video V1' if video_v1 else 'R23 RC1'
-    expected_zip = VIDEO_ZIP_SHA if video_v1 else ZIP_SHA
+def check(source, *, video_v1=False, video_v1_1=False):
+    need(not (video_v1 and video_v1_1), 'Choose one R23 Video version')
+    if video_v1_1:
+        files, label, expected_zip = VIDEO_11_FILES, 'R23 Video V1.1', VIDEO_11_ZIP_SHA
+    elif video_v1:
+        files, label, expected_zip = VIDEO_FILES, 'R23 Video V1', VIDEO_ZIP_SHA
+    else:
+        files, label, expected_zip = FILES, 'R23 RC1', ZIP_SHA
     need(not source.is_symlink(),'Use the real path, not a symlink')
     if source.is_dir():
         entries={f.name for f in source.iterdir()}
@@ -107,10 +118,11 @@ def check(source, *, video_v1=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('path',type=Path)
-    parser.add_argument('--video-v1', action='store_true',
-                        help='Require the exact experimental R23 Video V1 build instead of RC1')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--video-v1', action='store_true', help='Check the original Video V1 files')
+    group.add_argument('--video-v1-1', action='store_true', help='Check the Video V1.1 menu revision')
     args = parser.parse_args()
     try:
-        check(args.path.expanduser(), video_v1=args.video_v1)
+        check(args.path.expanduser(), video_v1=args.video_v1, video_v1_1=args.video_v1_1)
     except (OSError,ValueError,zipfile.BadZipFile) as exc:
         sys.exit('FAIL  '+str(exc))

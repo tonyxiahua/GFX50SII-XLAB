@@ -1,4 +1,4 @@
-"""Cold simulation from an actual R23 Video V1 ZIP. No physical card is used."""
+"""Cold simulation from an actual R23 Video V1 or V1.1 ZIP. No physical card is used."""
 import argparse
 from collections import Counter
 import hashlib

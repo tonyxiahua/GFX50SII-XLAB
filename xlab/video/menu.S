@@ -12,8 +12,7 @@ get_pref:
  movw ip,#0x7f5
  sub ip,r0,ip
  cmp ip,#4
- moveq r0,#0
- bxeq lr
+ beq refresh_display
  bhi 1f
  movw r0,#:lower16:GUI
  movt r0,#:upper16:GUI
@@ -38,6 +37,9 @@ set_pref:
  cmp r1,r2
  strls r1,[r0,ip,lsl #2]
  dmb ish
+ @ Update the center size when the bitrate cap changes.
+ cmp ip,#1
+ beq refresh_display
  mov r0,#0
  bx lr
 1: ldr pc,=0x892074

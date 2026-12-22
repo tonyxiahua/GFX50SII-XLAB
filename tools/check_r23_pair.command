@@ -6,9 +6,9 @@ if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
     exit 1
 fi
 if (( $# == 0 )); then
-    first=$(/usr/bin/osascript -e 'POSIX path of (choose file with prompt "第一段 · 请选择内置盘上 OFF 时的普通 FHD 对照原片")') || exit 1
-    second=$(/usr/bin/osascript -e 'POSIX path of (choose file with prompt "第二段 · 请选择内置盘上 V1 开启后 80M / 2s / AUTO 试录的原片")') || exit 1
+    first=$(/usr/bin/osascript -e 'POSIX path of (choose file with prompt "第一段 · 请选择内置盘上 「视频内录」关闭时的 FHD 对照原片")') || exit 1
+    second=$(/usr/bin/osascript -e 'POSIX path of (choose file with prompt "第二段 · 请选择内置盘上 「视频内录」开启后 80 Mbps / 2 秒 / 自动 试录的原片")') || exit 1
     set -- "$first" "$second"
 fi
-print "正在按 OFF、V1 顺序核对两段录像，不会改动文件。"
+print "正在按 FHD、2656×1494 顺序核对两段录像，不会改动文件。"
 exec /usr/bin/python3 -IB "${0:A:h}/check_r23_video.py" --first-trial --signal -- "$@"

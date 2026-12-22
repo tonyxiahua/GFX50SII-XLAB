@@ -1,4 +1,4 @@
-"""Build a local, experimental GFX50S II 2.12 R23 video card ZIP.
+"""Build a local, experimental GFX50S II 2.12 R23 Video V1.1 card ZIP.
 
 Uses the pin-checked R23 application as input. Reuses the original loader,
 settings and package format. No device I/O. See docs/R23-VIDEO.md.
@@ -30,6 +30,7 @@ UI = 0x0086f000
 STATE = 0x0086fc00
 PREFS = STATE + 128
 LAST = STATE + 192
+DISPLAY = STATE + 256
 ALIAS = 0x00891e00
 # Every overwritten instruction is compared to the original active application.
 HOOKS = {
@@ -58,12 +59,27 @@ HOOKS = {
     0x00892044: (0x0a000001, 'get_pref'),
     0x00892070: (0x0a000001, 'set_pref'),
 }
+# Caption, main-page value and expanded value are separate native fields.
+# Use the same translation order as the three R23 tables (English, SC, TC).
+LAST_TITLE = ('LAST CLIP', '上次录制', '上次錄製')
+LAST_COUNT = ('NONE', '未录制', '未錄製')
+CENTER = ('CENTER  160×160', '仅中心  160×160', '僅中心  160×160')
+# Offset, UTF-16 capacity and maximum displayed width in each 128-byte slot.
+LIVE_TEXT = {LAST_TITLE: (0, 24, 512), LAST_COUNT: (48, 8, 184), CENTER: (64, 24, 456)}
 ROW_LABELS = [
-    ('XLAB 2656x1494', [None, '29.97P']),
-    (('10-bit 4:2:2 LIMIT', '10-bit 4:2:2 上限'), ['80M', '120M', '160M']),
-    (('XLAB TEST LENGTH', 'XLAB 试录时长'), ['2s', '5s', '10s']),
-    (('XLAB ENCODING', 'XLAB 编码方式'), ['AUTO', ('FULL EX', '全幅EX'), ('CENTER DC', '中心DC')]),
-    (('XLAB V1 LAST TAKE', 'XLAB V1 上次试录'), ['-- 000F']),
+    (('MOVIE 2656×1494', '视频内录 2656×1494', '短片內錄 2656×1494'),
+     [None, ('29.97P', '2656×1494  29.97P')]),
+    (('10-bit 4:2:2 LIMIT', '10-bit 4:2:2 码率上限', '10-bit 4:2:2 位元率上限'),
+     [(f'{rate}Mbps', f'{rate} Mbps  {rate // 8} MB/s') for rate in (80, 120, 160)]),
+    (('AUTO STOP', '自动停止录制', '自動停止錄製'),
+     [((f'{s} s', f'{s} 秒', f'{s} 秒'),
+       (f'{s} s  {s * 30} FRAMES', f'{s} 秒  {s * 30} 帧', f'{s} 秒  {s * 30} 幀'))
+      for s in (2, 5, 10)]),
+    (('IMAGE DETAIL', '细节保留范围', '細節保留範圍'),
+     [(('AUTO', '自动', '自動'), ('AUTO  FULL FIRST', '自动（全画面优先）', '自動（全畫面優先）')),
+      (('FULL', '全画面', '全畫面'), ('FULL OR STOP', '全画面（超限停录）', '全畫面（超限停錄）')),
+      (('CENTER', '仅中心', '僅中心'), CENTER)]),
+    (LAST_TITLE, [(LAST_COUNT, LAST_COUNT)]),
 ]
 
 
@@ -98,16 +114,16 @@ def compile_code(directory, menu=False):
               '-fno-jump-tables', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
               '-mfpu=neon', '-mfloat-abi=softfp', '-fno-vectorize', '-fno-slp-vectorize',
               '-munaligned-access', '-Wall', '-Werror']
-    inputs = ['menu.S'] if menu else ['hooks.S', 'session.c', 'packet.c', 'codec.c']
+    inputs = ['menu.S', 'display.c'] if menu else ['hooks.S', 'session.c', 'packet.c', 'codec.c']
     objects = []
     for name in inputs:
         obj = directory / (name + '.o')
-        options = [] if menu else [*cflags, '-O3' if name == 'codec.c' else '-Os']
+        options = [] if name == 'menu.S' else [*cflags, '-O3' if name == 'codec.c' else '-Os']
         subprocess.run([clang, *flags, *options, '-c', HERE / name, '-o', obj], check=True)
         objects.append(obj)
     dest = directory / ('menu.elf' if menu else 'video.elf')
     raw = dest.with_suffix('.bin')
-    params = ['--entry=get_pref', '-Ttext=%#x' % UI] if menu else ['-T', HERE / 'firmware.ld']
+    params = ['-T', HERE / ('menu.ld' if menu else 'firmware.ld')]
     subprocess.run([utility('ld.lld'), *params, *objects, '-o', dest], check=True)
     subprocess.run([utility('llvm-objcopy'), '-O', 'binary', dest, raw], check=True)
     symbols = {}
@@ -168,33 +184,55 @@ def menu_records(app):
         buf.extend(bytes(-len(buf) % 4))
         return ptr
 
+    live = bytearray(3 * 128)
+
     def text(key, title=False):
         if key in names:
             return names[key]
-        english, chinese = key if isinstance(key, tuple) else (key, key)
+        labels = key if isinstance(key, tuple) else (key,) * 3
+        require(len(labels) == 3, 'Expected three translations')
         descriptors = {}
-        for table, label in zip(tables.values(), (english, chinese, chinese)):
-            if label not in descriptors:
-                s = LAST if label == '-- 000F' else store((label + '\0').encode('utf-16le'))
-                descriptors[label] = store(words(s, 0x00640064, 0))
-            width = sum(48 if ord(x) > 255 else 25 for x in label)
-            table.extend(words(0x10000 + width, descriptors[label]))
+        for language, (table, label) in enumerate(zip(tables.values(), labels)):
+            value = (label + '\0').encode('utf-16le')
+            if key in LIVE_TEXT:
+                off, capacity, width = LIVE_TEXT[key]
+                require(len(value) <= capacity*2 and off + 2*capacity <= 128, 'Display slot overflow')
+                i = 128*language + off
+                live[i:i+len(value)] = value
+                pointer = store(words(DISPLAY + i, 0x00640064, 0))
+            else:
+                if label not in descriptors:
+                    descriptors[label] = store(words(store(value), 0x00640064, 0))
+                pointer = descriptors[label]
+                width = sum(48 if ord(x) > 255 else 25 for x in label)
+            table.extend(words(0x10000 + width, pointer))
         alias.extend(struct.pack('<H', 0xc91 if title else 0xc92))
         names[key] = 0x2028 + len(names)
         return names[key]
 
     items = bytearray(app.read(0x1518b64, 0x80))
     captions = bytearray(app.read(0x1518bec, 0x300))
+    # Use the movie page's own selection list. The photo overlay control
+    # (0x8008f) accepts key presses here but can present an empty dialog.
+    style = app.word(app.word(0x1518b68))
+    require(style == 0x65, 'Unknown 2.12 movie list layout')
     for i, (label, choices) in enumerate(ROW_LABELS):
         captions.extend(words(0x359, text(label, True), 0) + bytes(36))
         opts = bytearray()
-        for value in choices:
-            # Reuse the existing translated OFF choice.
-            opts.extend(app.read(0x88ce98, 48) if value is None else
-                        words(0, text(value), text(value)) + bytes(36))
+        for choice in choices:
+            if choice is None:
+                # Reuse the existing translated OFF choice.
+                record = app.read(0x88ce98, 48)
+            else:
+                short, expanded = choice
+                record = words(0, text(short), text(expanded)) + bytes(36)
+            require(len(record) == 48, 'Invalid native option stride')
+            opts.extend(record)
         values = store(b''.join(words(j, 0) for j in range(len(choices))) + words(0x7ffffffe, 0))
-        desc = store(words(0x8008f, 0x7f5 + i, 8, 0, 0x1519074, values, store(opts), 0x4b0 + i))
+        desc = store(words(style, 0x7f5 + i, 8, 0, 0x1519074, values, store(opts), 0x4b0 + i))
         items.extend(words(0x2f5 + i, desc))
+    require(DISPLAY + len(live) <= 0x870000, 'Display text exceeds the available space')
+    app.add(DISPLAY, bytes(live))
     items.extend(words(0x7ffffffe, 0))
     app.add(0x1519088, words(store(items)), 0x1518b64)
     app.add(0x151908c, words(store(captions)), 0x1518bec)
@@ -291,6 +329,7 @@ def assemble(original, app, directory):
     return files, dict(records=len(records), pool_bytes=len(pkg.pool), packed_bytes=len(pkg.packed),
                        previous_pool_bytes=len(original.pool), capacity=pack.BOOT_SIZE - pack.START,
                        code_bytes=len(video), code_sha256=sha(video), edits=len(app.changes),
+                       menu_bytes=len(menu), menu_sha256=sha(menu),
                        symbols={name: hex(addr) for name, addr in symbols.items()})
 
 

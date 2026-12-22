@@ -49,6 +49,27 @@ class CardRoot(unittest.TestCase):
                         check_card.check(self.root, video_v1=True)
             check_card.check(self.root, video_v1=True)
 
+    def test_menu_revision_is_distinct_from_both_earlier_packages(self):
+        menu = dict(check_card.FILES)
+        old = dict(menu)
+        for name in ('FFINIT.BIN', 'FFBOOT.BIN'):
+            for version, index in ((b'old', old), (b'menu', menu)):
+                data = version + name.encode('ascii')
+                index[name] = len(data), hashlib.sha256(data).hexdigest()
+            (self.root/name).write_bytes(data)
+        with patch.object(check_card, 'VIDEO_11_FILES', menu), patch.object(check_card, 'VIDEO_FILES', old):
+            with contextlib.redirect_stdout(io.StringIO()) as log:
+                check_card.check(self.root, video_v1_1=True)
+            self.assertIn('R23 Video V1.1', log.getvalue())
+            for flags in ({}, {'video_v1': True}, {'video_v1': True, 'video_v1_1': True}):
+                with self.assertRaises(ValueError):
+                    check_card.check(self.root, **flags)
+            (self.root/'FFINIT.BIN').write_bytes(b'oldFFINIT.BIN')
+            with self.assertRaisesRegex(ValueError, 'FFINIT.BIN'):
+                check_card.check(self.root, video_v1_1=True)
+            with self.assertRaisesRegex(ValueError, 'FFBOOT.BIN'):
+                check_card.check(self.root, video_v1=True)
+
     def test_preserve_existing_data_directories(self):
         for folder, name in (('DCIM', 'file.JPG'), ('FFDB', 'data.DAT'), ('XLAB50S', 'SAMPLE.ZIP')):
             (self.root / folder).mkdir()

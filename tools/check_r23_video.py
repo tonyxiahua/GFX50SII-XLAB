@@ -1,4 +1,4 @@
-"""Read-only R23 Video V1 MOV check. Use a local, unmodified copy."""
+"""Read-only R23 Video V1 / V1.1 MOV check. Use a local, unmodified copy."""
 import argparse
 from collections import Counter
 from fractions import Fraction
@@ -15,6 +15,8 @@ import check_camera_movie as movie
 # One IDR slice in EX. DC has 94 row slices plus two splits for every
 # 16-line band in the center. These identify the layout, not provenance.
 SHAPES = {1: 'EX', 114: 'DC160', 126: 'DC256', 134: 'DC320'}
+DETAIL = {'EX': '全画面', 'DC160': '中心预览 160×160', 'DC256': '中心预览 256×256',
+          'DC320': '中心预览 320×320'}
 # All V1 presets share a single AVCDecoderConfigurationRecord. Its SPS
 # and PPS are outside the MOV sample but charged to every guest packet.
 AVCC_HASH = 'SHA256:781d83317497c76b962994b1d20a51785d580b53769de7424167281355ffe58d'
@@ -29,7 +31,7 @@ def exp_golomb(n):
 @lru_cache(maxsize=8)
 def slice_prefixes(count, parity):
     """Check every V1 first_mb_in_slice, IDR field, PPS, QP delta and filter flag."""
-    movie.need(count in SHAPES, '切片数量与 V1 编码方式不符。')
+    movie.need(count in SHAPES, '切片数量与内录编码方式不符。')
     starts = [0]
     if count != 1:
         half = (count-94)//4
@@ -52,7 +54,7 @@ def packet_type(data, index):
         movie.need(pos + 5 <= len(data), '样本结尾的 NAL 长度不完整。')
         size = int.from_bytes(data[pos:pos+4], 'big')
         movie.need(2 <= size <= len(data)-pos-4, 'NAL 长度超出当前视频帧。')
-        movie.need(data[pos+4] == 0x65 and len(slices) < 134, '检测到 V1 之外的 NAL 类型或数量。')
+        movie.need(data[pos+4] == 0x65 and len(slices) < 134, '视频帧的数据类型或数量异常。')
         slices.append((pos+5, size-1))
         pos += 4 + size
     expected = slice_prefixes(len(slices), index & 1)
@@ -60,7 +62,7 @@ def packet_type(data, index):
         size = (bits+7)//8
         movie.need(available*8 > bits and
                    int.from_bytes(data[offset:offset+size], 'big') >> (8*size-bits) == value,
-                   f'第 {index+1} 帧的切片位置或头部不符合 V1。')
+                   f'第 {index+1} 帧的切片位置或头部不符合内录格式。')
     return SHAPES[len(slices)]
 
 
@@ -79,10 +81,10 @@ def analyze_packets(path, report, limit=None):
     tc = [x for x in tracks if x.get('codec_tag_string') == 'tmcd']
     movie.need(len(video) == len(audio) == len(tc) == 1, '没有同时找到一条视频、24-bit PCM 和时间码。')
     movie.need(len(tracks) == 3 and audio[0].get('channels') == 2 and
-               audio[0].get('bits_per_sample') == 24, 'V1 需要三条轨道且 PCM 为 24 位双声道。')
+               audio[0].get('bits_per_sample') == 24, '内录文件需要三条轨道且 PCM 为 24 位双声道。')
     movie.need(video[0].get('codec_tag_string') == 'avc1' and video[0].get('nal_length_size') == '4',
                '视频轨不是预期的 AVC 长度格式。')
-    movie.need(video[0].get('extradata_hash') == AVCC_HASH, '视频参数集与 V1 不符。')
+    movie.need(video[0].get('extradata_hash') == AVCC_HASH, '视频参数集与内录格式不符。')
     duration = report['frames'] / movie.RATE
     movie.need(all(int(t['duration_ts'])*Fraction(t['time_base']) == duration
                    for t in (video[0], audio[0], tc[0])), '音视频和时间码时长不一致。')
@@ -113,7 +115,7 @@ def analyze_packets(path, report, limit=None):
                 movie.need(length == 4, '时间码长度不符。')
                 timecodes.append(int.from_bytes(data, 'big'))
             else:
-                movie.need(length + PACKET_OVERHEAD <= cap, '加上参数集和帧头后超出 V1 单帧预算。')
+                movie.need(length + PACKET_OVERHEAD <= cap, '加上参数集和帧头后超出单帧预算。')
                 histogram[packet_type(data, video_index)] += 1
                 video_index += 1
                 peak = max(peak, length)
@@ -121,11 +123,11 @@ def analyze_packets(path, report, limit=None):
                '轨道实际长度与封装不符。')
     movie.need(sum(histogram.values()) == len(timecodes) == report['frames'], '帧数或时间码数量不一致。')
     movie.need(all(b == a+1 for a, b in zip(timecodes, timecodes[1:])), '时间码不连续。')
-    movie.need(report['frames'] <= 300, '时长超出 V1 最长 300 帧的试录限制。')
-    movie.need(len(set(histogram) - {'EX'}) <= 1, '同一次试录出现多个 DC 中心尺寸。')
+    movie.need(report['frames'] <= 300, '时长超出最长 300 帧的试录限制。')
+    movie.need(len(set(histogram) - {'EX'}) <= 1, '同一次试录出现多个中心预览尺寸。')
     if limit is not None:
         expected = {80: 'DC160', 120: 'DC256', 160: 'DC320'}[limit]
-        movie.need(set(histogram) <= {'EX', expected}, 'DC 中心区域与所选上限不符。')
+        movie.need(set(histogram) <= {'EX', expected}, '中心预览范围与所选码率上限不符。')
     return dict(slices=dict(histogram), peak_video_bytes=peak, timecodes=len(timecodes),
                 pcm_samples=elapsed[audio[0]['index']], first_timecode=timecodes[0], profile=video[0].get('profile'))
 
@@ -200,11 +202,14 @@ def inspect(path, known, limit=None, signal=False):
 def summary(item):
     result = movie.summary(item)
     if 'slices' in item:
-        counts = '，'.join(f'{k} {n} 帧' for k, n in item['slices'].items())
-        result += f"\nV1 切片布局符合预期。{counts}。最大视频帧 {item['peak_video_bytes']:,} 字节。"
+        counts = '，'.join(f'{DETAIL[k]} {n} 帧' for k, n in item['slices'].items())
+        result += f"\n{counts}。最大视频帧 {item['peak_video_bytes']:,} 字节。"
+        if item.get('video_bps'):
+            mbps = item['video_bps'] / 1_000_000
+            result += f"\n平均视频码率 {mbps:.2f} Mbps，约 {mbps/8:.2f} MB/s，未计声音和封装。"
         result += f"\n时间码 {item['timecodes']} 个，PCM {item['pcm_samples']:,} 个采样。"
         if any(name.startswith('DC') for name in item['slices']):
-            result += '\nDC 数字表示中心保真方框的边长，外围为粗略预览。'
+            result += '\n中心预览帧只保留标出的中心范围，外围细节不可恢复。'
         if 'center' in item:
             result += '\n' + center_summary(item['center'])
         result += '\n文件检查无法证明传感器读出精度、整幅细节或实机来源。'
@@ -213,30 +218,30 @@ def summary(item):
 
 def first_trial(items):
     """Evaluate OFF then 80M / two seconds. Files cannot establish menu state or device origin."""
-    movie.need(len(items) == 2, '按顺序选择 OFF 和 V1 两段原始 MOV。')
+    movie.need(len(items) == 2, '先选关闭时的 FHD，再选 2656×1494 内录的原始 MOV。')
     baseline, take = items
     notes = []
     if baseline['sha256'] == take['sha256']:
-        notes.append('两段文件完全相同，请分开选择 OFF 和 V1 原片。')
+        notes.append('两段文件完全相同，请分开选择 FHD 和 2656×1494 原片。')
     if not baseline['fhd_baseline']:
         notes.append('第一段不符合普通 FHD 29.97P 对照规格，请检查顺序和原机视频设置。')
     if not take['target_format']:
-        notes.append('第二段仍是 FHD，请核对 V1 菜单和原机设置。' if take['fhd_baseline'] else
+        notes.append('第二段仍是 FHD，请核对「视频内录」及原机设置。' if take['fhd_baseline'] else
                      '第二段未达到 2656×1494 29.97p 10-bit 4:2:2。')
     else:
         if take['frames'] != 60:
-            notes.append(f"第二段有 {take['frames']} 帧，2s 自动停录应有 60 帧。请记录是否手动停录。")
+            notes.append(f"第二段有 {take['frames']} 帧，2 秒自动停录应有 60 帧。请记录是否手动停录。")
         if set(take['slices']) - {'EX', 'DC160'} or take['peak_video_bytes'] + PACKET_OVERHEAD > 333666:
-            notes.append('第二段超出 80M 档的尺寸或帧预算，请确认机内上限。')
+            notes.append('第二段超出 80 Mbps 档的尺寸或帧预算，请确认机内上限。')
     return dict(off=baseline, video=take, files_match=not notes, findings=notes,
                 contains_known_simulator=any(x['source'] == 'known_simulator' for x in items))
 
 
 def trial_summary(trial):
-    lines = ['第一段 · OFF 对照', movie.summary(trial['off']), '',
-             '第二段 · V1 试录', summary(trial['video']), '']
+    lines = ['第一段 · 关闭时的 FHD 对照', movie.summary(trial['off']), '',
+             '第二段 · 2656×1494 内录', summary(trial['video']), '']
     if trial['files_match']:
-        lines.append('这两段符合首轮文件要求。第二段共 60 帧，符合 80M 档上限。')
+        lines.append('这两段符合首轮文件要求。第二段共 60 帧，符合 80 Mbps 档上限。')
     else:
         lines.extend(trial['findings'])
     if trial['contains_known_simulator']:
@@ -256,7 +261,7 @@ def main():
                         help='Compare the OFF control and the first 80M 2s trial, in that order')
     args = parser.parse_args()
     if args.first_trial and (len(args.files) != 2 or args.limit not in (None, 80)):
-        parser.error('首轮检查只接受 OFF 和 80M / 2s 两段原片。')
+        parser.error('首轮检查只接受 FHD 和 80 Mbps / 2 秒 两段原片。')
     known = movie.simulator_hashes()
     results = [inspect(path, known, args.limit, args.signal) for path in args.files]
     if args.first_trial:
