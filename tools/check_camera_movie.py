@@ -11,8 +11,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 RATE = Fraction(30000, 1001)
 FIELDS = ('stream=index,codec_name,width,height,pix_fmt,field_order,time_base,avg_frame_rate,'
-          'duration_ts,nb_frames,bits_per_raw_sample:'
-          'frame=stream_index,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
+          'duration_ts,nb_frames,bits_per_raw_sample,bit_rate:'
+          'frame=stream_index,key_frame,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
 RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422')
 
 
@@ -88,21 +88,39 @@ def analyze(text):
     progressive &= stream.get('field_order') == 'progressive'
     cadence = uniform and frames > 1 and avg == RATE and duration == frames/RATE and step*base == 1/RATE
     valid = cadence and progressive and stream['codec_name'] == 'h264'
+    bitrate = stream.get('bit_rate')
     return dict(source='unverified', width=width, height=height, frames=frames, fps=str(avg),
+                video_bps=int(bitrate) if bitrate and bitrate.isdigit() else None,
+                first_keyframe={'1': True, '0': False}.get(first.get('key_frame')),
                 seconds=round(float(duration), 6), codec=stream['codec_name'], pixel_format=fmt,
                 progressive=progressive, regular_2997=cadence,
                 fhd_baseline=valid and (width, height) == (1920, 1080) and fmt in ('yuv420p', 'yuvj420p'),
                 target_format=valid and (width, height, fmt) == (2656, 1494, 'yuv422p10le'))
 
 
-def inspect(path, known):
-    need(not path.is_symlink(), '请使用本机的原始文件副本。')
+def local_path(path):
+    def check_location(p):
+        need(not any(p.is_relative_to(mount) for mount in ('/Volumes', '/dev', '/media', '/mnt', '/run/media')),
+             '先把文件拷到电脑内置磁盘，再检查副本。')
+
+    check_location(path.absolute())
+    need(not path.is_symlink(), '请使用本机的原始文件副本，勿用符号链接。')
     path = path.resolve(strict=True)
-    need(path.suffix.lower() in ('.mov', '.mp4') and
-         not any(path.is_relative_to(p) for p in ('/Volumes', '/dev', '/media', '/mnt', '/run/media')),
-         '先把 MOV 或 MP4 拷到电脑内置磁盘，再检查副本。')
-    before = path.stat()
-    need(stat.S_ISREG(before.st_mode) and before.st_size, '请传入普通视频文件。')
+    check_location(path)
+    return path
+
+
+def stamp(path):
+    info = path.stat()
+    need(stat.S_ISREG(info.st_mode) and info.st_size, '请传入普通视频文件。')
+    # Reading an iCloud placeholder can change ctime without changing the file.
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def inspect(path, known):
+    path = local_path(path)
+    need(path.suffix.lower() in ('.mov', '.mp4'), '请传入本机 MOV 或 MP4 副本。')
+    before = stamp(path)
     h = hashlib.sha256()
     with path.open('rb') as src:
         for block in iter(lambda: src.read(1 << 20), b''):
@@ -113,9 +131,7 @@ def inspect(path, known):
                             '-show_entries', FIELDS, '-of', 'compact=p=1:nk=0', path],
                            capture_output=True, text=True)
     need(probe.returncode == 0 and not probe.stderr.strip(), 'FFprobe 解码报错，未通过完整性检查。')
-    after = path.stat()
-    need((before.st_ino, before.st_size, before.st_mtime_ns) ==
-         (after.st_ino, after.st_size, after.st_mtime_ns), '检查期间文件发生变化。')
+    need(before == stamp(path), '检查期间文件发生变化。')
     result = analyze(probe.stdout)
     result['sha256'] = h.hexdigest()
     if result['sha256'] in known:
