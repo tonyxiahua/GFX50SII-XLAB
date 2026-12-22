@@ -176,7 +176,8 @@ def check_build(build, scene):
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
     current = meta['patch'] == spec['patch_sha256']
-    intra = current or meta['patch'] == spec['intra_patch_sha256']
+    studio = current or meta['patch'] == spec['studio_patch_sha256']
+    intra = studio or meta['patch'] == spec['intra_patch_sha256']
     extended = intra or meta['patch'] == spec['limits_patch_sha256']
     hfr = extended or meta['patch'] == spec['hfr_patch_sha256']
     recorder = hfr or meta['patch'] == spec['record_patch_sha256']
@@ -185,7 +186,8 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
-    need(scene != 'extended422' or current, 'Rebuild for extended 4:2:2 recording.')
+    need(scene != 'color422' or current, 'Rebuild for native 4:2:2 color grain.')
+    need(scene != 'extended422' or studio, 'Rebuild for extended 4:2:2 recording.')
     need(scene != '422' or intra, 'Rebuild for 10-bit 4:2:2 recording.')
     need(not legacy or scene not in MOVIE_SCENES,
          'Movie scenes need the XP4 audio model. Rebuild in a new folder and pass --build.')

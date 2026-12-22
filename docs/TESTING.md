@@ -66,6 +66,19 @@ python3 -IB mac-emulator/verify_422.py --commands four43
 
 按打印出的第一条命令生成新样片，再执行第二条命令。只检查已下载的原片时，将原片路径直接传给 `verify_422.py`。脚本按字节摘要匹配样片，自动算出第二段的起始时间码，执行 FFmpeg 与 macOS 13+ AVFoundation 检查。结果统计见[开发日记](VIDEO-DEVELOPMENT.md#在-mac-上录出了什么)。读回的逐段数据含编码等级、IDR 帧数、主机额外色度开销和输入队列的实测节拍。相同的录制可以得到字节相同的文件，文件总数按录制次数统计。
 
+### 运动彩色样本与边缘复核
+
+在 `out/movie-color` 版本，七个 Rust 模块通过 549 项测试，本地 Python 通过 83 项。此前的 55 份 4:2:2 原片用加强后的双解码检查重新通过。依赖为本地 C 编译器、libx264、pkg-config、FFmpeg，以及支持 v210 解码的 macOS 和 Swift 工具链。
+
+```sh
+python3 -IB xlab/tests/test_movie_422_color.py -v
+python3 -IB xlab/tests/test_movie_422_field.py -v
+python3 -IB mac-emulator/verify_422.py --show-samples runs/f60
+python3 -IB mac-emulator/verify_422.py --commands color120
+```
+
+`--show-samples` 在完整验收后显示前两帧，包含临时降采样和舍入对照。全幅检验覆盖 4032×2268 和 4032×3024 的行尾、行间填充与最后一行，仅验证编解码器。实际 MOV 中逐帧检查的是彩条、编号、运动、逐行标记、细线与启用的动态颗粒。彩色颗粒的每个分量均按 10-bit 读数，记录于 `color_grain`。逐帧原生色块的误差另见 `max_chroma_error`。所有数据见[逐段报告](../mac-emulator/examples/movie-422.json)。
+
 ## 本轮开发时的记录
 
 下面的数据取自[阶段验收记录](../r23/tests/results.json)。真实照片、完整快照、机身备份和原始启动包未上传，因此下载仓库后不能直接复跑下面全部场景。

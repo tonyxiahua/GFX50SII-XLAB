@@ -14,7 +14,7 @@ import movie_422
 import run
 from images import DAT_HASH, ZIP_HASH, local, need, prepare, sha
 from movie_card import movies_from_card
-from movie_checks import GRAIN_FRAMES, check_bars, inspect_clip, validate_grain
+from movie_checks import COLOR_GRAIN, GRAIN_FRAMES, check_bars, inspect_clip, validate_grain
 from movie_geometry import FHD, INTRA_SIZES, SIZES, buffer_layout, check_geometry, level_for
 from movie_profile import RATES, SECOND_STEPS, check_capture, max_seconds, movie_profile, profile_time
 
@@ -176,7 +176,7 @@ def main():
     parser.add_argument('--frame-id', action='store_true',
                         help='Print and verify the MOVDC sequence on the test bars')
     parser.add_argument('--grain-side', type=int, choices=GRAIN_FRAMES, default=0,
-                        help='Add a moving noise square to a numbered UHD chart, in pixels')
+                        help='Noise width. 180/264/384 use 10-bit Y/Cb/Cr, 512/768/848 vary luma')
     mode.add_argument('--stress-hz', type=int, choices=(60, 120),
                       help='Test packed DMA cadence. Save metrics instead of a MOV.')
     parser.add_argument('--stress-sensor', action='store_true',
@@ -194,7 +194,7 @@ def main():
     actions, ms = recording_actions(args.seconds, args.film_800t, args.shutter_delay_ms,
                                     args.fps, args.size, chroma or '420')
     validate_grain(args.grain_side, args.size, args.fps,
-                   args.seconds * round(RATES[args.fps]), args.frame_id)
+                   args.seconds * round(RATES[args.fps]), args.frame_id, chroma)
     larger = args.size != FHD
     need(not args.compact_buffers or (larger and args.frame_id),
          '--compact-buffers requires a larger chart with --frame-id')
@@ -222,6 +222,8 @@ def main():
     if use422 and (args.size in INTRA_SIZES or level_for(args.size, args.fps, chroma) >= 60
                    or (larger and args.fps == '250')):
         scene = 'extended422'
+    if args.grain_side in COLOR_GRAIN:
+        scene = 'color422'
     exe, receipt = run.check_build(build, scene)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
@@ -309,7 +311,8 @@ def main():
                       encoder='host libx264, High 4:2:2 Intra, 10-bit' if use422 else 'host OpenH264, IDR only',
                       simulated_audio=audio)
         if args.grain_side:
-            report.update(input='simulated colour bars with dynamic luma noise',
+            pattern = '10-bit Y/Cb/Cr' if args.grain_side in COLOR_GRAIN else 'luma'
+            report.update(input=f'simulated colour bars with dynamic {pattern} noise',
                           requested_grain_side=args.grain_side)
             if use422:
                 report['texture_qp_offset'] = texture

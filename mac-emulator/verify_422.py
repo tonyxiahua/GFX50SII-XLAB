@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -14,7 +15,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(HERE))
 
 from images import local, need
-from movie_checks import inspect_clip, validate_grain
+from movie_checks import check_422_tile, inspect_clip, validate_grain
 from movie_geometry import FHD, level_for
 from movie_profile import RATES, max_seconds
 
@@ -75,7 +76,7 @@ def private_clips(folder):
 
 def record_command(name, s):
     """Print the original options, substituting the current build and a new output directory."""
-    args = ['python3', '-IB', 'mac-emulator/record.py', '--build', 'out/movie-plus',
+    args = ['python3', '-IB', 'mac-emulator/record.py', '--build', 'out/movie-color',
             '--dat', 'input/GXUP0005.DAT', '--chroma', '422', '--size', s['size'],
             '--fps', s['requested_fps'], '--seconds', str(s['seconds'])]
     if s['source'].startswith('R23 '):
@@ -93,26 +94,62 @@ def record_command(name, s):
     return shlex.join(args + ['--out', 'runs/replay-'+name])
 
 
-def verify(native, path, size, fps, count, grain, label, payload):
+def marker_means(raw):
+    """Read two 96 x 4 yuv422p10le crops. Keep Cb and Cr scanlines separate."""
+    tile = struct.Struct('<768H')
+    need(len(raw) == 2 * tile.size, 'Expected two complete marker crops')
+    results = []
+    for samples in tile.iter_unpack(raw):
+        row = {'Y_first_row': [sum(samples[i:i+16]) / 16 for i in (4, 28, 52, 76)]}
+        for component, offset in [('Cb_rows', 384), ('Cr_rows', 576)]:
+            row[component] = [round(sum(samples[i:i+48]) / 48, 4)
+                              for i in range(offset, offset+192, 48)]
+        results.append(row)
+    return results
+
+
+def marker_comparison(path, first):
+    """Show how dropping alternate chroma rows or low bits affects one verified file."""
+    results = {}
+    for name, conversion in [('native', 'null'),
+                             ('via_420', 'format=yuv420p10le,format=yuv422p10le'),
+                             ('via_8bit', 'format=yuv422p,format=yuv422p10le')]:
+        raw = subprocess.check_output([
+            'ffmpeg', '-v', 'error', '-nostdin', '-xerror', '-threads', '2', '-i', path,
+            '-frames:v', '2', '-vf', 'crop=96:4:96:24,' + conversion,
+            '-an', '-pix_fmt', 'yuv422p10le', '-f', 'rawvideo', '-'])
+        results[name] = marker_means(raw)
+        if name == 'native':
+            check_422_tile(raw, 2, first)
+    return results
+
+
+def verify(native, path, size, fps, count, grain, label, payload, show_samples=False):
     result = inspect_clip(path, count, fps, True, size, grain, label, '422')
     need(result['video_payload_sha256'] == payload, 'Video payload checksum changed')
     print(f'{path.name} FFmpeg OK {size} {fps} fps, {count} frames, '
           f"max chroma error {result['max_chroma_error']}", flush=True)
+    if 'color_grain' in result:
+        print('10-bit Y/Cb/Cr', json.dumps(result['color_grain']), flush=True)
     text = subprocess.check_output([native, fps, str(count), '--size', size, '--first-label',
                                     str(label), '--chroma', '422', path], text=True)
     print(text, end='', flush=True)
     need(re.search(r' [1-9]\d* exact seeks 10-bit 4:2:2 verified\s*$', text),
          'Missing native decode or seek checks. Use macOS 13 or later.')
+    if show_samples:
+        print(json.dumps(marker_comparison(path, result['first_dma_id']), indent=2))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('paths', type=Path, nargs='*', help='Published MOV or local recording folder')
     parser.add_argument('--commands', metavar='SESSION', help='Print replay commands without running them')
+    parser.add_argument('--show-samples', action='store_true',
+                        help='Show the first two marker readings plus deliberate 4:2:0 and 8-bit controls')
     args = parser.parse_args()
     proof = json.loads((HERE/'examples/movie-422.json').read_bytes())
     if args.commands:
-        need(not args.paths and args.commands in proof['sessions'], 'Supply one published session key')
+        need(not args.paths and not args.show_samples and args.commands in proof['sessions'], 'Supply one published session key')
         print(record_command(args.commands, proof['sessions'][args.commands]))
         print(shlex.join(['python3', '-IB', 'mac-emulator/verify_422.py', 'runs/replay-'+args.commands]))
         return
@@ -130,7 +167,7 @@ def main():
         native = Path(tmp)/'native'
         subprocess.run(['swiftc', '-O', HERE/'check_movie.swift', '-o', native], check=True)
         for path, job in jobs:
-            verify(native, path, **job)
+            verify(native, path, show_samples=args.show_samples, **job)
 
 
 if __name__ == '__main__':

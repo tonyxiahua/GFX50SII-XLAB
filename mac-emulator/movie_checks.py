@@ -17,17 +17,43 @@ from movie_profile import RATES, max_seconds
 
 # At 216, 420 and 512 KiB per frame including headroom, leave room for
 # stereo PCM and the MOV tables inside the virtual card reader's 256 MiB cap.
-GRAIN_FRAMES = {512: 1200, 768: 600, 848: 480}
+COLOR_GRAIN = {180: ('240', '250'), 264: ('120',), 384: ('60',)}
+GRAIN_FRAMES = {180: 1920, 264: 960, 384: 480, 512: 1200, 768: 600, 848: 480}
 
 
-def validate_grain(side, size, fps, frames, numbered):
+def validate_grain(side, size, fps, frames, numbered, chroma="422"):
     if not side:
+        return
+    if side in COLOR_GRAIN:
+        need(numbered and chroma == '422' and size in ('3840x2160', '4032x2268', '4032x3024'),
+             'Color grain requires 10-bit 4:2:2 on a numbered UHD or 4032-wide chart')
+        need(fps in COLOR_GRAIN[side], 'Unsupported color grain clock')
+        maximum = 1500 if fps == '250' else GRAIN_FRAMES[side]
+        need(int(fps) <= frames <= maximum, f'Color grain is limited to {maximum} frames per take')
         return
     need(numbered and size == '3840x2160' and fps in ('60', '64'),
          'Grain requires --frame-id --size 3840x2160 and --fps 60 or 64')
     need(side in GRAIN_FRAMES and (fps == '60' or side == 512), 'Unsupported grain size')
     need(int(fps) <= frames <= GRAIN_FRAMES[side],
          f'For {side} pixels of grain use up to {GRAIN_FRAMES[side]} frames')
+
+
+def check_color(path, side, frames, first):
+    """Validate every Y, Cb and Cr in the moving noise square, including its edges."""
+    need(side in COLOR_GRAIN and 1 <= frames <= GRAIN_FRAMES[side] and 0 <= first < 100000,
+         'Invalid color grain parameters')
+    source = Path(__file__).with_name('check_color_422.c')
+    with TemporaryDirectory(prefix='gfx-color-') as tmp:
+        exe = Path(tmp) / 'check'
+        subprocess.run(['cc', '-std=c11', '-O3', '-Wall', '-Wextra', source, '-o', exe], check=True)
+        with path.open('rb') as raw:
+            result = subprocess.run([exe, str(side), str(frames), str(first+1)], stdin=raw,
+                                    capture_output=True, text=True)
+    need(result.returncode == 0, 'Wrong or truncated color grain. ' + result.stderr.strip())
+    stats = json.loads(result.stdout)
+    need(stats['components'] == side * side * 2 * frames and max(stats['worst']) <= 8 and
+         stats['peak_plane_mae'] <= 2, 'Invalid 4:2:2 color statistics')
+    return stats
 
 
 def grain_row(sequence):
@@ -318,7 +344,10 @@ def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
         outputs['digits'] = (f'crop=320:80:{w-408}:{h-144},extractplanes=y,scale=20:5:flags=area', 'gray')
     if (w, h) != SIZES[FHD]:
         outputs['detail'] = (f'crop=32:32:{w-64}:{h-48},extractplanes=y', 'gray')
-    if grain_side:
+    if grain_side in COLOR_GRAIN:
+        x, y = (w-grain_side)//2, h//4
+        outputs['grain'] = (f'crop={grain_side}:{grain_side}:{x}:{y}:exact=1', 'yuv422p10le')
+    elif grain_side:
         outputs['grain'] = (f'extractplanes=y,crop=64:1:{(w-grain_side)//2}:{h//4}', 'gray')
     if chroma == '422':
         outputs['chroma'] = ('crop=96:4:96:24', 'yuv422p10le')
@@ -336,7 +365,7 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
     """Decode both streams and check display order, duration and picture changes."""
     level = level_for(size, fps, chroma)
     frame_id = frame_id or chroma == '422'
-    validate_grain(grain_side, size, fps, encoded, frame_id)
+    validate_grain(grain_side, size, fps, encoded, frame_id, chroma)
     w, h = SIZES[size]
     path = Path(path)
     result = subprocess.check_output([
@@ -410,7 +439,11 @@ def check_probes(d, result, v, a, w, h, encoded, frame_id, grain_side, chroma):
     if (w, h) != SIZES[FHD]:
         check_detail((d / 'detail').read_bytes(), encoded)
         numbers['detail_frames'] = encoded
-    if grain_side:
+    if grain_side in COLOR_GRAIN:
+        color = check_color(d / 'grain', grain_side, encoded, numbers['first_dma_id'])
+        numbers.update(grain_side=grain_side, grain_frames=encoded,
+                       max_grain_mae=color['peak_plane_mae'], color_grain=color)
+    elif grain_side:
         grain = (d / 'grain').read_bytes()
         numbers.update(grain_side=grain_side, grain_frames=encoded,
                        max_grain_mae=check_grain(grain, encoded, numbers['first_dma_id']))

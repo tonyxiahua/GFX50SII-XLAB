@@ -161,7 +161,7 @@ class PublishedResults(unittest.TestCase):
         pin = json.loads((run.HERE / 'pin.json').read_bytes())
         self.assertEqual(proof['current_build'], pin['patch_sha256'][:10])
         self.assertEqual({row['patch'] for row in proof['builds'].values()},
-                         {pin['intra_patch_sha256'], pin['patch_sha256']})
+                         {pin['intra_patch_sha256'], pin['studio_patch_sha256'], pin['patch_sha256']})
         for s in sessions.values():
             w, h = g.SIZES[s['size']]
             self.assertEqual(s['host_chroma_bytes_per_frame'], w*h)
@@ -176,7 +176,9 @@ class PublishedResults(unittest.TestCase):
     def test_accepted_files_have_independent_chroma_and_exact_clocks(self):
         proof = json.loads((run.HERE / 'examples/movie-422.json').read_bytes())
         expected = {'stock': 90, 'f60': 300, 'f120': 600, 'window': 150, 'u60': 300,
-                    'u120': 360, 'u240': 720, 'u250': 1500, 'wide250': 1500, 'four43': 90}
+                    'u120': 360, 'u240': 720, 'u250': 1500, 'wide250': 1500, 'four43': 90,
+                    'u120long': 7200, 'peak250': 1500, 'two60': 7200, 'color60': 300,
+                    'original2k60': 1800}
         clips = proof['recordings']
         for name, n in expected.items():
             self.assertEqual(clips[name]['frames'], n)

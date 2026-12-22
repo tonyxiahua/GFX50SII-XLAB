@@ -6,7 +6,7 @@ import shutil
 import subprocess
 
 from images import need
-from movie_checks import validate_grain
+from movie_checks import COLOR_GRAIN, validate_grain
 from movie_geometry import SIZES, level_for
 from movie_profile import RATES
 import run
@@ -28,6 +28,8 @@ def texture_offset(side, fps, frames):
     if not side:
         return 0
     validate_grain(side, '3840x2160', fps, frames, True)
+    if side in COLOR_GRAIN:
+        return 0
     # The stress budget is 240 Mb/s, and the virtual-card reader accepts
     # 256 MiB including tables and audio. Longer takes need more headroom.
     if side == 512:
