@@ -394,7 +394,7 @@ index c310075..89977af 100644
                          if self.enabled(link) {
                              let cause = 0x108 + link as u64 * 0x100;
 diff --git a/crates/emulator-xp4-board/src/catalog.rs b/crates/emulator-xp4-board/src/catalog.rs
-index e6aedcc..a03b033 100644
+index e6aedcc..cc3d933 100644
 --- a/crates/emulator-xp4-board/src/catalog.rs
 +++ b/crates/emulator-xp4-board/src/catalog.rs
 @@ -468,6 +468,20 @@ impl Catalog {
@@ -418,7 +418,7 @@ index e6aedcc..a03b033 100644
              } else {
                  plain.push(json!([block.base(), high]));
              }
-@@ -601,6 +615,21 @@ impl Catalog {
+@@ -601,6 +615,45 @@ impl Catalog {
          if let Some(channels) = board["xp4_storage_dma_linked"]["channels"].as_array() {
              out.insert("storage_dma_linked".into(), json!(channels));
          }
@@ -428,20 +428,77 @@ index e6aedcc..a03b033 100644
 +                json!({"transfer_bytes": 65536, "delay_ticks": 64}),
 +            );
 +            out.insert("sensor_single_read_descriptor".into(), json!(true));
-+            // Optional GFX50S II queue observation. Borrow XP4 transport
-+            // timings only. Leave both codecs unset: no fabricated NALs.
-+            if std::env::var("GFX50S2_VPU_PROBE").as_deref() == Ok("1") {
++            // Keep the diagnostic probe transport-only. Only a recording session
++            // uses the packed movie path and a host H.264 encoder.
++            let record = self.gfx_recording();
++            if record || std::env::var("GFX50S2_VPU_PROBE").as_deref() == Ok("1") {
 +                out.insert("mali_v61".into(), json!({
 +                    "base": 0xffe00000u64, "irq": 138, "ticks": 54000,
 +                    "queues": 0x10079000, "go_state_change": true, "stop_state_change": true
 +                }));
++                if record {
++                    out.get_mut("mali_v61").unwrap()["h264"] =
++                        json!({"width":1920,"height":1080,"level":40,"y0l2":true});
++                    out.insert("movdc_packed10".into(), json!(true));
++                    // Stress the packed output alone or also the simulated
++                    // sensor. Keep the firmware, audio and mux clocks intact.
++                    let ticks = match std::env::var("GFX50S2_STRESS_HZ").as_deref() {
++                        Ok("60") => 900_000,
++                        Ok("120") => 450_000,
++                        Err(std::env::VarError::NotPresent) => 1_801_800,
++                        _ => return Err("Expected a 60 or 120 Hz DMA experiment".into()),
++                    };
++                    out.insert("gfx_movie_ticks".into(), json!(ticks));
++                    if std::env::var("GFX50S2_STRESS_SENSOR").as_deref() == Ok("1") {
++                        if ticks == 1_801_800 {
++                            return Err("Sensor stress requires a DMA rate".into());
++                        }
++                        let imaging = out.get_mut("imaging").ok_or("Missing XP4 sensor")?;
++                        // Preserve the configured 1:4 active-to-period ratio.
++                        imaging[1][0] = json!(ticks);
++                        imaging[1][1] = json!(ticks / 4);
++                    }
++                }
 +            }
 +        }
          let cpu_tick = || {
              self.soc["clocks"]
                  .as_array()
+@@ -661,6 +714,11 @@ impl Catalog {
+         Ok(out)
+     }
+
++    fn gfx_recording(&self) -> bool {
++        self.body["id"].as_str() == Some("gfx50s2")
++            && std::env::var("GFX50S2_RECORD").as_deref() == Ok("1")
++    }
++
+     /// Register blocks with their declared behaviors, those with an `order`
+     /// first in that order, the rest in record order.
+     fn register_blocks(&self) -> Result<Vec<Value>, String> {
+@@ -697,6 +755,9 @@ impl Catalog {
+                         "irq": b.interrupt(Some("interrupt")).or(b.interrupt(None)), "ticks": job["ticks"]}) },
+                     "fixed": rows("fixed_words").iter().map(|w| json!([w["offset"], w["value"]])).collect::<Vec<_>>(),
+                     "commands": rows("commands"),
++                    // Write packed 24-bit samples into each reused ring slot.
++                    // A completion alone leaves old live-view data in the audio track.
++                    "audio_converter": self.gfx_recording() && b.base() == 0xfffa8000,
+                 }))
+             })
+             .collect()
+@@ -991,6 +1052,10 @@ impl Catalog {
+                         row[flag] = json!(true);
+                     }
+                 }
++                // Read the actual MOVDC buffer instead of the still-photo test fixture.
++                if self.gfx_recording() && engine.as_str() == Some("resz") {
++                    row["compute"] = json!(true);
++                }
+                 if develop && engine.as_str() == Some("resz") {
+                     row["compute"] = json!(true);
+                     row["lens_distortion"] = json!(true);
 diff --git a/crates/emulator-xp4-board/src/still.rs b/crates/emulator-xp4-board/src/still.rs
-index 30bfd27..7ef6554 100644
+index 30bfd27..59eda58 100644
 --- a/crates/emulator-xp4-board/src/still.rs
 +++ b/crates/emulator-xp4-board/src/still.rs
 @@ -1545,7 +1545,23 @@ impl Engine {
@@ -469,14 +526,15 @@ index 30bfd27..7ef6554 100644
          // 10-bit Y, Cb and Cr of a source pixel; a packed pixel takes its
          // pair's chroma.
          let sample = |x: usize, y: usize| match input {
-@@ -1731,7 +1747,12 @@ impl Device for Engine {
+@@ -1731,7 +1747,13 @@ impl Device for Engine {
              return;
          }
          self.state.due = None;
 +        // R19S: exercise the programmed RESZ at the same event and deadline.
 +        eprintln!("LAB STILL {} ticks={} count={}",self.contract.name,cx.now(),self.state.jobs);
          match self.contract.output {
-+            Output::NotComputed if self.kind==Kind::Resz => {
++            Output::NotComputed if self.kind == Kind::Resz
++                && fujimod_emulator_imaging::frame::scene_of(cx).is_some() => {
 +                if let Err(error) = self.resize(cx) {return cx.fail(error);}
 +            }
              Output::NotComputed => {}
@@ -1536,3 +1594,666 @@ index 0000000..9ebf43d
 +    "factory_options": {}
 +  }
 +}
+diff --git a/crates/emulator-xp4-io/src/face_detector.rs b/crates/emulator-xp4-io/src/face_detector.rs
+index 3c05a29..ad9c6cd 100644
+--- a/crates/emulator-xp4-io/src/face_detector.rs
++++ b/crates/emulator-xp4-io/src/face_detector.rs
+@@ -31,7 +31,7 @@
+ //! its start and raises the line until +0x734 bit 0 is cleared. The image
+ //! is not read and no face is detected: the result words read zero. The
+ //! run time and the arming latency are not measured. Runs in other modes
+-//! (the driver also starts mode 4 and polls +0x734) are refused.
++//! are refused except for the opt-in polled mode 4 on the GFX50S II.
+ use fujimod_emulator_devices::{Cx, Device};
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+@@ -74,6 +74,7 @@ pub struct FaceDetector {
+     base: u64,
+     irq: u32,
+     ticks: u64,
++    polled: bool,
+     state: State,
+ }
+
+@@ -97,9 +98,17 @@ impl FaceDetector {
+             base,
+             irq,
+             ticks,
++            polled: false,
+             state: State::default(),
+         })
+     }
++    /// GFX50S II 2.12 writes START=1 twice without writing 0 in between.
++    /// The second job is polled at +734, with a later six-channel drain
++    /// at +700. No face detections are modelled (16 empty 12-byte rows).
++    pub fn with_polled_mode4(mut self) -> Self {
++        self.polled = true;
++        self
++    }
+     /// The physical window the engine owns.
+     pub fn windows(&self) -> Vec<(u64, u64)> {
+         vec![(self.base, self.base + WINDOW)]
+@@ -111,7 +120,9 @@ impl FaceDetector {
+             .any(|(o, v)| !configuration(*o) || *v == 0)
+             || state.mode & !MODE_BITS != 0
+             || state.channels & !CHANNELS != 0
+-            || state.due.is_some() && (state.finished || state.mode & 7 != 0)
++            || state.due.is_some()
++                && (state.finished
++                    || (state.mode & 7 != 0 && !(self.polled && state.mode & 7 == 4)))
+         {
+             return Err("Invalid XP4 face detector checkpoint".into());
+         }
+@@ -142,6 +153,7 @@ impl Device for FaceDetector {
+             FINISHED | FINISHED_CLEAR => u32::from(self.state.finished),
+             ARM => u32::from(self.state.armed),
+             o if RESULTS.contains(&o) => 0,
++            o if self.polled && (0x610..0x6d0).contains(&o) => 0,
+             o if configuration(o) => self.state.words.get(&o).copied().unwrap_or(0),
+             _ => {
+                 cx.unmodeled();
+@@ -165,8 +177,10 @@ impl Device for FaceDetector {
+             }
+             START if value <= 1 => {
+                 let start = value == 1;
+-                if start && !self.state.start {
+-                    if self.state.mode & 7 != 0 {
++                // On the GFX each write of 1 is a new command, including
++                // the mode 0 jobs following a polled job. Keep the busy check.
++                if start && (!self.state.start || self.polled) {
++                    if self.state.mode & 7 != 0 && !(self.polled && self.state.mode & 7 == 4) {
+                         return cx.fail(format!(
+                             "XP4 face detector run in mode {} is not modeled",
+                             self.state.mode & 7
+@@ -214,6 +228,15 @@ impl Device for FaceDetector {
+         self.state.due = None;
+         self.state.runs += 1;
+         self.state.finished = true;
++        // At the recording transition the GFX can drain +700 after an
++        // armed mode 0 run, even when it skips the mode 4 pass.
++        let poll = self.polled && self.state.mode & 7 == 4;
++        if poll || (self.polled && self.state.armed) {
++            self.state.channels = CHANNELS;
++        }
++        if poll {
++            return;
++        }
+         cx.set_irq(self.irq, true);
+     }
+     fn next_deadline(&self, _now: u64) -> Option<u64> {
+@@ -286,6 +309,44 @@ mod tests {
+         assert_eq!(read(&mut other, &mut h, BASE + 0x330), 0x1234);
+     }
+
++    #[test]
++    fn gfx_polled_run_reloads_channels_after_the_second_start() {
++        let mut d = FaceDetector::new(BASE, 123, 10)
++            .unwrap()
++            .with_polled_mode4();
++        let mut h = TestHost::new();
++        write(&mut d, &mut h, BASE + ARM, 1);
++        write(&mut d, &mut h, BASE + CHANNEL_CLEAR, CHANNELS);
++        write(&mut d, &mut h, BASE + START, 1);
++        advance(&mut d, &mut h, 10);
++        assert_eq!(
++            read(&mut d, &mut h, BASE + CHANNEL_FLAGS),
++            u64::from(CHANNELS)
++        );
++        write(&mut d, &mut h, BASE + CHANNEL_CLEAR, CHANNELS);
++        write(&mut d, &mut h, BASE + FINISHED_CLEAR, 1);
++        write(&mut d, &mut h, BASE + ARM, 0);
++        write(&mut d, &mut h, BASE + MODE, 4);
++        write(&mut d, &mut h, BASE + START, 1);
++        assert_eq!(read(&mut d, &mut h, BASE + FINISHED_CLEAR), 0);
++        advance(&mut d, &mut h, 20);
++        assert_eq!(read(&mut d, &mut h, BASE + FINISHED_CLEAR), 1);
++        write(&mut d, &mut h, BASE + FINISHED_CLEAR, 1);
++        assert_eq!(
++            read(&mut d, &mut h, BASE + CHANNEL_FLAGS),
++            u64::from(CHANNELS)
++        );
++        assert_eq!(d.state.runs, 2);
++        for offset in (0x610..0x6d0).step_by(4) {
++            assert_eq!(read(&mut d, &mut h, BASE + offset), 0);
++        }
++        assert!(refused(&mut d, &mut h, 0x6d0, None));
++        write(&mut d, &mut h, BASE + MODE, 0);
++        write(&mut d, &mut h, BASE + START, 1);
++        advance(&mut d, &mut h, 30);
++        assert_eq!(d.state.runs, 3);
++    }
++
+     #[test]
+     fn a_stop_cancels_the_run_and_reads_idle() {
+         let mut d = FaceDetector::new(BASE, 123, 10).unwrap();
+diff --git a/crates/emulator-xp4-video/src/mali_v61.rs b/crates/emulator-xp4-video/src/mali_v61.rs
+index 29cba28..ef2ae21 100644
+--- a/crates/emulator-xp4-video/src/mali_v61.rs
++++ b/crates/emulator-xp4-video/src/mali_v61.rs
+@@ -43,7 +43,9 @@
+ //! stream headers. Each frame (3001, 0x48 bytes) whose handle matches an
+ //! output buffer is encoded as one IDR picture: a flat grey picture, every
+ //! macroblock I_16x16 with DC prediction and no residual. The frame's pixels
+-//! are not read. At the first frame the header buffers come back first (SPS
++//! are not read in the default model. With y0l2=true, read a GFX frame
++//! through its VPU pages and use host OpenH264 for the IDR and parameters.
++//! At the first frame the header buffers come back first (SPS
+ //! then PPS, flags 0x80, tag = the frame's handle), then the frame's buffer
+ //! (flags 0x11) with 2006 OUTPUT, then the frame itself with 2005 INPUT. Each
+ //! NAL starts with 00 00 00 01 and fills one buffer at offset 0.
+@@ -89,7 +91,7 @@ pub struct Options {
+     pub ticks: u64,
+     /// VPU address of queue page 0; pages 1..6 follow every 4 KiB.
+     pub queues: u64,
+-    /// Encode each frame as a flat grey H.264 IDR picture.
++    /// Encode each frame as an H.264 IDR (flat grey unless y0l2 is selected).
+     #[serde(default)]
+     pub h264: Option<H264>,
+     /// Encode each frame as a stand-in H.265 picture: a fixed IDR slice NAL
+@@ -116,6 +118,9 @@ pub struct Options {
+ #[derive(Clone, Debug, Deserialize)]
+ #[serde(deny_unknown_fields)]
+ pub struct H264 {
++    /// GFX50S II: encode the actual one-plane DMA frame, one slice per IDR.
++    #[serde(default)]
++    pub y0l2: bool,
+     pub width: u32,
+     pub height: u32,
+     /// level_idc of the SPS (51 = level 5.1).
+@@ -212,6 +217,13 @@ struct State {
+     /// (ticks, page, header) of the first messages each way.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     history: Vec<(u64, u8, u32)>,
++    /// GFX movie evidence only. Never store the guest buffer addresses here.
++    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
++    movie_params: BTreeMap<u32, Vec<u32>>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    movie_input: Option<[u32; 4]>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    movie_stop_tick: Option<u64>,
+     /// Encode: output buffers waiting for a frame (whole messages).
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     streams: Vec<Vec<u32>>,
+@@ -265,6 +277,7 @@ struct State {
+ }
+
+ pub struct MaliV61 {
++    encoder: Option<openh264::encoder::Encoder>,
+     options: Options,
+     state: State,
+     /// SPS, PPS and the two IDR pictures (idr_pic_id 0 and 1), start codes included.
+@@ -301,7 +314,33 @@ impl MaliV61 {
+         {
+             return Err("Invalid XP4 Mali-V61 options".into());
+         }
+-        let nals = if o.h265 {
++        let mut encoder = None;
++        let nals = if o.h264.as_ref().is_some_and(|h| h.y0l2) {
++            use openh264::encoder::{
++                Encoder, EncoderConfig, FrameRate, IntraFramePeriod, Level, Profile,
++                RateControlMode,
++            };
++            let h = o.h264.as_ref().unwrap();
++            if (h.width, h.height, h.level) != (1920, 1080, 40) {
++                return Err("Unexpected Y0L2 profile".into());
++            }
++            let config = EncoderConfig::new()
++                .profile(Profile::Baseline)
++                .level(Level::Level_4_0)
++                .rate_control_mode(RateControlMode::Off)
++                .num_threads(1)
++                .max_frame_rate(FrameRate::from_hz(30000.0 / 1001.0))
++                .intra_frame_period(IntraFramePeriod::from_num_frames(1))
++                .skip_frames(false);
++            encoder = Some(
++                Encoder::with_api_config(openh264::OpenH264API::from_source(), config)
++                    .map_err(|e| e.to_string())?,
++            );
++            Some(Nals {
++                headers: Vec::new(),
++                pictures: Default::default(),
++            })
++        } else if o.h265 {
+             Some(Nals {
+                 headers: vec![
+                     h265_nal(32, &[0x0c, 0x01, 0xff, 0xff]),
+@@ -320,6 +359,7 @@ impl MaliV61 {
+             })
+         };
+         Ok(Self {
++            encoder,
+             options,
+             state: State::default(),
+             nals,
+@@ -749,11 +789,87 @@ impl MaliV61 {
+         self.plan_picture(cx, lsid);
+         Ok(())
+     }
++    // The programmed Y0L2 row packs two scanlines, four lumas and two
++    // chroma values per 64-bit word. Convert to I420, dropping two low bits.
++    fn encode_y0l2(&mut self, cx: &mut Cx<'_>, lsid: u32, frame: &[u32]) -> Result<(), String> {
++        use openh264::formats::YUVBuffer;
++        let (w, h) = ((frame[6] >> 16) as usize, (frame[6] & 0xffff) as usize);
++        let pitch = frame[14] as usize;
++        if (w, h) != (1920, 1080)
++            || frame[7] != ONE_PLANE
++            || frame[8] == 0
++            || frame[9] != 0
++            || pitch != 8192
++            || frame[17] != 0x04380780
++        {
++            return Err("Expected a GFX 1920x1080 Y0L2 frame at 8192 bytes per row".into());
++        }
++        let raw = self.read_va(cx, lsid, frame[8].into(), pitch * (h / 2))?;
++        let mut i420 = vec![0; w * h * 3 / 2];
++        let (luma, uv) = i420.split_at_mut(w * h);
++        let (u, v) = uv.split_at_mut(w * h / 4);
++        for (y, row) in raw.chunks_exact(pitch).enumerate() {
++            for (x, block) in row[..w * 4].chunks_exact(8).enumerate() {
++                let bits = u64::from_le_bytes(block.try_into().unwrap());
++                let p = 2 * (y * w + x);
++                let c = y * (w / 2) + x;
++                luma[p] = (bits >> 2) as u8;
++                luma[p + 1] = (bits >> 22) as u8;
++                luma[p + w] = (bits >> 34) as u8;
++                luma[p + w + 1] = (bits >> 54) as u8;
++                u[c] = (bits >> 12) as u8;
++                v[c] = (bits >> 44) as u8;
++            }
++        }
++        let encoder = self.encoder.as_mut().unwrap();
++        let picture = YUVBuffer::from_vec(i420, w, h);
++        let stream = encoder.encode(&picture).map_err(|e| e.to_string())?;
++        let mut units = [None, None, None];
++        for i in 0..stream.num_layers() {
++            let layer = stream.layer(i).unwrap();
++            for j in 0..layer.nal_count() {
++                let bytes = layer.nal_unit(j).unwrap();
++                if !bytes.starts_with(&[0, 0, 0, 1]) || bytes.len() < 5 {
++                    return Err("Missing Annex B prefix".into());
++                }
++                let slot = match bytes[4] & 31 {
++                    7 => 0,
++                    8 => 1,
++                    5 => 2,
++                    6 | 9 => continue,
++                    kind => return Err(format!("Unexpected movie NAL {kind}")),
++                };
++                if units[slot].replace(bytes.to_vec()).is_some() {
++                    return Err("Multiple movie NALs for one buffer".into());
++                }
++            }
++        }
++        let [Some(sps), Some(pps), Some(idr)] = units else {
++            return Err("Expected SPS, PPS and one IDR per frame".into());
++        };
++        let nals = self.nals.as_mut().unwrap();
++        let headers = vec![sps, pps];
++        if !nals.headers.is_empty() && nals.headers != headers {
++            return Err("H.264 parameters changed during recording".into());
++        }
++        nals.headers = headers;
++        nals.pictures[(self.state.encoded & 1) as usize] = idr;
++        Ok(())
++    }
+     /// Encode: pairs each frame with its output buffer.
+     fn encode(&mut self, cx: &mut Cx<'_>, lsid: u32) -> Result<(), String> {
+         let had_frames = self.state.frames_seen > 0;
+         while let Some(m) = self.take(cx, lsid, 2)? {
++            if self.encoder.is_some()
++                && m[0] & 0xffff == 3003
++                && matches!(&m[1..], [9, _] | [10, _, _])
++            {
++                self.state.movie_params.insert(m[1], m[2..].to_vec());
++            }
+             if m[0] & 0xffff == FRAME && m.len() == FRAME_WORDS {
++                if self.encoder.is_some() && self.state.frames_seen == 0 {
++                    self.state.movie_input = Some([m[6] >> 16, m[6] & 0xffff, m[7], m[14]]);
++                }
+                 self.state.frames_seen += 1;
+                 self.state.frames.push(m);
+             }
+@@ -791,6 +907,9 @@ impl MaliV61 {
+             let stream = self.state.streams.remove(j);
+             self.state.frames.remove(i);
+             let tag = (frame[1], frame[2]);
++            if self.encoder.is_some() {
++                self.encode_y0l2(cx, lsid, &frame)?;
++            }
+             if !self.state.headers_sent {
+                 self.state.headers_sent = true;
+                 let headers = std::mem::take(&mut self.state.headers);
+@@ -837,6 +956,9 @@ impl MaliV61 {
+                     self.send(cx, lsid, 1, STATE_CHANGE, vec![RUNNING])?
+                 }
+                 STOP if self.options.stop_state_change => {
++                    if self.encoder.is_some() {
++                        self.state.movie_stop_tick = Some(cx.now());
++                    }
+                     self.send(cx, lsid, 1, STATE_CHANGE, vec![STOPPED])?
+                 }
+                 _ => {}
+@@ -1227,6 +1349,7 @@ mod tests {
+     fn h264() -> Options {
+         Options {
+             h264: Some(H264 {
++                y0l2: false,
+                 width: 64,
+                 height: 48,
+                 level: 51,
+@@ -1304,6 +1427,7 @@ mod tests {
+         let v = MaliV61::new(options()).unwrap();
+         assert_eq!(v.windows(), [(BASE, BASE + WINDOW)]);
+         let flat = |width, height| H264 {
++            y0l2: false,
+             width,
+             height,
+             level: 51,
+diff --git a/crates/emulator-xp4-video/Cargo.toml b/crates/emulator-xp4-video/Cargo.toml
+index 280170b..62596bc 100644
+--- a/crates/emulator-xp4-video/Cargo.toml
++++ b/crates/emulator-xp4-video/Cargo.toml
+@@ -13,6 +13,7 @@ doctest = false
+
+ [dependencies]
+ fujimod-emulator-devices.workspace = true
++openh264 = "=0.9.9"
+ serde = { version = "1", features = ["derive", "rc"] }
+ serde_json = "1"
+ fujimod-workspace-hack.workspace = true
+diff --git a/Cargo.lock b/Cargo.lock
+index de9216a..7770c73 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -3414,6 +3414,7 @@ version = "0.1.0"
+ dependencies = [
+  "fujimod-emulator-devices",
+  "fujimod-workspace-hack",
++ "openh264",
+  "serde",
+  "serde_json",
+ ]
+diff --git a/crates/emulator-xp4-board/src/devices.rs b/crates/emulator-xp4-board/src/devices.rs
+index 1a3fd5a..8993e35 100644
+--- a/crates/emulator-xp4-board/src/devices.rs
++++ b/crates/emulator-xp4-board/src/devices.rs
+@@ -1007,12 +1007,16 @@ impl Devices {
+     pub fn face_detector(
+         &mut self,
+         wiring: &crate::definition::FaceDetector,
++        gfx_movie: bool,
+     ) -> Result<(), String> {
+-        let model = fujimod_emulator_xp4_io::face_detector::FaceDetector::new(
++        let mut model = fujimod_emulator_xp4_io::face_detector::FaceDetector::new(
+             wiring.base,
+             wiring.irq,
+             wiring.run_ticks,
+         )?;
++        if gfx_movie {
++            model = model.with_polled_mode4();
++        }
+         let windows = model.windows();
+         if windows
+             .iter()
+@@ -1104,6 +1108,7 @@ impl Devices {
+         &mut self,
+         outputs: Vec<(u64, u32, u64, u64, u8)>,
+         packed10: bool,
++        gfx_movie_ticks: Option<u64>,
+     ) -> Result<(), String> {
+         for (base, irq, reset, period, luma) in outputs {
+             if self
+@@ -1117,6 +1122,9 @@ impl Devices {
+                 fujimod_emulator_xp4_display::movdc::Movdc::new(base, irq, reset, period, luma)?;
+             if packed10 {
+                 model = model.accept_packed10();
++                if let Some(ticks) = gfx_movie_ticks {
++                    model = model.with_movie_bars(ticks)?;
++                }
+             }
+             // The output processes the imaging sensor's frames: in a readout whose frame
+             // length is decoded it completes each just after the sensor frame ends.
+diff --git a/crates/emulator-xp4-display/src/movdc.rs b/crates/emulator-xp4-display/src/movdc.rs
+index 788ab56..1f8fc5c 100644
+--- a/crates/emulator-xp4-display/src/movdc.rs
++++ b/crates/emulator-xp4-display/src/movdc.rs
+@@ -10,6 +10,8 @@ struct State {
+     regs: Vec<u32>,
+     reset_deadline: Option<u64>,
+     frame_deadline: Option<u64>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    movie_dst: Option<u64>,
+     pending: bool,
+     frames: u64,
+ }
+@@ -24,6 +26,7 @@ pub struct Movdc {
+     luma: u8,
+     /// See [`Movdc::accept_packed10`]; construction input, not state.
+     packed10: bool,
++    movie_ticks: Option<u64>,
+     /// See [`Movdc::with_frame_source`]; construction input, not state.
+     frame_source: Option<FrameSource>,
+     state: State,
+@@ -51,6 +54,7 @@ impl Movdc {
+             period_ticks,
+             luma,
+             packed10: false,
++            movie_ticks: None,
+             frame_source: None,
+             state: State {
+                 regs: vec![0; 0x10c / 4],
+@@ -74,6 +78,11 @@ impl Movdc {
+     /// it processes while the source has a frame clock ([`Movdc::with_frame_source`]), else one
+     /// stand-in period later.
+     fn next_frame(&self, after: u64) -> Option<u64> {
++        if self.r(8) == 0x101
++            && let Some(period) = self.movie_ticks
++        {
++            return after.checked_add(period);
++        }
+         match self.frame_source.as_ref().and_then(|source| source(after)) {
+             Some(end) => end.checked_add(1),
+             None => after.checked_add(self.period_ticks),
+@@ -82,14 +91,23 @@ impl Movdc {
+     fn arm(&mut self, cx: &mut Cx<'_>) {
+         if !self.active() {
+             self.state.frame_deadline = None;
++            self.state.movie_dst = None;
+         } else if self.state.frame_deadline.is_none() {
+             self.state.frame_deadline = self.next_frame(cx.now());
++            self.latch_movie();
+             if self.state.frame_deadline.is_none() {
+                 cx.fail("XP4 MOVDC deadline overflow");
+             }
+         }
+         self.irq(cx);
+     }
++    // The guest may advance the ring before the current DMA completes.
++    // Capture the packed movie destination at the start of each transfer.
++    fn latch_movie(&mut self) {
++        if self.movie_ticks.is_some() && self.r(8) == 0x101 {
++            self.state.movie_dst = Some((u64::from(self.r(0xc0)) << 32) | u64::from(self.r(0xc4)));
++        }
++    }
+     fn produce(&mut self, cx: &mut Cx<'_>) -> Result<(), String> {
+         // 011117ac selects +d4[18:16] by divisibility of the output width
+         // by (8 << exponent) for this format. 01f31664/01f31aa8 select
+@@ -129,7 +147,8 @@ impl Movdc {
+             return Err("Unsupported XP4 MOVDC output mode/size/address".into());
+         }
+         let size = self.r(0x18);
+-        let address = (u64::from(self.r(0xc0)) << 32) | u64::from(self.r(0xc4));
++        let programmed = (u64::from(self.r(0xc0)) << 32) | u64::from(self.r(0xc4));
++        let address = self.state.movie_dst.take().unwrap_or(programmed);
+         if address == 0 || address & 7 != 0 {
+             return Err("XP4 MOVDC needs a nonzero aligned DMA destination".into());
+         }
+@@ -187,8 +206,34 @@ impl Movdc {
+         let (y, c) = (u32::from(self.luma) << 2, 512);
+         let word = |a: u32, b: u32, d: u32| (a | b << 10 | d << 20).to_le_bytes();
+         let group = [word(c, y, c), word(y, c, y), word(c, y, c), word(y, c, y)].concat();
+-        let row = group.repeat(width as usize / 6);
++        let mut row = group.repeat(width as usize / 6);
++        let (w, h) = (width as usize, height as usize);
++        let mut pairs = vec![0; w * 2];
++        if self.movie_ticks.is_some()
++            && !matches!(frame::scene_of(cx).as_deref(), Some(frame::Scene::Bars))
++        {
++            return Err("GFX movie input expects the virtual colour bars".into());
++        }
+         for y in 0..u64::from(height) {
++            // Bars have just two distinct scanlines. The marker moves once per DMA.
++            if self.movie_ticks.is_some() && (y == 0 || y as usize == h * 3 / 4 + 1) {
++                let marker = (self.state.frames % u64::from(width)) as usize * 8 % w;
++                frame::render_422_row(
++                    &frame::Scene::Bars,
++                    y as usize,
++                    w,
++                    h,
++                    Some(marker),
++                    &mut pairs,
++                );
++                for (src, dst) in pairs.chunks_exact(12).zip(row.chunks_exact_mut(16)) {
++                    let s = |i: usize| u32::from(src[i]) << 2;
++                    dst[0..4].copy_from_slice(&word(s(2), s(0), s(3)));
++                    dst[4..8].copy_from_slice(&word(s(1), s(6), s(4)));
++                    dst[8..12].copy_from_slice(&word(s(7), s(5), s(10)));
++                    dst[12..16].copy_from_slice(&word(s(8), s(11), s(9)));
++                }
++            }
+             cx.ram_write(address + y * u64::from(stride), &row)?;
+         }
+         self.state.frames += 1;
+@@ -215,6 +260,13 @@ impl Movdc {
+         self.packed10 = true;
+         self
+     }
++    pub fn with_movie_bars(mut self, ticks: u64) -> Result<Self, String> {
++        if !matches!(ticks, 1_801_800 | 900_000 | 450_000) {
++            return Err("Invalid GFX movie DMA period".into());
++        }
++        self.movie_ticks = Some(ticks);
++        Ok(self)
++    }
+     fn known(offset: u64) -> bool {
+         // This is the DMA front end with an explicit processed-frame input.
+         // ISP coefficients, crop/filter controls, watermark fields and +e0
+@@ -235,6 +287,8 @@ struct SavedMovdc {
+     luma: u8,
+     #[serde(default)]
+     packed10: bool,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    movie_ticks: Option<u64>,
+     state: State,
+ }
+
+@@ -255,7 +309,12 @@ impl Movdc {
+             self.period_ticks,
+             self.luma,
+             self.packed10,
+-        ) || s.regs.len() != 0x10c / 4
++        ) || self.movie_ticks != saved.movie_ticks
++            || s.regs.len() != 0x10c / 4
++            || s.movie_dst.is_some()
++                != (self.movie_ticks.is_some() && s.frame_deadline.is_some() && s.regs[2] == 0x101)
++            || s.movie_dst
++                .is_some_and(|p| p == 0 || p & 7 != 0 || p >> 34 != 0)
+             || s.regs[1] > 1
+             || s.frame_deadline.is_some()
+                 != (s.regs[1] == 1
+@@ -354,6 +413,7 @@ impl Device for Movdc {
+             }
+             if self.active() {
+                 self.state.frame_deadline = self.next_frame(at);
++                self.latch_movie();
+                 if self.state.frame_deadline.is_none() {
+                     cx.fail("XP4 MOVDC deadline overflow");
+                     return;
+@@ -380,6 +440,7 @@ impl Device for Movdc {
+                 period_ticks: self.period_ticks,
+                 luma: self.luma,
+                 packed10: self.packed10,
++                movie_ticks: self.movie_ticks,
+                 state: self.state.clone(),
+             },
+         )
+@@ -408,6 +469,7 @@ impl Device for Movdc {
+             period_ticks: self.period_ticks,
+             luma: self.luma,
+             packed10: self.packed10,
++            movie_ticks: self.movie_ticks,
+             state: s.clone(),
+         })?;
+         self.state = s;
+@@ -642,6 +704,27 @@ mod tests {
+         (d, h)
+     }
+     #[test]
++    fn gfx_movie_latches_the_first_buffer_and_isolates_the_packed_clock() {
++        for period in [1_801_800, 900_000, 450_000] {
++            let d = Movdc::new(0xfff72000, 108, 3, 20, 81)
++                .unwrap()
++                .accept_packed10()
++                .with_movie_bars(period)
++                .unwrap();
++            let (mut d, mut h) = output(d, 0x101, 1920, 5, 6144);
++            assert_eq!(d.state.frame_deadline, Some(13 + period));
++            put(&mut d, &mut h, 0, 0xc4, 256);
++            assert_eq!(d.state.movie_dst, Some(64));
++            assert_eq!(d.r(0xc4), 256);
++            put(&mut d, &mut h, 0, 4, 0);
++            assert_eq!(d.state.movie_dst, None);
++            put(&mut d, &mut h, 0, 8, 0x100);
++            put(&mut d, &mut h, 0, 4, 1);
++            assert_eq!(d.state.frame_deadline, Some(53));
++            assert_eq!(d.state.movie_dst, None);
++        }
++    }
++    #[test]
+     fn format_one_stays_refused_without_the_option() {
+         let (mut d, mut h) = output(
+             Movdc::new(0xfff73000, 108, 3, 20, 81).unwrap(),
+diff --git a/crates/emulator-xp4-board/src/device_build.rs b/crates/emulator-xp4-board/src/device_build.rs
+index f35efb4..6492321 100644
+--- a/crates/emulator-xp4-board/src/device_build.rs
++++ b/crates/emulator-xp4-board/src/device_build.rs
+@@ -95,6 +95,7 @@ pub(crate) fn build(
+         imaging_still_scene,
+         movdc,
+         movdc_packed10,
++        gfx_movie_ticks,
+         sd_clocks,
+         sd_hosts,
+         register_banks,
+@@ -570,7 +571,7 @@ pub(crate) fn build(
+     if !movdc.is_empty() {
+         devices
+             .get_or_insert_with(devices::Devices::empty)
+-            .movdc(movdc, movdc_packed10)?;
++            .movdc(movdc, movdc_packed10, gfx_movie_ticks)?;
+     } else if movdc_packed10 {
+         return Err("movdc_packed10 needs a declared MOVDC output".to_owned());
+     }
+@@ -757,7 +758,7 @@ pub(crate) fn build(
+     if let Some(detector) = face_detector {
+         devices
+             .get_or_insert_with(devices::Devices::empty)
+-            .face_detector(&detector)?;
++            .face_detector(&detector, gfx_movie_ticks.is_some())?;
+     }
+     if let Some(engine) = filter_engine {
+         devices
+diff --git a/crates/emulator-xp4-board/src/definition.rs b/crates/emulator-xp4-board/src/definition.rs
+index be3ddcc..1439354 100644
+--- a/crates/emulator-xp4-board/src/definition.rs
++++ b/crates/emulator-xp4-board/src/definition.rs
+@@ -333,6 +333,9 @@ pub struct Definition {
+     /// by default.
+     #[serde(default)]
+     pub movdc_packed10: bool,
++    /// GFX50S II movie job: feed the declared bars through packed10 and poll FD mode 4.
++    #[serde(default)]
++    pub gfx_movie_ticks: Option<u64>,
+     #[serde(default)]
+     pub sd_clocks: Vec<(u64, u64)>,
+     /// SD hosts with the card in their slot; each owns its page, clock halfword included.

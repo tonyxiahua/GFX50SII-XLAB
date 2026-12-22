@@ -27,7 +27,7 @@ ninja --version
 python3 -IB mac-emulator/build.py
 ```
 
-构建脚本按 [pin.json](pin.json) 取得指定版本，在独立目录应用 [GFX50S II 适配补丁](patches/gfx50s2-212.patch)，核对 18 个文件后用 Cargo 锁定依赖编译。成功后生成 `mac-emulator/build/fujimod-emulator` 和 `build.json`。不修改已有的上游仓库。
+构建脚本按 [pin.json](pin.json) 取得指定版本，在独立目录应用 [GFX50S II 适配补丁](patches/gfx50s2-212.patch)，核对清单中的全部文件后用 Cargo 锁定依赖编译。成功后生成 `mac-emulator/build/fujimod-emulator` 和 `build.json`。不修改已有的上游仓库。
 
 如需指定 Boost 位置，让 `BOOST_ROOT` 指向含 `boost/` 或 `include/boost/` 的目录。若编译占用过高可加 `--jobs 2`。已经存在的输出目录不会被覆盖，重试请用新的 `--out`，运行时配套指定 `--build`。
 
@@ -99,11 +99,37 @@ python3 -IB xlab/tests/test_movie.py
 
 检查 `screen.png` 的选项和选框。`report.json` 中 `movie_audio.completed_blocks` 是静音模型完成的传输块数。`live` 和视频场景的 `timing_words` 仅记录结束时传感器命令模块的两个时序字，可用于对照模式变化。数值不代表实测帧率。
 
-`movie-probe` 在虚拟机设置中打开无镜头拍摄，再模拟全按快门。只在这个场景启动视频单元的队列模型。请查看报告里的 `vpu`，特别是 `go`、`frames_seen` 和 `encoded`。出现计时器不能证明成功录像。详见[视频实验记录](../docs/MOVIE.md)。
+`movie-probe` 在虚拟机设置中打开无镜头拍摄，再模拟全按快门。该场景保留早期的只观察模式，不启用编码器。请查看报告里的 `vpu`，特别是 `go`、`frames_seen` 和 `encoded`。出现计时器不能证明成功录像。详见[视频实验记录](../docs/MOVIE.md)。
+
+## 录制可播放的 MOV
+
+安装 `ffmpeg` 和 `ffprobe`，并使用含录像补丁的新构建。可用已有上游源码离线重建。已有 `out/rec-build` 时跳过首行，旧的 `out/movie-build` 仍可运行上面的探针。每次使用新的输出目录。
+
+```sh
+python3 -IB mac-emulator/build.py --offline --source mac-emulator/build/reference --out out/rec-build
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --seconds 3 --out runs/record-stock
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --r23 input/r23/*.zip --out runs/record-r23
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --r23 input/r23/*.zip --film-800t --out runs/record-r23-8t
+```
+
+`--seconds` 是两次虚拟快门之间的间隔，默认 5，接受 2 至 12。成片以固件封装的实际轨道时长为准。输出包括从 FAT32 目录读取的 `DSCF0001.MOV`、停录后画面 `screen.png` 和队列、解码、音轨数据 `report.json`。工具只读取临时文件内的虚拟卡，不挂载磁盘。失败时不会把诊断画面当成成功录像。
+
+现阶段固定为 FHD 29.97p。输入是带移动标记的模拟彩条，音频为静音。Mac 上的 OpenH264 读取固件交给视频单元的内存，逐帧生成 IDR。固件控制启停、时间戳和原始 MOV 封装。FFmpeg 仅用于验收。选 `--film-800t` 后应查看停录截图的 8T 标志，模拟彩条不经过胶片调色。
+
+### 60 与 120 Hz 压力测试
+
+```sh
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --seconds 3 --stress-hz 60 --out runs/record-60
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --seconds 3 --stress-hz 120 --out runs/record-120
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --seconds 3 --stress-hz 60 --stress-sensor --out runs/record-both60
+python3 -IB mac-emulator/record.py --build out/rec-build --dat input/GXUP0005.DAT --seconds 3 --stress-hz 120 --stress-sensor --out runs/record-both120
+```
+
+前两次只缩短模拟 MOVDC 的 10 位输出周期。后两次同时缩短模拟传感器的周期，保持活动时段占一帧的四分之一。均保留固件的帧率设置和音频时基。输出 `stress.json`，记录队列中最早一批图像的实际到达间隔，以及完整会话的帧数。未启动或未停录的过程也保留测量数据和画面，分别以 `no_go` 或 `no_stop` 标出。若已启动却没有帧，则记录 `no_frames`。在最后两条命令加 `--stress-delay-ms 2000` 并换用新目录，可将两次快门同时延后两秒。该实验不导出高速影片。详见[首帧与帧率验证](../docs/MOVIE.md)。
 
 ## 仿真范围和隐私
 
-- 本次适配包含控制输入、机型和应用启动配置、XP4 外设、帧时序与 JPEG 观测。上游版本和修改清单见 [pin.json](pin.json)。计算时基可以影响快门行为，只有 `movie-probe` 会全按虚拟快门。
+- 本次适配包含控制输入、机型和应用启动配置、XP4 外设、帧时序与 JPEG 观测。上游版本和修改清单见 [pin.json](pin.json)。计算时基可以影响快门行为，`movie-probe` 和录制脚本会全按虚拟快门。
 - `images.py` 在本地检查输入，准备 64 MiB 合成 NOR、启动交接参数和虚拟卡，再预装应用段。原厂路径预装 10 段，R23 路径预装 11 段。需要原厂文件 `GXUP0005.DAT` 共 50,197,040 字节，SHA-256 为 `550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29`。
 - 这里没有执行真实的 SD 冷启动、物理 DDR 初始化、镜头动作或传感器曝光。界面可运行不证明实机安全，也不证明照片中的光晕效果。完整夜景回放的输入和私有拍摄测试环境不在本仓库。
 - 运行时临时镜像位于新建输出目录内。正常退出后清理。`--keep` 会额外保存 `private.snap`，中断进程也可能留下临时文件。它们包含固件内容，**不要上传到 GitHub 或附在 Issue 里**。排错请仅提供系统版本、场景名和删除本机路径后的报错。

@@ -38,23 +38,28 @@ def buttons(keys, start, step=1060):
     return events
 
 
+def movie_ready():
+    actions, end = timeline('menu', '')
+    # Setup > Button/Dial > Shoot without lens > On (virtual settings).
+    seq = 'ldddd....r.dddr..dddddddd..ruo........s'
+    actions += buttons(seq, end + 700, 1250)
+    switch = end + len(seq) * 1250 + 6300
+    actions.append(dict(at_ms=switch, gpio=dict(port=7, pin=5, high=False)))
+    return actions, switch + 8200
+
+
+def shutter(at_ms):
+    return [dict(at_ms=at_ms + delay, gpio=dict(port=0, pin=pin, high=released))
+            for delay, pin, released in ((0, 0, False), (400, 1, False),
+                                         (700, 1, True), (800, 0, True))]
+
+
 def timeline(scene, extra):
     need(len(extra)<=48 and set(extra)<=set('udlrobsq.'),'Use up to 48 keys from udlrobsq.')
     if scene == 'movie-probe':
         need(not extra, 'The bounded VPU probe does not accept extra keys.')
-        actions, end = timeline('menu', '')
-        # Setup > Button/Dial > Shoot without lens > On (virtual settings).
-        seq = 'ldddd....r.dddr..dddddddd..ruo........s'
-        actions += buttons(seq, end + 700, 1250)
-        switch = end + len(seq) * 1250 + 6300
-        actions.append(dict(at_ms=switch, gpio=dict(port=7, pin=5, high=False)))
-        # Full shutter press, with S1 held while S2 is down. Stop observation
-        # early: the model intentionally never returns an encoded picture.
-        start = switch + 8200
-        for delay, pin, released in ((700, 0, False), (1100, 1, False),
-                                     (1400, 1, True), (1500, 0, True)):
-            actions.append(dict(at_ms=start + delay, gpio=dict(port=0, pin=pin, high=released)))
-        return actions, start + 3500
+        actions, start = movie_ready()
+        return actions + shutter(start + 700), start + 3500
     actions = []
     end = 12000
     if scene!='language':
@@ -107,7 +112,7 @@ def replay(cli, directory, env):
         result = subprocess.run(cli, cwd=directory, env=env, stdout=f,
                                 stderr=subprocess.PIPE, timeout=480)
     for line in result.stderr.decode('utf-8', errors='replace').splitlines():
-        if not line.startswith('LAB STILL xp4-still-reszl ticks='):
+        if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
             print(line, file=sys.stderr)
     result.check_returncode()
     return json.loads(trace.read_bytes())
@@ -154,8 +159,10 @@ def check_build(build, scene):
     meta=json.loads((build/'build.json').read_bytes())
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
-    need(meta['commit']==spec['commit'] and (legacy or meta['patch']==spec['patch_sha256'])
+    current = meta['patch'] == spec['patch_sha256']
+    need(meta['commit']==spec['commit'] and (current or legacy or meta['patch']==spec['probe_patch_sha256'])
          and meta['executable']==sha(exe.read_bytes()),'Build does not match its receipt or the project pin.')
+    need(scene != 'record' or current, 'Recording requires a build with the GFX50S II recording model.')
     need(not legacy or scene not in MOVIE_SCENES,
          'Movie scenes need the XP4 audio model. Rebuild in a new folder and pass --build.')
     return exe,meta

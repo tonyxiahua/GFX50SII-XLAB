@@ -79,7 +79,7 @@ def main():
     run(apply+[PATCH],tree,env)
     for f,expected in PIN['files'].items():
         need(sha(tree/f)==expected,'Source mismatch '+f)
-    print('Pinned FujiMod sources, submodules and 18 changed files verified.',flush=True)
+    print('Pinned FujiMod sources, submodules and',len(PIN['files']),'changed files verified.',flush=True)
     if args.prepare_only:
         return
     if 'BOOST_ROOT' not in env and shutil.which('brew'):

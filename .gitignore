@@ -13,6 +13,8 @@
 *.png
 *.heic
 *.img
+*.MOV
+*.mov
 *.snap
 *.nor
 *.yuv

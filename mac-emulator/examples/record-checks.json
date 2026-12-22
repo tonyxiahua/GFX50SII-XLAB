@@ -1,0 +1,509 @@
+{
+  "scope": "GFX50S II 2.12 simulation, virtual bars and silent audio. No camera.",
+  "date": "2026-12-21",
+  "recordings": {
+    "stock": {
+      "source": "DCIM/100_FUJI/DSCF0001.MOV",
+      "bytes": 6955008,
+      "sha256": "a9f9283ce28312815c2085eb5bd0dde6b507917633faf03aff73a77676363dcb",
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "dat_sha256": "550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29",
+      "r23_sha256": null,
+      "requested_film": "STD",
+      "shutter_interval_s": 3,
+      "virtual_ms": 105650,
+      "counters": {
+        "movdc0_frames": 749,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 1801800,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 90,
+        "audio_converted": 1869,
+        "audio_skipped": 0
+      },
+      "input": "simulated colour bars",
+      "encoder": "host OpenH264, IDR only",
+      "simulated_audio": {
+        "completed_blocks": {
+          "4": 952,
+          "8": 877
+        },
+        "source": "XP4 silent audio model"
+      },
+      "vpu": {
+        "frames_seen": 90,
+        "encoded": 90,
+        "go_to_first_ms": 437.986,
+        "frame": {
+          "width": 1920,
+          "height": 1080,
+          "format": "0x121",
+          "stride": 8192
+        },
+        "params_3003": {
+          "10": [
+            1,
+            50855936
+          ],
+          "9": [
+            1964113
+          ]
+        },
+        "stop_seen": true,
+        "history_frames": 40,
+        "median_interval_ms": 33.378,
+        "measured_queue_hz": 30.04
+      },
+      "media": {
+        "width": 1920,
+        "height": 1080,
+        "codec": "h264",
+        "video_payload_sha256": "e8d07bf3c0939097ef614a86a3e8adba9e107ed4cb69462bcb2220df202688e7",
+        "fps": "30000/1001",
+        "video_seconds": 3.003,
+        "video_bps": 1691463,
+        "decoded_frames": 90,
+        "unique_frames": 90,
+        "bars_passed": 90,
+        "silent_samples_per_channel": 144144,
+        "audio_codec": "pcm_s24le",
+        "channels": 2,
+        "sample_rate": 48000,
+        "audio_seconds": 3.003
+      }
+    },
+    "r23": {
+      "source": "DCIM/100_FUJI/DSCF0001.MOV",
+      "bytes": 7959040,
+      "sha256": "25fc419f40051a260e3951aa0f74c0ee584d79146612777dcad109689cabffb8",
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "dat_sha256": "550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29",
+      "r23_sha256": "cc7dc8d13b5ce8aa595e994d3461afb90dbc6b92d3e5eacf9790ce2cdc463392",
+      "requested_film": "STD",
+      "shutter_interval_s": 5,
+      "virtual_ms": 107650,
+      "counters": {
+        "movdc0_frames": 811,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 1801800,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 150,
+        "audio_converted": 2174,
+        "audio_skipped": 0
+      },
+      "input": "simulated colour bars",
+      "encoder": "host OpenH264, IDR only",
+      "simulated_audio": {
+        "completed_blocks": {
+          "4": 1087,
+          "8": 1010
+        },
+        "source": "XP4 silent audio model"
+      },
+      "vpu": {
+        "frames_seen": 150,
+        "encoded": 150,
+        "go_to_first_ms": 429.132,
+        "frame": {
+          "width": 1920,
+          "height": 1080,
+          "format": "0x121",
+          "stride": 8192
+        },
+        "params_3003": {
+          "10": [
+            1,
+            50855936
+          ],
+          "9": [
+            1964113
+          ]
+        },
+        "stop_seen": true,
+        "history_frames": 40,
+        "median_interval_ms": 33.351,
+        "measured_queue_hz": 30.049
+      },
+      "media": {
+        "width": 1920,
+        "height": 1080,
+        "codec": "h264",
+        "video_payload_sha256": "2453a98a34185d0b7f8fdef020fed821bae5064b076fcc01557f942fe479c3ba",
+        "fps": "30000/1001",
+        "video_seconds": 5.005,
+        "video_bps": 1696003,
+        "decoded_frames": 150,
+        "unique_frames": 150,
+        "bars_passed": 150,
+        "silent_samples_per_channel": 240240,
+        "audio_codec": "pcm_s24le",
+        "channels": 2,
+        "sample_rate": 48000,
+        "audio_seconds": 5.005
+      }
+    },
+    "r23-8t": {
+      "source": "DCIM/100_FUJI/DSCF0001.MOV",
+      "bytes": 7959040,
+      "sha256": "c7b13daa206eddb7de2bc10082dd1d9aef8bf5939b043ee8809966643984cff5",
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "dat_sha256": "550b683473d6d6d54b18bd7c8c94aaa022bc6dda99c451ad790e1c211a104c29",
+      "r23_sha256": "cc7dc8d13b5ce8aa595e994d3461afb90dbc6b92d3e5eacf9790ce2cdc463392",
+      "requested_film": "8T",
+      "shutter_interval_s": 5,
+      "virtual_ms": 141650,
+      "counters": {
+        "movdc0_frames": 810,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 1801800,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 150,
+        "audio_converted": 6802,
+        "audio_skipped": 0
+      },
+      "input": "simulated colour bars",
+      "encoder": "host OpenH264, IDR only",
+      "simulated_audio": {
+        "completed_blocks": {
+          "4": 3329,
+          "8": 3253
+        },
+        "source": "XP4 silent audio model"
+      },
+      "vpu": {
+        "frames_seen": 150,
+        "encoded": 150,
+        "go_to_first_ms": 470.038,
+        "frame": {
+          "width": 1920,
+          "height": 1080,
+          "format": "0x121",
+          "stride": 8192
+        },
+        "params_3003": {
+          "10": [
+            1,
+            50855936
+          ],
+          "9": [
+            1964113
+          ]
+        },
+        "stop_seen": true,
+        "history_frames": 40,
+        "median_interval_ms": 33.356,
+        "measured_queue_hz": 30.049
+      },
+      "media": {
+        "width": 1920,
+        "height": 1080,
+        "codec": "h264",
+        "video_payload_sha256": "2453a98a34185d0b7f8fdef020fed821bae5064b076fcc01557f942fe479c3ba",
+        "fps": "30000/1001",
+        "video_seconds": 5.005,
+        "video_bps": 1696003,
+        "decoded_frames": 150,
+        "unique_frames": 150,
+        "bars_passed": 150,
+        "silent_samples_per_channel": 240240,
+        "audio_codec": "pcm_s24le",
+        "channels": 2,
+        "sample_rate": 48000,
+        "audio_seconds": 5.005
+      }
+    }
+  },
+  "packed_dma": {
+    "60": {
+      "scope": "packed MOVDC only",
+      "status": "stopped",
+      "go_seen": true,
+      "stop_seen": true,
+      "vpu_irq_pending": false,
+      "unsent_replies": 0,
+      "sensor_period_ticks": 1801800,
+      "requested_dma_hz": 60,
+      "history_frames": 40,
+      "history_span_ms": 1298.113,
+      "median_interval_ms": 33.393,
+      "measured_queue_hz": 30.044,
+      "frames_seen": 90,
+      "encoded": 90,
+      "params_3003": {
+        "10": [
+          1,
+          50855936
+        ],
+        "9": [
+          1964113
+        ]
+      },
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "shutter_interval_s": 3,
+      "counters": {
+        "movdc0_frames": 840,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 1801800,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 90,
+        "audio_converted": 1866,
+        "audio_skipped": 0
+      },
+      "timing_words": {
+        "0x194": "0x00020618",
+        "0x198": "0x001b0483"
+      }
+    },
+    "120": {
+      "scope": "packed MOVDC only",
+      "status": "stopped",
+      "go_seen": true,
+      "stop_seen": true,
+      "vpu_irq_pending": false,
+      "unsent_replies": 0,
+      "sensor_period_ticks": 1801800,
+      "requested_dma_hz": 120,
+      "history_frames": 40,
+      "history_span_ms": 1298.088,
+      "median_interval_ms": 33.356,
+      "measured_queue_hz": 30.044,
+      "frames_seen": 90,
+      "encoded": 90,
+      "params_3003": {
+        "10": [
+          1,
+          50855936
+        ],
+        "9": [
+          1964113
+        ]
+      },
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "shutter_interval_s": 3,
+      "counters": {
+        "movdc0_frames": 1026,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 1801800,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 90,
+        "audio_converted": 1869,
+        "audio_skipped": 0
+      },
+      "timing_words": {
+        "0x194": "0x00020618",
+        "0x198": "0x001b0483"
+      }
+    }
+  },
+  "packed_dma_and_sensor": {
+    "60": {
+      "scope": "packed MOVDC and sensor",
+      "status": "no_go",
+      "go_seen": false,
+      "stop_seen": false,
+      "vpu_irq_pending": false,
+      "unsent_replies": 0,
+      "sensor_period_ticks": 900000,
+      "requested_dma_hz": 60,
+      "history_frames": 0,
+      "median_interval_ms": null,
+      "measured_queue_hz": null,
+      "frames_seen": 0,
+      "encoded": 0,
+      "params_3003": {},
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "shutter_interval_s": 3,
+      "counters": {
+        "movdc0_frames": 1945,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 900000,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 0,
+        "audio_converted": 2340,
+        "audio_skipped": 0
+      },
+      "timing_words": {
+        "0x194": "0x00020618",
+        "0x198": "0x001b0483"
+      }
+    },
+    "120": {
+      "scope": "packed MOVDC and sensor",
+      "status": "no_stop",
+      "go_seen": true,
+      "stop_seen": false,
+      "vpu_irq_pending": true,
+      "unsent_replies": 0,
+      "sensor_period_ticks": 450000,
+      "requested_dma_hz": 120,
+      "history_frames": 19,
+      "history_span_ms": 221.756,
+      "median_interval_ms": 8.692,
+      "measured_queue_hz": 81.17,
+      "frames_seen": 19,
+      "encoded": 19,
+      "params_3003": {
+        "10": [
+          1,
+          50855936
+        ],
+        "9": [
+          1964113
+        ]
+      },
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "shutter_interval_s": 3,
+      "counters": {
+        "movdc0_frames": 1720,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 450000,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 20,
+        "audio_converted": 998,
+        "audio_skipped": 0
+      },
+      "timing_words": {
+        "0x194": "0x00020618",
+        "0x198": "0x001b0483"
+      }
+    }
+  },
+  "delayed_dma_and_sensor": {
+    "60": {
+      "scope": "packed MOVDC and sensor",
+      "status": "no_go",
+      "go_seen": false,
+      "stop_seen": false,
+      "vpu_irq_pending": false,
+      "unsent_replies": 0,
+      "sensor_period_ticks": 900000,
+      "requested_dma_hz": 60,
+      "history_frames": 0,
+      "median_interval_ms": null,
+      "measured_queue_hz": null,
+      "frames_seen": 0,
+      "encoded": 0,
+      "params_3003": {},
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "shutter_interval_s": 3,
+      "counters": {
+        "movdc0_frames": 1945,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 900000,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 0,
+        "audio_converted": 2606,
+        "audio_skipped": 0
+      },
+      "timing_words": {
+        "0x194": "0x00020618",
+        "0x198": "0x001b0483"
+      },
+      "shutter_delay_ms": 2000
+    },
+    "120": {
+      "scope": "packed MOVDC and sensor",
+      "status": "no_stop",
+      "go_seen": true,
+      "stop_seen": false,
+      "vpu_irq_pending": false,
+      "unsent_replies": 0,
+      "sensor_period_ticks": 450000,
+      "requested_dma_hz": 120,
+      "history_frames": 17,
+      "history_span_ms": 218.677,
+      "median_interval_ms": 7.159,
+      "measured_queue_hz": 73.167,
+      "frames_seen": 17,
+      "encoded": 17,
+      "params_3003": {
+        "10": [
+          1,
+          50855936
+        ],
+        "9": [
+          1964113
+        ]
+      },
+      "build": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "patch": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
+        "executable": "2ccc48a3460ee10d88ac89da6d72696963a0a2a086cb7b8b19f13183b842c6ef"
+      },
+      "shutter_interval_s": 3,
+      "counters": {
+        "movdc0_frames": 1718,
+        "receiver_frames": 0,
+        "receiver_period_ticks": 450000,
+        "raw_dma_frames": [
+          0,
+          0
+        ],
+        "resz_jobs": 19,
+        "audio_converted": 1323,
+        "audio_skipped": 0
+      },
+      "timing_words": {
+        "0x194": "0x00020618",
+        "0x198": "0x001b0483"
+      },
+      "shutter_delay_ms": 2000
+    }
+  }
+}

@@ -1,15 +1,15 @@
 {
   "upstream": "https://github.com/justjake/fujimod.git",
   "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-  "patch_sha256": "db65e856dae30d5e05664c4af8c29f6e7f5af21830fb58a60928d1614466afe9",
+  "patch_sha256": "bd2503963e949534449ee2f93e6868b972b46407045533245fa60edfff229726",
   "files": {
     "crates/emulator-cli/src/bin/fujimod-emulator.rs": "b0c6270afa24f300a4ca6e11cc5a48680b30501b5c7e5f077f3209eca113ce09",
     "crates/emulator-exr2-serial/src/serial_dma.rs": "e6fd52c849943bc6773f980dcc40d7d44d09f6fa4c3312159c8b63a1f78e9def",
     "crates/emulator-ip/src/jpeg.rs": "3ad444a839da507271605a4f63a2aa3ac7073f5b1fdbb5832faec3e1ad09591c",
     "crates/emulator-sensor-input/src/sensor.rs": "faa34b06525c3fc841678de4594ad8273e8f9aab48942888b09229602bc4f0e6",
     "crates/emulator-sensor-input/src/slvs.rs": "0a57eb9927140d00bce73276d86aefd67bd712a8decafd9b38c8b0e6a1ccc744",
-    "crates/emulator-xp4-board/src/catalog.rs": "8012654a04cee35a8439493c842dcc4cfc7390e534183dc2f42811cc56193038",
-    "crates/emulator-xp4-board/src/still.rs": "8c355c17b5d83676c31c894fa6584ea06ff92e6cd03a6ba51fffeb4d6f6bd68f",
+    "crates/emulator-xp4-board/src/catalog.rs": "bbf629d6b3253be2379399fae3b3bc3dda9933b18df9b54d74c03d397edd8782",
+    "crates/emulator-xp4-board/src/still.rs": "990e1f6f9ba0a76744a80b9e2efb7526cb211718a898310a39a49d68e0c267b1",
     "crates/emulator-xp4-io/src/checksum_power_serial.rs": "c75f3365cc4a01137d2f39d12af3be3722b27ef196aa37ba3398c2dc096f7461",
     "crates/emulator-xp4-io/src/register_bank.rs": "a9d6ec0d2124127ecc56d6e15dbebab3f30724e9daccdc128d8a996f7e1639c2",
     "crates/emulator-xp4-io/src/stabilizer_link.rs": "1b6dc8ccde22320468bfbcc7b93dd6ad469c03f97826f6735f50b18f5a89e6f2",
@@ -20,7 +20,15 @@
     "catalog/bodies/gfx50s2/controls.json": "ac14ce720ffc5541d4b805b296c58360fc2aa68c64a7e073d46d79382f9e3561",
     "catalog/firmware/gfx50s2/2.12/application-startup.generated.json": "44179fb9b299e5be1ef0954e6422d3dfccd0064284285e895a7c94d1dc88ab12",
     "catalog/firmware/gfx50s2/2.12/firmware.json": "f1bbcde8a288ba2a2743112c92eb1141b310b514219a6df8d0ac055f4ee18a92",
-    "configurations/emulator/gfx50s2-212/run.json": "759ac36a30f552e2ad197f24ff245f63a2ccb0141fce42467d28aa6f38690358"
+    "configurations/emulator/gfx50s2-212/run.json": "759ac36a30f552e2ad197f24ff245f63a2ccb0141fce42467d28aa6f38690358",
+    "crates/emulator-xp4-io/src/face_detector.rs": "f29f2b77ae2fae33f645559fc9b50ebd296ce1cd35ade9764e1e2cfb7503e9c5",
+    "crates/emulator-xp4-video/src/mali_v61.rs": "a2f6430255c483b39c106ddfba6e497efa07b72d8cd2118386f7c8a7d0291be6",
+    "crates/emulator-xp4-video/Cargo.toml": "410362273bb764e4d1e03c5942fa90222af640e37403eb240fb5efca1b59341e",
+    "Cargo.lock": "51d6560c104ec57c17112e96db63bebf04458f1e0aa63d2a33667abb345f490d",
+    "crates/emulator-xp4-board/src/devices.rs": "bca29184651c4df4a373bce59e5471d29f4665f75b5ae586c010617b990f31fb",
+    "crates/emulator-xp4-display/src/movdc.rs": "77c227b5cdaba2b028927adcf5269f593576db633aafa0c3dc8ad9753c48506f",
+    "crates/emulator-xp4-board/src/device_build.rs": "6fac23e1373441f989a4b8ee8ce4f97557755e20a01aa01cda0f8602fe82b060",
+    "crates/emulator-xp4-board/src/definition.rs": "2ae28d8f807f0b2ff4ad391536fdc6eef1d8b5a41e65c59494dc1c5babfc4b4c"
   },
   "submodules": {
     "crates/emulator-cpu-dynarmic/vendor/dynarmic": "b3ef2bf93ee65c7f159f66ef9ff7bbafc7562dec",
@@ -37,5 +45,6 @@
     "crates/emulator-cpu-unicorn/vendor/unicorn": "e9e4219a9c394018a017fe7fe7348bf32d53cc1b",
     "crates/emulator-cpu-unicorn/vendor/unicorn/docs/Unicorn_Engine_Documentation": "db5434ad4e40c6657766aa6a54eafd92af38192e"
   },
-  "previous_patch_sha256": "eab1b27adf01760358d11b1791a610460da3ea4a837b4f47b4c174cf11c82ec8"
+  "previous_patch_sha256": "eab1b27adf01760358d11b1791a610460da3ea4a837b4f47b4c174cf11c82ec8",
+  "probe_patch_sha256": "db65e856dae30d5e05664c4af8c29f6e7f5af21830fb58a60928d1614466afe9"
 }

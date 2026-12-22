@@ -34,7 +34,7 @@
 | 想做的事 | 需要准备的东西 |
 | --- | --- |
 | [看原厂中文菜单](mac-emulator/README.md) | Apple Silicon Mac、开发工具和自备的原厂 2.12 DAT |
-| [切换视频取景、检查帧率菜单](docs/MOVIE.md) | 具备音频 DMA 模型的新版 Mac 模拟器、原厂 2.12 DAT，可选 R23 |
+| [视频取景、录制模拟 MOV 和帧率实验](docs/MOVIE.md) | 具备音频 DMA 模型的新版 Mac 模拟器、原厂 2.12 DAT，可选 R23 |
 | [看 8T 选项与光晕开关](mac-emulator/README.md#r23) | 同上，另加下载的 R23 RC1 试机 ZIP |
 | [测光晕算法](r23/README.md) | 独立合成测试，无需固件或相机 |
 | [从旧包复核发布文件](r23/README.md) | 仅此可选开发工具需要指定的 R19S、R20、R21 或 R22 |

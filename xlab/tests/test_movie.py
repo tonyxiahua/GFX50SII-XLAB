@@ -45,7 +45,7 @@ class MovieTests(unittest.TestCase):
     def test_recorded_movie_sessions(self):
         reference = json.loads((EMU / 'examples/movie-checks.json').read_bytes())
         pin = json.loads((EMU / 'pin.json').read_bytes())
-        self.assertEqual(reference['patch_sha256']['probe-capable'], pin['patch_sha256'])
+        self.assertEqual(reference['patch_sha256']['probe-capable'], pin['probe_patch_sha256'])
         records = reference['sessions']
         for scene in ('movie-mode', 'movie-menu'):
             self.assertEqual(records['stock-' + scene]['screen_sha256'],
@@ -111,7 +111,12 @@ class MovieTests(unittest.TestCase):
             write('unknown')
             with self.assertRaises(ValueError):
                 run.check_build(d, 'menu')
+            write(pin['probe_patch_sha256'])
+            run.check_build(d, 'movie-probe')
+            with self.assertRaisesRegex(ValueError, 'Recording'):
+                run.check_build(d, 'record')
             write(pin['patch_sha256'])
+            run.check_build(d, 'record')
             run.check_build(d, 'movie')
             (d / 'fujimod-emulator').write_bytes(b'changed')
             with self.assertRaises(ValueError):
