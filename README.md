@@ -2,6 +2,17 @@
 
 **R23 RC1　/　原厂固件 2.12　/　非官方实验版**
 
+## xlab-tools · Mac 模拟器视频开发
+
+**模拟器已能录制可播放的 1080p MOV。** 在原厂 2.12 基线上，60 fps 和 120 fps 各录制了两分钟，分别得到 7,200 帧和 14,400 帧。两段的输入编号逐帧连续，视频、音频和时间码均为 120 秒。
+
+- 恢复视频菜单和 R23 的 8T 选片流程，修复首帧未送达、首帧全绿和静音轨混入图像数据的问题。
+- 先按正常时序进入待机，再同步切换预览与录像节拍，增加模拟 CPU 的处理预算。120 fps 现可越过原先停在第 17 至 19 帧的位置，正常停录并封装文件。
+
+输入是移动彩条和静音。Mac 用 OpenH264 编码，模拟器中的相机程序负责封装 MOV。**下方 R23 试机包未包含这些改动。** 真机高速读出、编码能力和 800T 视频效果均未验证。
+
+[录制命令](mac-emulator/README.md#录制-1080p-60-和-120-fps) · [故障定位与修复](docs/MOVIE.md#从-60-到-120-的故障定位) · [20 组验收数据](mac-emulator/examples/hfr-checks.json) · [五个开发方向](docs/MOVIE.md#五个开发方向)
+
 ## [下载 R23 RC1 试机包 · 268 KiB](https://github.com/GrauArchive/GFX50SII-800T/releases/download/r23-rc1/GFX50SII-2.12-R23-800T-RC1.zip)
 
 [安装与风险](docs/INSTALL.md) · [版本说明](https://github.com/GrauArchive/GFX50SII-800T/releases/tag/r23-rc1) · [Mac 模拟器](mac-emulator/README.md)
