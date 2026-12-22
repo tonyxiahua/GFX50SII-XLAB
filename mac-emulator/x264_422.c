@@ -105,12 +105,14 @@ int main(int argc, char **argv)
     if (fine && (base != 1 || (rate != 60 && rate != 120 && rate != 240 && rate != 250)
                  || !((w == 3840 && h == 2160) || (w == 4032 && (h == 2268 || h == 3024)))))
         return 2;
-    int offset = argc == 7 && !fine ? number(argv[6], 20) : 0;
-    if (argc == 7 && !fine && (!offset || w != 3840 || h != 2160 || base != 1 ||
+    int compatible = argc == 7 && !strcmp(argv[6], "superfast");
+    int offset = argc == 7 && !fine && !compatible ? number(argv[6], 20) : 0;
+    if (argc == 7 && !fine && !compatible && (!offset || w != 3840 || h != 2160 || base != 1 ||
                       (rate != 60 && rate != 64)))
         return 2;
     x264_param_t param;
-    if (x264_param_default_preset(&param, "ultrafast", "zerolatency") < 0)
+    const char *preset = compatible ? "superfast" : "ultrafast";
+    if (x264_param_default_preset(&param, preset, "zerolatency") < 0)
         return 2;
     param.i_width = w;
     param.i_height = h;

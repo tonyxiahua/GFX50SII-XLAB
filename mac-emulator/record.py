@@ -179,6 +179,8 @@ def main():
                         help='Color grain only. Request QP 3, verify peak plane MAE <= 0.1, up to 320 Mbps')
     parser.add_argument('--packed-422', action='store_true',
                         help='Read checked odd lines from the original MOVDC buffer at VPU submission')
+    parser.add_argument('--x264-preset', choices=('superfast', 'ultrafast'),
+                        help='4:2:2 only. Override the tested preset to replay an earlier recording')
     parser.add_argument('--grain-side', type=int, choices=GRAIN_FRAMES, default=0,
                         help='Noise width. 180/264/384 use 10-bit Y/Cb/Cr, 512/768/848 vary luma')
     mode.add_argument('--stress-hz', type=int, choices=(60, 120),
@@ -193,6 +195,8 @@ def main():
     chroma = recording_chroma(args.chroma, args.stress_hz)
     use422 = chroma == '422'
     need(not args.packed_422 or use422, '--packed-422 requires 10-bit 4:2:2 recording')
+    need(not args.x264_preset or use422, '--x264-preset requires 10-bit 4:2:2 recording')
+    preset = movie_422.preset_for(args.size, args.x264_preset) if use422 else None
     args.frame_id = args.frame_id or use422
     if args.seconds is None:
         args.seconds = SECOND_STEPS.get(args.fps, 5)
@@ -267,7 +271,7 @@ def main():
             per_take = args.seconds * round(RATES[args.fps])
             texture = movie_422.texture_offset(args.grain_side, args.fps, per_take)
             trace = movie_422.replay(cli, d, env, wall + 60, args.size, args.fps,
-                                     args.takes * per_take, texture, args.fine_422)
+                                     args.takes * per_take, texture, args.fine_422, preset)
         else:
             trace = run.replay(cli, d, env, timeout=wall + 60)
         need(not trace['state']['failure'] and not trace['discovery_callee_stubs']
@@ -321,6 +325,8 @@ def main():
                       input='simulated colour bars', chroma='4:2:2' if use422 else '4:2:0',
                       encoder='host libx264, High 4:2:2 Intra, 10-bit' if use422 else 'host OpenH264, IDR only',
                       simulated_audio=audio)
+        if use422:
+            report['x264_preset'] = preset
         if args.grain_side:
             pattern = '10-bit Y/Cb/Cr' if args.grain_side in COLOR_GRAIN else 'luma'
             report.update(input=f'simulated colour bars with dynamic {pattern} noise',

@@ -12,6 +12,20 @@ from movie_profile import RATES
 import run
 
 
+# Default FFmpeg 9.0.2 on the test Mac disagreed with its generic CPU path
+# at sharp luma transitions for these charts. Keep old MOVs reproducible.
+COMPAT_SIZES = {'1920x1080', '2048x1080', '2656x1494', '2688x1512'}
+
+
+def preset_for(size, requested):
+    need(size in SIZES, 'Unsupported 4:2:2 chart')
+    if requested is None:
+        return 'superfast' if size in COMPAT_SIZES else 'ultrafast'
+    need(requested == 'ultrafast' or (requested == 'superfast' and size in COMPAT_SIZES),
+         'Unsupported 4:2:2 preset for this chart')
+    return requested
+
+
 def compile_encoder(directory):
     need(shutil.which('cc') and shutil.which('pkg-config'),
          'Install a C compiler, pkg-config and 10-bit libx264 for 4:2:2')
@@ -47,14 +61,18 @@ def packed_receipt(lines, frames, height):
     return dict(frames=frames, rows=int(m[2]), max_pending=int(m[3]), row_tag_bytes=4*height)
 
 
-def replay(cli, directory, env, timeout, size, fps, expected, texture=0, fine=False):
+def replay(cli, directory, env, timeout, size, fps, expected, texture=0, fine=False, preset=None):
     """Use private inherited pipe ends, and fail closed if the worker was bypassed."""
     w, h = SIZES[size]
     rate = RATES[fps]
     exe = compile_encoder(directory)
     command = [exe, str(w), str(h), str(rate.numerator), str(rate.denominator),
                str(level_for(size, fps, '422'))]
-    if fine:
+    preset = preset_for(size, preset)
+    if preset == 'superfast':
+        need(not texture and not fine, 'This preset requires a plain compatibility chart')
+        command.append(preset)
+    elif fine:
         need(not texture, 'Cannot combine fine 4:2:2 and activity offsets')
         command.append('fine')
     elif texture:

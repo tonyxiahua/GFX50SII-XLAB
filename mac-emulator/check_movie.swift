@@ -3,6 +3,7 @@
 // swift check_movie.swift 60 180 --size 3840x2160 path/to/DSCF0001.MOV
 import AVFoundation
 import CoreVideo
+import CryptoKit
 import Foundation
 
 enum CheckError: Error {
@@ -137,7 +138,109 @@ func checkSource(_ track: AVAssetTrack, size: (Int, Int), rate: Int32, ticks: In
     }
 }
 
-func checkChart(_ image: CVPixelBuffer, previous: Bool?, frame: Int) throws -> Bool {
+// Normalize v210 groups to the same order as native yuv422p10le crops:
+// frame by frame, Y plane, Cb plane, Cr plane, with no pitch padding.
+struct ProbeDigests {
+    let side: Int
+    let fullFrame: Bool
+    private var full = SHA256()
+    private var tile = SHA256()
+    private var grain = SHA256()
+
+    init(side: Int, fullFrame: Bool) {
+        self.side = side
+        self.fullFrame = fullFrame
+    }
+
+    private func planar(_ base: UnsafeMutableRawPointer, pitch: Int, length: Int,
+                        x: Int, y: Int, width: Int, height: Int) throws -> Data {
+        try require(x >= 0 && y >= 0 && x % 6 == 0 && width % 2 == 0 && pitch % 4 == 0 &&
+                    (x + width + 5) / 6 * 16 <= pitch && (y + height) * pitch <= length,
+                    "v210 crop outside the active image")
+        let count = width * height
+        var data = Data(count: 4 * count)
+        data.withUnsafeMutableBytes { (dst: UnsafeMutableRawBufferPointer) in
+            let values = dst.bindMemory(to: UInt16.self)
+            for line in 0..<height {
+                let bytes = base.advanced(by: (y + line) * pitch + (x / 6) * 16)
+                let words = bytes.assumingMemoryBound(to: UInt32.self)
+                for group in 0..<(width / 6) {
+                    let row = line * width + group * 6
+                    let cb = count + row / 2, cr = cb + count / 2
+                    let a = UInt32(littleEndian: words[4 * group])
+                    let b = UInt32(littleEndian: words[4 * group + 1])
+                    let c = UInt32(littleEndian: words[4 * group + 2])
+                    let d = UInt32(littleEndian: words[4 * group + 3])
+                    values[row] = UInt16((a >> 10) & 1023).littleEndian
+                    values[row + 1] = UInt16(b & 1023).littleEndian
+                    values[row + 2] = UInt16((b >> 20) & 1023).littleEndian
+                    values[row + 3] = UInt16((c >> 10) & 1023).littleEndian
+                    values[row + 4] = UInt16(d & 1023).littleEndian
+                    values[row + 5] = UInt16((d >> 20) & 1023).littleEndian
+                    values[cb] = UInt16(a & 1023).littleEndian
+                    values[cb + 1] = UInt16((b >> 10) & 1023).littleEndian
+                    values[cb + 2] = UInt16((c >> 20) & 1023).littleEndian
+                    values[cr] = UInt16((a >> 20) & 1023).littleEndian
+                    values[cr + 1] = UInt16(c & 1023).littleEndian
+                    values[cr + 2] = UInt16((d >> 10) & 1023).littleEndian
+                }
+                // At 2048 or 2656 pixels, a padded v210 group has only one
+                // or two active pixel pairs. Never hash the padding as samples.
+                let remaining = width % 6
+                if remaining != 0 {
+                    let last = 4 * (width / 6)
+                    let row = (line + 1) * width - remaining
+                    let cb = count + row / 2, cr = cb + count / 2
+                    let a = UInt32(littleEndian: words[last])
+                    let b = UInt32(littleEndian: words[last + 1])
+                    values[row] = UInt16((a >> 10) & 1023).littleEndian
+                    values[row + 1] = UInt16(b & 1023).littleEndian
+                    values[cb] = UInt16(a & 1023).littleEndian
+                    values[cr] = UInt16((a >> 20) & 1023).littleEndian
+                    if remaining == 4 {
+                        let c = UInt32(littleEndian: words[last + 2])
+                        values[row + 2] = UInt16((b >> 20) & 1023).littleEndian
+                        values[row + 3] = UInt16((c >> 10) & 1023).littleEndian
+                        values[cb + 1] = UInt16((b >> 10) & 1023).littleEndian
+                        values[cr + 1] = UInt16(c & 1023).littleEndian
+                    }
+                }
+            }
+        }
+        return data
+    }
+
+    mutating func append(_ image: CVPixelBuffer, _ base: UnsafeMutableRawPointer, _ pitch: Int) throws {
+        let length = CVPixelBufferGetDataSize(image)
+        if fullFrame {
+            let frame = try planar(base, pitch: pitch, length: length, x: 0, y: 0,
+                                   width: CVPixelBufferGetWidth(image),
+                                   height: CVPixelBufferGetHeight(image))
+            full.update(data: frame)
+        }
+        let marker = try planar(base, pitch: pitch, length: length,
+                                x: 96, y: 24, width: 96, height: 4)
+        tile.update(data: marker)
+        if side != 0 {
+            let x = (CVPixelBufferGetWidth(image) - side) / 2
+            let y = CVPixelBufferGetHeight(image) / 4
+            let moving = try planar(base, pitch: pitch, length: length,
+                                    x: x, y: y, width: side, height: side)
+            grain.update(data: moving)
+        }
+    }
+
+    func report() {
+        func hex(_ state: SHA256) -> String {
+            state.finalize().map { String(format: "%02x", $0) }.joined()
+        }
+        if fullFrame { print("v210 full SHA-256", hex(full)) }
+        print("v210 planar SHA-256", hex(tile), side == 0 ? "-" : hex(grain))
+    }
+}
+
+func checkChart(_ image: CVPixelBuffer, previous: Bool?, frame: Int,
+                probes: inout ProbeDigests) throws -> Bool {
     try require(CVPixelBufferLockBaseAddress(image, .readOnly) == kCVReturnSuccess,
                 "unable to lock v210 output")
     defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
@@ -166,11 +269,12 @@ func checkChart(_ image: CVPixelBuffer, previous: Bool?, frame: Int) throws -> B
     guard let phase, phase != previous else {
         throw CheckError.invalid("unchanged chroma at frame \(frame)")
     }
+    try probes.append(image, base, pitch)
     return phase
 }
 
 func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, Int),
-           firstLabel: Int, use422: Bool) async throws {
+           firstLabel: Int, use422: Bool, grainSide: Int, fullFrame: Bool) async throws {
     let asset = AVURLAsset(url: URL(fileURLWithPath: path))
     let playable = try await asset.load(.isPlayable)
     let video = try await asset.loadTracks(withMediaType: .video)
@@ -192,6 +296,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
     if use422 { try await checkSource(video[0], size: size, rate: rate, ticks: ticks) }
     let pixelFormat = use422 ? kCVPixelFormatType_422YpCbCr10 : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
     var frames = 0
+    var probes = ProbeDigests(side: grainSide, fullFrame: fullFrame)
     var phase: Bool?
     try await read(asset, video[0], [
         kCVPixelBufferPixelFormatTypeKey as String: Int(pixelFormat)
@@ -201,7 +306,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
         }
         try require((CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image)) == size &&
                     CVPixelBufferGetPixelFormatType(image) == pixelFormat, "wrong image layout")
-        if use422 { phase = try checkChart(image, previous: phase, frame: frames + 1) }
+        if use422 { phase = try checkChart(image, previous: phase, frame: frames + 1, probes: &probes) }
         let pts = CMSampleBufferGetPresentationTimeStamp(sample)
         try require(pts == CMTime(value: Int64(frames) * ticks, timescale: rate),
                     "timestamp mismatch at frame \(frames + 1)")
@@ -224,6 +329,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
     if #available(macOS 13, *) {
         seeks = try await checkSeeks(asset, rate: rate, ticks: ticks, count: count, size: size)
     }
+    if use422 { probes.report() }
     print(path, "AVFoundation OK", frames, "frames + timecodes", fps, "fps", duration.seconds,
           "s", samples, "PCM", seeks, "exact seeks", use422 ? "10-bit 4:2:2 verified" : "legacy playback")
 }
@@ -236,7 +342,7 @@ let args = CommandLine.arguments
 do {
     guard args.count >= 4, let (rate, ticks) = rates[args[1]],
           let count = Int(args[2]), (1...15000).contains(count) else {
-        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] [--chroma 422|420] file.MOV ...")
+        throw CheckError.invalid("usage: check_movie.swift fps frame_count [--size WxH] [--first-label N] [--chroma 422|420] [--grain-side 180|264|384] [--full-frame] file.MOV ...")
     }
     var size = (1920, 1080)
     var paths = args.dropFirst(3)
@@ -265,9 +371,27 @@ do {
         use422 = value == "422"
         paths = paths.dropFirst(2)
     }
+    var grainSide = 0
+    if paths.first == "--grain-side" {
+        let colorSize = size == (3840, 2160) || size == (4032, 2268) || size == (4032, 3024)
+        let widths = ["60": 384, "120": 264, "240": 180, "250": 180]
+        guard use422, colorSize, paths.count >= 3, let text = paths.dropFirst().first,
+              let value = Int(text), widths[args[1]] == value,
+              count <= Int(rate) * (rate == 250 ? 6 : 8) else {
+            throw CheckError.invalid("invalid 10-bit color grain geometry or clock")
+        }
+        grainSide = value
+        paths = paths.dropFirst(2)
+    }
+    let fullFrame = paths.first == "--full-frame"
+    if fullFrame {
+        try require(use422 && paths.count >= 2, "--full-frame needs a 4:2:2 MOV")
+        paths = paths.dropFirst()
+    }
     for path in paths {
         try await check(path, rate: rate, ticks: ticks, count: count, size: size,
-                        firstLabel: firstLabel, use422: use422)
+                        firstLabel: firstLabel, use422: use422, grainSide: grainSide,
+                        fullFrame: fullFrame)
     }
 } catch {
     print(error)

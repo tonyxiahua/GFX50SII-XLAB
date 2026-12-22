@@ -29,15 +29,15 @@
     }
   },
   "totals": {
-    "files": 86,
-    "decoded_frames": 122760,
-    "exact_seeks": 1509,
-    "sessions": 73,
-    "two_take_sessions": 13,
+    "files": 108,
+    "decoded_frames": 139470,
+    "exact_seeks": 1911,
+    "sessions": 93,
+    "two_take_sessions": 15,
     "current": {
-      "files": 12,
-      "decoded_frames": 7950,
-      "exact_seeks": 216
+      "files": 32,
+      "decoded_frames": 21660,
+      "exact_seeks": 576
     }
   },
   "windows": {
@@ -379,6 +379,7 @@
       "files": [
         "aspect43"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 6220800,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -406,6 +407,7 @@
       "files": [
         "c4032"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 9144576,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -433,6 +435,7 @@
       "files": [
         "cinema"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 5640192,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -460,6 +463,7 @@
       "files": [
         "clean240"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -487,6 +491,7 @@
       "files": [
         "color120"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -516,6 +521,7 @@
       "files": [
         "color240"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -545,6 +551,7 @@
       "files": [
         "color250"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 12192768,
       "quantization": "CQP",
@@ -574,6 +581,7 @@
       "files": [
         "color60"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -603,6 +611,7 @@
       "files": [
         "colorH"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 12192768,
       "quantization": "CQP",
@@ -610,6 +619,34 @@
       "active_10bit_422_Bps": 3657830400,
       "two_buffer_rw_Bps": 13748797440,
       "requested_qp": 14
+    },
+    "compat2K": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "2048x1080",
+      "requested_fps": "120",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 360,
+      "audio_converted": 2087,
+      "audio_silent_tail": 0,
+      "files": [
+        "compat2K"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 2211840,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 663552000,
+      "two_buffer_rw_Bps": 2654208000
     },
     "dci2": {
       "build": "5e88650100",
@@ -632,6 +669,7 @@
       "files": [
         "dci2"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2211840,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -659,6 +697,7 @@
       "files": [
         "f120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -687,6 +726,7 @@
         "f120x2-1",
         "f120x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
@@ -716,6 +756,7 @@
         "f250x2-1",
         "f250x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
@@ -744,6 +785,7 @@
       "files": [
         "f5994"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -772,6 +814,7 @@
         "f5994x2-1",
         "f5994x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
@@ -800,6 +843,7 @@
       "files": [
         "f60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -828,6 +872,7 @@
         "f60x2-1",
         "f60x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
@@ -856,6 +901,7 @@
       "files": [
         "fine120"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
@@ -871,6 +917,44 @@
         "row_tag_bytes": 8640
       },
       "packed_reread_Bps": 1327104000
+    },
+    "fine240": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "240",
+      "seconds": 3,
+      "shutter_interval_s": 3.25,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 180,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 720,
+      "audio_converted": 2134,
+      "audio_silent_tail": 0,
+      "files": [
+        "fine240"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 4976640000,
+      "two_buffer_rw_Bps": 18579456000,
+      "fine_422": true,
+      "requested_qp": 3,
+      "packed_readback": {
+        "frames": 720,
+        "rows": 777600,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 2654208000
     },
     "fine250": {
       "build": "3b11eb48c4",
@@ -893,6 +977,7 @@
       "files": [
         "fine250"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
@@ -908,6 +993,158 @@
         "row_tag_bytes": 12096
       },
       "packed_reread_Bps": 4064256000
+    },
+    "fine60": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 384,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2294,
+      "audio_silent_tail": 0,
+      "files": [
+        "fine60"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 1244160000,
+      "two_buffer_rw_Bps": 4644864000,
+      "fine_422": true,
+      "requested_qp": 3,
+      "packed_readback": {
+        "frames": 300,
+        "rows": 324000,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 663552000
+    },
+    "fineH": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "4032x3024",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 939524096,
+      "grain_side": 264,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "fineH"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 3657830400,
+      "two_buffer_rw_Bps": 13748797440,
+      "fine_422": true,
+      "requested_qp": 3,
+      "packed_readback": {
+        "frames": 600,
+        "rows": 907200,
+        "max_pending": 1,
+        "row_tag_bytes": 12096
+      },
+      "packed_reread_Bps": 1950842880
+    },
+    "fineUHD": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 180,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 1500,
+      "audio_converted": 2552,
+      "audio_silent_tail": 0,
+      "files": [
+        "fineUHD"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 5184000000,
+      "two_buffer_rw_Bps": 19353600000,
+      "fine_422": true,
+      "requested_qp": 3,
+      "packed_readback": {
+        "frames": 1500,
+        "rows": 1620000,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 2764800000
+    },
+    "fineWide": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "4032x2268",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 180,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 1500,
+      "audio_converted": 2552,
+      "audio_silent_tail": 0,
+      "files": [
+        "fineWide"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 5715360000,
+      "two_buffer_rw_Bps": 21482496000,
+      "fine_422": true,
+      "requested_qp": 3,
+      "packed_readback": {
+        "frames": 1500,
+        "rows": 1701000,
+        "max_pending": 1,
+        "row_tag_bytes": 9072
+      },
+      "packed_reread_Bps": 3048192000
     },
     "four43": {
       "build": "2754a5ea3d",
@@ -930,6 +1167,7 @@
       "files": [
         "four43"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 12192768,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -957,6 +1195,7 @@
       "files": [
         "fourmax"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 11059200,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -984,6 +1223,7 @@
       "files": [
         "g512"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -1012,6 +1252,7 @@
       "files": [
         "g512-64"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 14,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "activity",
@@ -1040,6 +1281,7 @@
       "files": [
         "g768"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 15,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "activity",
@@ -1068,6 +1310,7 @@
       "files": [
         "g848"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 20,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "activity",
@@ -1096,6 +1339,7 @@
       "files": [
         "h120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 4161600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1123,6 +1367,7 @@
       "files": [
         "hass60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 4161600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1150,6 +1395,7 @@
       "files": [
         "latest64"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1177,6 +1423,7 @@
       "files": [
         "limit144"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 3686400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1204,6 +1451,7 @@
       "files": [
         "limit250"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1231,6 +1479,7 @@
       "files": [
         "near120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 3968064,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1258,6 +1507,7 @@
       "files": [
         "original2k60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2211840,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1285,6 +1535,7 @@
       "files": [
         "ortho60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2764800,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1312,6 +1563,7 @@
       "files": [
         "p2688"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 4064256,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1339,6 +1591,37 @@
       "files": [
         "peak250"
       ],
+      "x264_preset": "ultrafast",
+      "host_chroma_bytes_per_frame": 12192768,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 7620480000,
+      "two_buffer_rw_Bps": 28643328000
+    },
+    "peakx2": {
+      "build": "9bcba9d6b1",
+      "slot_policy": "isolated",
+      "size": "4032x3024",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 939524096,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 3000,
+      "audio_converted": 4371,
+      "audio_silent_tail": 0,
+      "files": [
+        "peakx2-1",
+        "peakx2-2"
+      ],
+      "x264_preset": "ultrafast",
+      "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 12192768,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1366,6 +1649,7 @@
       "files": [
         "q144"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 3686400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1394,6 +1678,7 @@
         "q144x2-1",
         "q144x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 3686400,
       "quantization": "CQP",
@@ -1422,6 +1707,7 @@
       "files": [
         "r238T"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1449,6 +1735,7 @@
       "files": [
         "r23std"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1477,6 +1764,7 @@
         "r23x2-1",
         "r23x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
@@ -1505,6 +1793,7 @@
       "files": [
         "read120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1517,6 +1806,78 @@
         "row_tag_bytes": 4320
       },
       "packed_reread_Bps": 331776000
+    },
+    "read4K": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 180,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 1500,
+      "audio_converted": 2552,
+      "audio_silent_tail": 0,
+      "files": [
+        "read4K"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 5184000000,
+      "two_buffer_rw_Bps": 19353600000,
+      "requested_qp": 14,
+      "packed_readback": {
+        "frames": 1500,
+        "rows": 1620000,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 2764800000
+    },
+    "read59": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "59.94",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900900,
+      "resz_jobs": 180,
+      "audio_converted": 2032,
+      "audio_silent_tail": 0,
+      "files": [
+        "read59"
+      ],
+      "x264_preset": "ultrafast",
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 310729271,
+      "two_buffer_rw_Bps": 1325778222,
+      "packed_readback": {
+        "frames": 180,
+        "rows": 97200,
+        "max_pending": 1,
+        "row_tag_bytes": 4320
+      },
+      "packed_reread_Bps": 165722278
     },
     "read60": {
       "build": "3b11eb48c4",
@@ -1539,6 +1900,7 @@
       "files": [
         "read60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1551,6 +1913,189 @@
         "row_tag_bytes": 4320
       },
       "packed_reread_Bps": 165888000
+    },
+    "read8T": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "R23 8T",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 6902,
+      "audio_silent_tail": 0,
+      "files": [
+        "read8T"
+      ],
+      "x264_preset": "ultrafast",
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 622080000,
+      "two_buffer_rw_Bps": 2654208000,
+      "packed_readback": {
+        "frames": 600,
+        "rows": 324000,
+        "max_pending": 1,
+        "row_tag_bytes": 4320
+      },
+      "packed_reread_Bps": 331776000
+    },
+    "readColor120": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 264,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "readColor120"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 2488320000,
+      "two_buffer_rw_Bps": 9289728000,
+      "requested_qp": 14,
+      "packed_readback": {
+        "frames": 600,
+        "rows": 648000,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 1327104000
+    },
+    "readColor240": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "240",
+      "seconds": 3,
+      "shutter_interval_s": 3.25,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 180,
+      "instructions_per_tick": 8,
+      "receiver_period_ticks": 225000,
+      "resz_jobs": 720,
+      "audio_converted": 2134,
+      "audio_silent_tail": 0,
+      "files": [
+        "readColor240"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 4976640000,
+      "two_buffer_rw_Bps": 18579456000,
+      "requested_qp": 14,
+      "packed_readback": {
+        "frames": 720,
+        "rows": 777600,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 2654208000
+    },
+    "readColor60": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "3840x2160",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 738197504,
+      "grain_side": 384,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2296,
+      "audio_silent_tail": 0,
+      "files": [
+        "readColor60"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 1244160000,
+      "two_buffer_rw_Bps": 4644864000,
+      "requested_qp": 14,
+      "packed_readback": {
+        "frames": 300,
+        "rows": 324000,
+        "max_pending": 1,
+        "row_tag_bytes": 8640
+      },
+      "packed_reread_Bps": 663552000
+    },
+    "readH": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "4032x3024",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 939524096,
+      "grain_side": 264,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2350,
+      "audio_silent_tail": 0,
+      "files": [
+        "readH"
+      ],
+      "x264_preset": "ultrafast",
+      "texture_qp_offset": 0,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "10-bit Y/Cb/Cr",
+      "active_10bit_422_Bps": 3657830400,
+      "two_buffer_rw_Bps": 13748797440,
+      "requested_qp": 14,
+      "packed_readback": {
+        "frames": 600,
+        "rows": 907200,
+        "max_pending": 1,
+        "row_tag_bytes": 12096
+      },
+      "packed_reread_Bps": 1950842880
     },
     "readPair": {
       "build": "3b11eb48c4",
@@ -1574,6 +2119,7 @@
         "readPair-1",
         "readPair-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
@@ -1610,6 +2156,7 @@
         "readPair4-1",
         "readPair4-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
@@ -1623,6 +2170,43 @@
         "row_tag_bytes": 8640
       },
       "packed_reread_Bps": 1327104000
+    },
+    "readPairMax": {
+      "build": "3b11eb48c4",
+      "slot_policy": "isolated",
+      "size": "4032x3024",
+      "requested_fps": "250",
+      "seconds": 6,
+      "shutter_interval_s": 6.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "isolated",
+      "slots": 16,
+      "allocated_bytes": 939524096,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 3000,
+      "audio_converted": 4371,
+      "audio_silent_tail": 0,
+      "files": [
+        "readPairMax-1",
+        "readPairMax-2"
+      ],
+      "x264_preset": "ultrafast",
+      "start_after_stop_ms": 8300,
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 7620480000,
+      "two_buffer_rw_Bps": 28643328000,
+      "packed_readback": {
+        "frames": 3000,
+        "rows": 4536000,
+        "max_pending": 1,
+        "row_tag_bytes": 12096
+      },
+      "packed_reread_Bps": 4064256000
     },
     "readPeak": {
       "build": "3b11eb48c4",
@@ -1645,6 +2229,7 @@
       "files": [
         "readPeak"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
@@ -1659,6 +2244,41 @@
         "row_tag_bytes": 12096
       },
       "packed_reread_Bps": 4064256000
+    },
+    "readStock": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "29.97",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 90,
+      "audio_converted": 1866,
+      "audio_silent_tail": 0,
+      "files": [
+        "readStock"
+      ],
+      "x264_preset": "ultrafast",
+      "host_chroma_bytes_per_frame": 0,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 155364635,
+      "two_buffer_rw_Bps": 662889111,
+      "packed_readback": {
+        "frames": 90,
+        "rows": 48600,
+        "max_pending": 1,
+        "row_tag_bytes": 4320
+      },
+      "packed_reread_Bps": 82861139
     },
     "readU120": {
       "build": "3b11eb48c4",
@@ -1681,6 +2301,7 @@
       "files": [
         "readU120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1715,6 +2336,7 @@
       "files": [
         "readWide"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
@@ -1751,6 +2373,7 @@
       "files": [
         "readWindow"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 0,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1786,6 +2409,7 @@
         "s27x2-1",
         "s27x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 3968064,
       "quantization": "CQP",
@@ -1814,11 +2438,124 @@
       "files": [
         "safe60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 3686400,
       "quantization": "CQP",
       "grain_kind": "none",
       "active_10bit_422_Bps": 276203796,
       "two_buffer_rw_Bps": 1060622577
+    },
+    "simd120": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "120",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 600,
+      "audio_converted": 2351,
+      "audio_silent_tail": 0,
+      "files": [
+        "simd120"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 2073600,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 622080000,
+      "two_buffer_rw_Bps": 2654208000
+    },
+    "simd60": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "60",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 2,
+      "receiver_period_ticks": 900000,
+      "resz_jobs": 300,
+      "audio_converted": 2304,
+      "audio_silent_tail": 0,
+      "files": [
+        "simd60"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 2073600,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 311040000,
+      "two_buffer_rw_Bps": 1327104000
+    },
+    "simdStock": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "29.97",
+      "seconds": 3,
+      "shutter_interval_s": 3.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 90,
+      "audio_converted": 1869,
+      "audio_silent_tail": 0,
+      "files": [
+        "simdStock"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 2073600,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 155364635,
+      "two_buffer_rw_Bps": 662889111
+    },
+    "simdWindow": {
+      "build": "3b11eb48c4",
+      "slot_policy": "compact",
+      "size": "2656x1494",
+      "requested_fps": "29.97",
+      "seconds": 5,
+      "shutter_interval_s": 5.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "compact",
+      "slots": 8,
+      "allocated_bytes": 154664960,
+      "grain_side": 0,
+      "instructions_per_tick": 1,
+      "receiver_period_ticks": 1801800,
+      "resz_jobs": 150,
+      "audio_converted": 2153,
+      "audio_silent_tail": 0,
+      "files": [
+        "simdWindow"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 3968064,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 297307493,
+      "two_buffer_rw_Bps": 1146245754
     },
     "std43": {
       "build": "5e88650100",
@@ -1841,6 +2578,7 @@
       "files": [
         "std43"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2764800,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1868,6 +2606,7 @@
       "files": [
         "stock"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1896,6 +2635,7 @@
         "stockx2-1",
         "stockx2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
@@ -1924,6 +2664,7 @@
       "files": [
         "tall240"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2211840,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1951,6 +2692,7 @@
       "files": [
         "two120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -1978,6 +2720,7 @@
       "files": [
         "two60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 2073600,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2005,6 +2748,7 @@
       "files": [
         "u120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2032,6 +2776,7 @@
       "files": [
         "u120long"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2060,6 +2805,7 @@
         "u120x2-1",
         "u120x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -2088,6 +2834,7 @@
       "files": [
         "u240"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2115,6 +2862,7 @@
       "files": [
         "u250"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2142,6 +2890,7 @@
       "files": [
         "u250long"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2169,6 +2918,7 @@
       "files": [
         "u60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2197,6 +2947,7 @@
         "u60x2-1",
         "u60x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -2226,6 +2977,7 @@
         "u64x2-1",
         "u64x2-2"
       ],
+      "x264_preset": "ultrafast",
       "start_after_stop_ms": 8300,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -2254,6 +3006,7 @@
       "files": [
         "ucolor250"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
@@ -2283,6 +3036,7 @@
       "files": [
         "uhd30"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 8294400,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2310,6 +3064,7 @@
       "files": [
         "w4032"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 9144576,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2337,6 +3092,7 @@
       "files": [
         "wcolor250"
       ],
+      "x264_preset": "ultrafast",
       "texture_qp_offset": 0,
       "host_chroma_bytes_per_frame": 9144576,
       "quantization": "CQP",
@@ -2366,6 +3122,7 @@
       "files": [
         "wide120"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 4423680,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2393,6 +3150,7 @@
       "files": [
         "wide250"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 9144576,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2420,6 +3178,7 @@
       "files": [
         "window"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 3968064,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2447,6 +3206,7 @@
       "files": [
         "window60"
       ],
+      "x264_preset": "ultrafast",
       "host_chroma_bytes_per_frame": 3968064,
       "quantization": "CQP",
       "grain_kind": "none",
@@ -2482,6 +3242,9 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -2517,6 +3280,9 @@
       "timecode_samples": 90,
       "unique_frames": 90,
       "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "f2f3103d002e5556e4225d9f63e03a68f882e6235aa4c00fe1b08d862fda2cef"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 90,
@@ -2552,6 +3318,9 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -2587,6 +3356,9 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -2622,6 +3394,10 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8",
+        "grain": "2fc9f5832a57405ffd323751f13e81c3552913bb74e42206eaaffc36223addd3"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -2674,6 +3450,10 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2",
+        "grain": "0e3616a555f737ffbc176067f014df60098a9027fe3379ee5193e8b60853fec4"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -2726,6 +3506,10 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179",
+        "grain": "efc1365aad332143b9002a005226539059c858ccbdff7f2287f0df26509caa62"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -2778,6 +3562,10 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7",
+        "grain": "88f2013a9ec169e3faee614cbb816dabdd88f33967c63b61ec140c0c3d2946b1"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -2830,6 +3618,10 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8",
+        "grain": "3db6eeeefdb99995c3f8cffd8d16d9a4208c23fb109e0377a8e71e9c1b71f431"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -2854,6 +3646,44 @@
         ],
         "peak_plane_mae": 0.566259
       }
+    },
+    "compat2K": {
+      "fps": "120/1",
+      "frames": 360,
+      "seconds": 3.0,
+      "video_bps": 3230101,
+      "level": 52,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1017
+      ],
+      "go_to_first_ms": 198.225,
+      "queue_hz": 120.0311,
+      "exact_seeks": 19,
+      "bytes": 7532544,
+      "sha256": "b45ec6260c249d03dbe0bbd5a15e11d07bafb519a1cc1195037b05aee53112e8",
+      "video_payload_sha256": "1f0653ead66b1f6edeca0f53161391ef9fa92b4e9e6c792ec3f777cabfc3051c",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 360,
+      "luma_step_frames": 360,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 360,
+      "unique_frames": 360,
+      "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 360,
+      "input_span_ms": 2990.891,
+      "shortest_interval_ms": 7.604,
+      "longest_interval_ms": 8.956,
+      "last_to_stop_ms": 485.006
     },
     "dci2": {
       "fps": "120/1",
@@ -2882,6 +3712,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -2917,6 +3750,9 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -2952,6 +3788,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -2987,6 +3826,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "b6e0260f8b05bace016d73715f366a8434751df5b944d2cc661c3d5d52664552"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -3022,6 +3864,9 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -3057,6 +3902,9 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -3092,6 +3940,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3127,6 +3978,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3162,6 +4016,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "41aff0e6d8c2e9e2d32e229ed1d61ed985836829ff10e590b47ddeefebc6313c"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3197,6 +4054,9 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -3232,6 +4092,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3267,6 +4130,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "41aff0e6d8c2e9e2d32e229ed1d61ed985836829ff10e590b47ddeefebc6313c"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3302,6 +4168,10 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "9bfd719730c21f6d17afcd5ed2fe1a4a207e5591f9ce762dcdd3240b958780c3",
+        "grain": "7f2cd31fd2c28e6f69a74c613c4ad47b163b3e871d57ff6f8d73fa1ef7810584"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -3325,6 +4195,62 @@
           0.030408
         ],
         "peak_plane_mae": 0.033115
+      }
+    },
+    "fine240": {
+      "fps": "240/1",
+      "frames": 720,
+      "seconds": 3.0,
+      "video_bps": 290688168,
+      "level": 61,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 162.883,
+      "queue_hz": 240.0302,
+      "exact_seeks": 19,
+      "bytes": 115331584,
+      "sha256": "4aa9907636f284b0f7b049767be8aaa91100061a2a6cbabaeeef64c97260a82e",
+      "video_payload_sha256": "5029934105bfb737eddfe944dc31e6261babd09632adc9b1dc0b6674ef361ac8",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 720,
+      "luma_step_frames": 720,
+      "max_chroma_error": 0,
+      "bits_per_component": 10,
+      "timecode_samples": 720,
+      "unique_frames": 720,
+      "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "db650f454099a3652321762330c578872f3198ad1ca5c6a464ff074f4bc1ef26",
+        "grain": "954c252679d7b353572c2e3638b2bf12c357c29ab208321ee529c35f35632272"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 720,
+      "input_span_ms": 2995.456,
+      "shortest_interval_ms": 3.959,
+      "longest_interval_ms": 4.613,
+      "last_to_stop_ms": 245.539,
+      "largest_video_sample_bytes": 152100,
+      "peak_one_second_bps": 290864856,
+      "max_grain_mae": 0.035741,
+      "color_grain": {
+        "components": 46656000,
+        "worst": [
+          1,
+          1,
+          1
+        ],
+        "mean_absolute": [
+          0.028265,
+          0.031719,
+          0.031725
+        ],
+        "peak_plane_mae": 0.035741
       }
     },
     "fine250": {
@@ -3354,6 +4280,10 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "60b2cd459f964a69b7d994906d9cc00abe2a1f274cce0b4f4afd79391e8cd313",
+        "grain": "6c9295928e41e2cdf3a2f1d7e75d2aa0a98153a261a748370cb956a4b567dc41"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -3377,6 +4307,230 @@
           0.031466
         ],
         "peak_plane_mae": 0.035741
+      }
+    },
+    "fine60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 301965833,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.488,
+      "queue_hz": 60.0012,
+      "exact_seeks": 17,
+      "bytes": 195625984,
+      "sha256": "922a38fdf4a431d98b9c1c975c27abb5963c5177f81bf5b3fd1900c1e72f001b",
+      "video_payload_sha256": "826a1342a92b2c5fd773ed1a4f10e72ba04566ba0e572ca92d148ec2fc2ce284",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 300,
+      "luma_step_frames": 300,
+      "max_chroma_error": 0,
+      "bits_per_component": 10,
+      "timecode_samples": 300,
+      "unique_frames": 300,
+      "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "65eec651d1604cc9e0421fbfb741b6cc551ea0883a0dba6f7d2236b541d651da",
+        "grain": "36fc4172c9bee5fb5d64ae30328c14adf06abd14353877f26875e75a868485f4"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 300,
+      "input_span_ms": 4983.231,
+      "shortest_interval_ms": 10.939,
+      "longest_interval_ms": 22.777,
+      "last_to_stop_ms": 1071.519,
+      "largest_video_sample_bytes": 629738,
+      "peak_one_second_bps": 302020320,
+      "max_grain_mae": 0.030965,
+      "color_grain": {
+        "components": 88473600,
+        "worst": [
+          1,
+          1,
+          1
+        ],
+        "mean_absolute": [
+          0.027588,
+          0.029104,
+          0.028999
+        ],
+        "peak_plane_mae": 0.030965
+      }
+    },
+    "fineH": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 294914558,
+      "level": 61,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.436,
+      "queue_hz": 120.0177,
+      "exact_seeks": 19,
+      "bytes": 191220736,
+      "sha256": "556664c27dc2f8954a14a3b09574673c23de9f7f2421790e058cbf583dfe149c",
+      "video_payload_sha256": "2650cece7e51de006315ee91ded37cf59116a82b03b33d23f109e0d303a35a9b",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 600,
+      "luma_step_frames": 600,
+      "max_chroma_error": 0,
+      "bits_per_component": 10,
+      "timecode_samples": 600,
+      "unique_frames": 600,
+      "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "9bfd719730c21f6d17afcd5ed2fe1a4a207e5591f9ce762dcdd3240b958780c3",
+        "grain": "4b47ed4ddc84475bce2a983ae3aa9a7d1b85e34e733711491454449114562217"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 600,
+      "input_span_ms": 4990.932,
+      "shortest_interval_ms": 7.595,
+      "longest_interval_ms": 9.065,
+      "last_to_stop_ms": 506.109,
+      "largest_video_sample_bytes": 307816,
+      "peak_one_second_bps": 295018424,
+      "max_grain_mae": 0.03234,
+      "color_grain": {
+        "components": 83635200,
+        "worst": [
+          1,
+          1,
+          1
+        ],
+        "mean_absolute": [
+          0.027915,
+          0.029857,
+          0.029801
+        ],
+        "peak_plane_mae": 0.03234
+      }
+    },
+    "fineUHD": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 302753010,
+      "level": 61,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 158.133,
+      "queue_hz": 250.0126,
+      "exact_seeks": 21,
+      "bytes": 234260992,
+      "sha256": "4fd5f576f812885fafa41330531da00fc3e7420770cf7a78eb7f190657e82569",
+      "video_payload_sha256": "3e86bac8d0443e4369e8eb8ac9aa5d5e9b1dc54371c0a22a430473ca3f74f19c",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 0,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "60b2cd459f964a69b7d994906d9cc00abe2a1f274cce0b4f4afd79391e8cd313",
+        "grain": "c9a176df4a9a0e97e01a9c185cf45fb5050f938ede0dbeb3729ceddd6fee6468"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.699,
+      "shortest_interval_ms": 3.859,
+      "longest_interval_ms": 4.29,
+      "last_to_stop_ms": 220.829,
+      "largest_video_sample_bytes": 152193,
+      "peak_one_second_bps": 302984296,
+      "max_grain_mae": 0.035864,
+      "color_grain": {
+        "components": 97200000,
+        "worst": [
+          1,
+          1,
+          1
+        ],
+        "mean_absolute": [
+          0.028274,
+          0.031684,
+          0.03168
+        ],
+        "peak_plane_mae": 0.035864
+      }
+    },
+    "fineWide": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 309425458,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 158.135,
+      "queue_hz": 250.0127,
+      "exact_seeks": 21,
+      "bytes": 239264256,
+      "sha256": "bb34d7ba88443662a9d779630ca26ceecd971d95e46043a5e337b5e9651d71fd",
+      "video_payload_sha256": "6c3946019cfda6148f1ed386b7563e582a6bef1c9a8ed4a2e3655b9cd4e3be2a",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 0,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "60b2cd459f964a69b7d994906d9cc00abe2a1f274cce0b4f4afd79391e8cd313",
+        "grain": "e143a2c5135178a3614fc2c35338a02c6473a7fff45292834ae18ae855893152"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.696,
+      "shortest_interval_ms": 3.871,
+      "longest_interval_ms": 4.198,
+      "last_to_stop_ms": 220.873,
+      "largest_video_sample_bytes": 155434,
+      "peak_one_second_bps": 309697656,
+      "max_grain_mae": 0.035926,
+      "color_grain": {
+        "components": 97200000,
+        "worst": [
+          1,
+          1,
+          1
+        ],
+        "mean_absolute": [
+          0.028729,
+          0.032108,
+          0.0321
+        ],
+        "peak_plane_mae": 0.035926
       }
     },
     "four43": {
@@ -3406,6 +4560,9 @@
       "timecode_samples": 90,
       "unique_frames": 90,
       "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "f2f3103d002e5556e4225d9f63e03a68f882e6235aa4c00fe1b08d862fda2cef"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 90,
@@ -3441,6 +4598,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3476,6 +4636,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3514,6 +4677,9 @@
       "timecode_samples": 960,
       "unique_frames": 960,
       "motion_steps": 959,
+      "probe_sha256": {
+        "tile": "0e5998cd665878a41b0837fb8146e254a1dfd638d9643ff537e1fcfe9609cd1c"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 960,
@@ -3552,6 +4718,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "0373268448a31002d20c95bab344ae17e2a29f62bdb0625d260640a3e83db5f8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -3590,6 +4759,9 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "e51717ddd5a31f349028741cf91240539530ceec40da6e9e7fea7785536a81d4"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -3628,6 +4800,9 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -3663,6 +4838,9 @@
       "timecode_samples": 1800,
       "unique_frames": 1800,
       "motion_steps": 1799,
+      "probe_sha256": {
+        "tile": "e9651f6513efcb2d8245cb60230e962004c14d9aabd2402e8e1163e9b1d9aa6b"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1800,
@@ -3698,6 +4876,9 @@
       "timecode_samples": 3840,
       "unique_frames": 3840,
       "motion_steps": 3839,
+      "probe_sha256": {
+        "tile": "e7cc21ba88ea72997d119d12f0d50c92b6d380321501e6956f3a1a91bea5c4ec"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 3840,
@@ -3733,6 +4914,9 @@
       "timecode_samples": 8640,
       "unique_frames": 8640,
       "motion_steps": 8639,
+      "probe_sha256": {
+        "tile": "24aca79510de27a4c7072375a9ed41c40b54c8ea2dd66275bfec36e571425a27"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 8640,
@@ -3768,6 +4952,9 @@
       "timecode_samples": 15000,
       "unique_frames": 15000,
       "motion_steps": 14999,
+      "probe_sha256": {
+        "tile": "0c6cd49359088e8db36b0a1426e54394bc3a709e90c77b3676ac845053fbca36"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 15000,
@@ -3803,6 +4990,9 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -3838,6 +5028,9 @@
       "timecode_samples": 1800,
       "unique_frames": 1800,
       "motion_steps": 1799,
+      "probe_sha256": {
+        "tile": "e9651f6513efcb2d8245cb60230e962004c14d9aabd2402e8e1163e9b1d9aa6b"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1800,
@@ -3873,6 +5066,9 @@
       "timecode_samples": 1800,
       "unique_frames": 1800,
       "motion_steps": 1799,
+      "probe_sha256": {
+        "tile": "e9651f6513efcb2d8245cb60230e962004c14d9aabd2402e8e1163e9b1d9aa6b"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1800,
@@ -3908,6 +5104,9 @@
       "timecode_samples": 1800,
       "unique_frames": 1800,
       "motion_steps": 1799,
+      "probe_sha256": {
+        "tile": "e9651f6513efcb2d8245cb60230e962004c14d9aabd2402e8e1163e9b1d9aa6b"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1800,
@@ -3943,6 +5142,9 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -3950,6 +5152,82 @@
       "shortest_interval_ms": 3.864,
       "longest_interval_ms": 4.345,
       "last_to_stop_ms": 214.311
+    },
+    "peakx2-1": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14320166,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 160.653,
+      "queue_hz": 250.0141,
+      "exact_seeks": 21,
+      "bytes": 17935872,
+      "sha256": "15fa4ba1644b4de148f417667cc9147a818a0d235293cd13b3e1179ae45fec1a",
+      "video_payload_sha256": "9db9fbbfac4749e71bb1ed7d7e6b709e727ca0474be955f5d2f491f69d1abbaa",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.661,
+      "shortest_interval_ms": 3.864,
+      "longest_interval_ms": 4.345,
+      "last_to_stop_ms": 214.311
+    },
+    "peakx2-2": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14336474,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 1500,
+      "dma_ids": [
+        2160,
+        3659
+      ],
+      "go_to_first_ms": 148.998,
+      "queue_hz": 250.0118,
+      "exact_seeks": 21,
+      "bytes": 17948160,
+      "sha256": "68bd539a6da01f256e4442453a29f69eef3073194635e3eabdc5df73ba3a9494",
+      "video_payload_sha256": "6b32bbd4218f7da1c8a446d046b144d3bf034ccd6f451a454f87f7a3caf0824b",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.717,
+      "shortest_interval_ms": 3.872,
+      "longest_interval_ms": 4.397,
+      "last_to_stop_ms": 213.236
     },
     "q144": {
       "fps": "144/1",
@@ -3978,6 +5256,9 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -4013,6 +5294,9 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -4048,6 +5332,9 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -4083,6 +5370,9 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "cd02988136d14403f107650a16b148f62b5cdb4fd6af7c22306153076579bc56"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -4118,6 +5408,9 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "cd02988136d14403f107650a16b148f62b5cdb4fd6af7c22306153076579bc56"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -4153,6 +5446,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "b6e0260f8b05bace016d73715f366a8434751df5b944d2cc661c3d5d52664552"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4188,6 +5484,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4223,6 +5522,9 @@
       "timecode_samples": 600,
       "unique_frames": 600,
       "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 600,
@@ -4230,6 +5532,100 @@
       "shortest_interval_ms": 7.586,
       "longest_interval_ms": 8.951,
       "last_to_stop_ms": 484.06
+    },
+    "read4K": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 229150214,
+      "level": 61,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 158.133,
+      "queue_hz": 250.0129,
+      "exact_seeks": 21,
+      "bytes": 179057664,
+      "sha256": "8a0b41eee4591f1c8570d88e8b704ed05c1d05da7aec6a024249f006cd6fef2f",
+      "video_payload_sha256": "4637c54fc556381115f68626d8660247fcbf5db34337485f7861e12b70db1e3e",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179",
+        "grain": "cdba3824953b739f4f68ff4a61238c430954934c2ed827648412954ec50c58c4"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.691,
+      "shortest_interval_ms": 3.857,
+      "longest_interval_ms": 4.262,
+      "last_to_stop_ms": 218.728,
+      "largest_video_sample_bytes": 115284,
+      "peak_one_second_bps": 229332944,
+      "max_grain_mae": 0.576481,
+      "color_grain": {
+        "components": 97200000,
+        "worst": [
+          4,
+          4,
+          4
+        ],
+        "mean_absolute": [
+          0.548855,
+          0.561237,
+          0.560583
+        ],
+        "peak_plane_mae": 0.576481
+      }
+    },
+    "read59": {
+      "fps": "60000/1001",
+      "frames": 180,
+      "seconds": 3.003,
+      "video_bps": 3033675,
+      "level": 42,
+      "pcm_per_channel": 144144,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        837
+      ],
+      "go_to_first_ms": 273.219,
+      "queue_hz": 59.9447,
+      "exact_seeks": 15,
+      "bytes": 7459328,
+      "sha256": "2582112ef6d2847832c57e9030a8dfb031e7ec9a64b9a404035415e4957f5798",
+      "video_payload_sha256": "dac9d02a2d631010aaf93d18c5d69a40922fc37f710ff8338d6f608d80838e42",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 180,
+      "luma_step_frames": 180,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 180,
+      "unique_frames": 180,
+      "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 180,
+      "input_span_ms": 2986.086,
+      "shortest_interval_ms": 14.615,
+      "longest_interval_ms": 18.261,
+      "last_to_stop_ms": 992.458
     },
     "read60": {
       "fps": "60/1",
@@ -4258,6 +5654,9 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -4265,6 +5664,268 @@
       "shortest_interval_ms": 15.681,
       "longest_interval_ms": 18.076,
       "last_to_stop_ms": 992.602
+    },
+    "read8T": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 6242193,
+      "level": 51,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        659,
+        1258
+      ],
+      "go_to_first_ms": 199.785,
+      "queue_hz": 120.0196,
+      "exact_seeks": 17,
+      "bytes": 10800640,
+      "sha256": "15f8457f7185252543f5266d98a35446025525192a0ad58b6037095a4167f8df",
+      "video_payload_sha256": "cc08fe4110328c864f8455f35796ed63002b02e513b7b2b03fdab9b8e47ac8b6",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 600,
+      "luma_step_frames": 600,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 600,
+      "unique_frames": 600,
+      "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "cd02988136d14403f107650a16b148f62b5cdb4fd6af7c22306153076579bc56"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 600,
+      "input_span_ms": 4990.851,
+      "shortest_interval_ms": 7.552,
+      "longest_interval_ms": 9.03,
+      "last_to_stop_ms": 484.384
+    },
+    "readColor120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 224666001,
+      "level": 60,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.814,
+      "queue_hz": 120.0176,
+      "exact_seeks": 19,
+      "bytes": 147315200,
+      "sha256": "53be316660080a1dc343c937f01bef343ffac14fbaa8735524b3d790958daa53",
+      "video_payload_sha256": "3c50eaf7b800e96d79d3af655383a89052778a810a2eef7b130930c0911fb275",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 600,
+      "luma_step_frames": 600,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 600,
+      "unique_frames": 600,
+      "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8",
+        "grain": "2fc9f5832a57405ffd323751f13e81c3552913bb74e42206eaaffc36223addd3"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 600,
+      "input_span_ms": 4990.935,
+      "shortest_interval_ms": 7.601,
+      "longest_interval_ms": 9.058,
+      "last_to_stop_ms": 503.473,
+      "largest_video_sample_bytes": 234937,
+      "peak_one_second_bps": 224769720,
+      "max_grain_mae": 0.566804,
+      "color_grain": {
+        "components": 83635200,
+        "worst": [
+          4,
+          4,
+          4
+        ],
+        "mean_absolute": [
+          0.549555,
+          0.558771,
+          0.558747
+        ],
+        "peak_plane_mae": 0.566804
+      }
+    },
+    "readColor240": {
+      "fps": "240/1",
+      "frames": 720,
+      "seconds": 3.0,
+      "video_bps": 220015034,
+      "level": 61,
+      "pcm_per_channel": 144000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1377
+      ],
+      "go_to_first_ms": 162.883,
+      "queue_hz": 240.0305,
+      "exact_seeks": 19,
+      "bytes": 88829952,
+      "sha256": "d83dc0da9bd4615ffe4bcc6362105988959301c73d67f8752e6e146312c97bde",
+      "video_payload_sha256": "f6ab3a994df41b4aed23f233d42cf92ce73409cc09fd401f056e616351ac2995",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 720,
+      "luma_step_frames": 720,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 720,
+      "unique_frames": 720,
+      "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2",
+        "grain": "0e3616a555f737ffbc176067f014df60098a9027fe3379ee5193e8b60853fec4"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 720,
+      "input_span_ms": 2995.453,
+      "shortest_interval_ms": 3.963,
+      "longest_interval_ms": 4.379,
+      "last_to_stop_ms": 244.408,
+      "largest_video_sample_bytes": 115247,
+      "peak_one_second_bps": 220159920,
+      "max_grain_mae": 0.576481,
+      "color_grain": {
+        "components": 46656000,
+        "worst": [
+          4,
+          4,
+          4
+        ],
+        "mean_absolute": [
+          0.548755,
+          0.561135,
+          0.560795
+        ],
+        "peak_plane_mae": 0.576481
+      }
+    },
+    "readColor60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 228954454,
+      "level": 52,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.488,
+      "queue_hz": 60.0008,
+      "exact_seeks": 17,
+      "bytes": 149993472,
+      "sha256": "61f95ea4d4cdfda698b61db4c400b1618493f9a2285830f86467faf771470572",
+      "video_payload_sha256": "fed912cbb0ba434ac53c30fd2569f34e8e5e2198e9da1e215ecebde2fc179a29",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 300,
+      "luma_step_frames": 300,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 300,
+      "unique_frames": 300,
+      "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7",
+        "grain": "88f2013a9ec169e3faee614cbb816dabdd88f33967c63b61ec140c0c3d2946b1"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 300,
+      "input_span_ms": 4983.265,
+      "shortest_interval_ms": 10.84,
+      "longest_interval_ms": 22.904,
+      "last_to_stop_ms": 1055.52,
+      "largest_video_sample_bytes": 477561,
+      "peak_one_second_bps": 228991960,
+      "max_grain_mae": 0.560479,
+      "color_grain": {
+        "components": 88473600,
+        "worst": [
+          4,
+          4,
+          4
+        ],
+        "mean_absolute": [
+          0.546926,
+          0.554993,
+          0.555098
+        ],
+        "peak_plane_mae": 0.560479
+      }
+    },
+    "readH": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 224342776,
+      "level": 61,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 197.436,
+      "queue_hz": 120.0177,
+      "exact_seeks": 19,
+      "bytes": 147113472,
+      "sha256": "abdaacd63424a2bf307580877758a27d8e781b36209f427313613b2ec29334b4",
+      "video_payload_sha256": "ccc8ce1b1d3a6aeede6fc6974c12a227c64d2531a8cf0f8522d5ce45a2f2f693",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 600,
+      "luma_step_frames": 600,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 600,
+      "unique_frames": 600,
+      "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8",
+        "grain": "3db6eeeefdb99995c3f8cffd8d16d9a4208c23fb109e0377a8e71e9c1b71f431"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 600,
+      "input_span_ms": 4990.932,
+      "shortest_interval_ms": 7.595,
+      "longest_interval_ms": 9.042,
+      "last_to_stop_ms": 503.515,
+      "largest_video_sample_bytes": 234306,
+      "peak_one_second_bps": 224444144,
+      "max_grain_mae": 0.566259,
+      "color_grain": {
+        "components": 83635200,
+        "worst": [
+          4,
+          4,
+          4
+        ],
+        "mean_absolute": [
+          0.547909,
+          0.556843,
+          0.556818
+        ],
+        "peak_plane_mae": 0.566259
+      }
     },
     "readPair-1": {
       "fps": "120/1",
@@ -4293,6 +5954,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4328,6 +5992,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "b6e0260f8b05bace016d73715f366a8434751df5b944d2cc661c3d5d52664552"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4363,6 +6030,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4398,6 +6068,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "b6e0260f8b05bace016d73715f366a8434751df5b944d2cc661c3d5d52664552"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4405,6 +6078,82 @@
       "shortest_interval_ms": 7.596,
       "longest_interval_ms": 8.801,
       "last_to_stop_ms": 485.497
+    },
+    "readPairMax-1": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14320166,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        2157
+      ],
+      "go_to_first_ms": 160.653,
+      "queue_hz": 250.0141,
+      "exact_seeks": 21,
+      "bytes": 17935872,
+      "sha256": "15fa4ba1644b4de148f417667cc9147a818a0d235293cd13b3e1179ae45fec1a",
+      "video_payload_sha256": "9db9fbbfac4749e71bb1ed7d7e6b709e727ca0474be955f5d2f491f69d1abbaa",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.661,
+      "shortest_interval_ms": 3.864,
+      "longest_interval_ms": 4.345,
+      "last_to_stop_ms": 214.311
+    },
+    "readPairMax-2": {
+      "fps": "250/1",
+      "frames": 1500,
+      "seconds": 6.0,
+      "video_bps": 14336474,
+      "level": 62,
+      "pcm_per_channel": 288000,
+      "first_tmcd": 1500,
+      "dma_ids": [
+        2160,
+        3659
+      ],
+      "go_to_first_ms": 148.998,
+      "queue_hz": 250.0118,
+      "exact_seeks": 21,
+      "bytes": 17948160,
+      "sha256": "68bd539a6da01f256e4442453a29f69eef3073194635e3eabdc5df73ba3a9494",
+      "video_payload_sha256": "6b32bbd4218f7da1c8a446d046b144d3bf034ccd6f451a454f87f7a3caf0824b",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 1500,
+      "luma_step_frames": 1500,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 1500,
+      "unique_frames": 1500,
+      "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 1500,
+      "input_span_ms": 5995.717,
+      "shortest_interval_ms": 3.872,
+      "longest_interval_ms": 4.397,
+      "last_to_stop_ms": 213.236
     },
     "readPeak": {
       "fps": "250/1",
@@ -4433,6 +6182,10 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179",
+        "grain": "efc1365aad332143b9002a005226539059c858ccbdff7f2287f0df26509caa62"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -4457,6 +6210,44 @@
         ],
         "peak_plane_mae": 0.576235
       }
+    },
+    "readStock": {
+      "fps": "30000/1001",
+      "frames": 90,
+      "seconds": 3.003,
+      "video_bps": 1505166,
+      "level": 40,
+      "pcm_per_channel": 144144,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        747
+      ],
+      "go_to_first_ms": 437.986,
+      "queue_hz": 30.0025,
+      "exact_seeks": 13,
+      "bytes": 6885888,
+      "sha256": "d630fa092d40d5a5f7749f7b4fc7f0315be654fdc8c41c7378c7c6d7cbeaa4b6",
+      "video_payload_sha256": "4f8a5d38f0c85f9ad2925a11bcbe3e03f2d6e77c8be9f6f2f2d7928393575e8a",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 90,
+      "luma_step_frames": 90,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 90,
+      "unique_frames": 90,
+      "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "f2f3103d002e5556e4225d9f63e03a68f882e6235aa4c00fe1b08d862fda2cef"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 90,
+      "input_span_ms": 2966.42,
+      "shortest_interval_ms": 30.066,
+      "longest_interval_ms": 33.906,
+      "last_to_stop_ms": 2071.358
     },
     "readU120": {
       "fps": "120/1",
@@ -4485,6 +6276,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4520,6 +6314,10 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179",
+        "grain": "853ca6c014485e229f7f531edcb0e32ba67432c5de50a5992609d6dda20bdfb8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -4572,6 +6370,9 @@
       "timecode_samples": 150,
       "unique_frames": 150,
       "motion_steps": 149,
+      "probe_sha256": {
+        "tile": "37609b9f8711f383b7620568b5eb3b25cee27aa9eb3c79ae63fd54e99f7eaac5"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 150,
@@ -4607,6 +6408,9 @@
       "timecode_samples": 150,
       "unique_frames": 150,
       "motion_steps": 149,
+      "probe_sha256": {
+        "tile": "37609b9f8711f383b7620568b5eb3b25cee27aa9eb3c79ae63fd54e99f7eaac5"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 150,
@@ -4642,6 +6446,9 @@
       "timecode_samples": 150,
       "unique_frames": 150,
       "motion_steps": 149,
+      "probe_sha256": {
+        "tile": "37609b9f8711f383b7620568b5eb3b25cee27aa9eb3c79ae63fd54e99f7eaac5"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 150,
@@ -4677,6 +6484,9 @@
       "timecode_samples": 1800,
       "unique_frames": 1800,
       "motion_steps": 1799,
+      "probe_sha256": {
+        "tile": "e9651f6513efcb2d8245cb60230e962004c14d9aabd2402e8e1163e9b1d9aa6b"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1800,
@@ -4684,6 +6494,158 @@
       "shortest_interval_ms": 28.054,
       "longest_interval_ms": 38.536,
       "last_to_stop_ms": 2067.295
+    },
+    "simd120": {
+      "fps": "120/1",
+      "frames": 600,
+      "seconds": 5.0,
+      "video_bps": 3070814,
+      "level": 51,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        1257
+      ],
+      "go_to_first_ms": 198.225,
+      "queue_hz": 120.0187,
+      "exact_seeks": 17,
+      "bytes": 8818688,
+      "sha256": "a285fd06ebc32396cea42a92e1eba2a1bf4ce7ae3e5062e41b3d05942df31a50",
+      "video_payload_sha256": "f8f10b8d42a3a545a03157f839f9903dbf2ef61b0f117349b35338ecad7a9b50",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 600,
+      "luma_step_frames": 600,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 600,
+      "unique_frames": 600,
+      "motion_steps": 599,
+      "probe_sha256": {
+        "tile": "f35357b3f8d115c62b057996a9ff987af2d042fbf90b95ffde1aa70ff844dde8"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 600,
+      "input_span_ms": 4990.89,
+      "shortest_interval_ms": 7.586,
+      "longest_interval_ms": 8.956,
+      "last_to_stop_ms": 483.907
+    },
+    "simd60": {
+      "fps": "60/1",
+      "frames": 300,
+      "seconds": 5.0,
+      "video_bps": 1534510,
+      "level": 42,
+      "pcm_per_channel": 240000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        957
+      ],
+      "go_to_first_ms": 272.321,
+      "queue_hz": 60.001,
+      "exact_seeks": 17,
+      "bytes": 7855616,
+      "sha256": "8f1edec4079eb5fab3cf0acaa50aa02d28eb58779cc7b96d3852296608a9a76f",
+      "video_payload_sha256": "0d18b87b4eb942d6b588f064b124f133bece6cbb0594e217440d98c762e2abd5",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 300,
+      "luma_step_frames": 300,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 300,
+      "unique_frames": 300,
+      "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 300,
+      "input_span_ms": 4983.248,
+      "shortest_interval_ms": 15.29,
+      "longest_interval_ms": 18.291,
+      "last_to_stop_ms": 992.351
+    },
+    "simdStock": {
+      "fps": "30000/1001",
+      "frames": 90,
+      "seconds": 3.003,
+      "video_bps": 746546,
+      "level": 40,
+      "pcm_per_channel": 144144,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        747
+      ],
+      "go_to_first_ms": 437.986,
+      "queue_hz": 30.003,
+      "exact_seeks": 13,
+      "bytes": 6600704,
+      "sha256": "e4f4c2ffad0aac7a7e53b2d2b866ec1ebc99fe20a5dce5032df710d09d558040",
+      "video_payload_sha256": "e5a0e6cf2bf4c17ffd4e454c874025846543e92182b1e084149acf8551512601",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 90,
+      "luma_step_frames": 90,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 90,
+      "unique_frames": 90,
+      "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "f2f3103d002e5556e4225d9f63e03a68f882e6235aa4c00fe1b08d862fda2cef"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 90,
+      "input_span_ms": 2966.375,
+      "shortest_interval_ms": 29.803,
+      "longest_interval_ms": 37.008,
+      "last_to_stop_ms": 2077.266
+    },
+    "simdWindow": {
+      "fps": "30000/1001",
+      "frames": 150,
+      "seconds": 5.005,
+      "video_bps": 1132258,
+      "level": 51,
+      "pcm_per_channel": 240240,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        807
+      ],
+      "go_to_first_ms": 436.383,
+      "queue_hz": 29.9904,
+      "exact_seeks": 15,
+      "bytes": 7606272,
+      "sha256": "587b6af9e50eb5a17d1847b7de29366f39ffb7677d33cc7b5177a35dc1dd0fb6",
+      "video_payload_sha256": "7ec2f345850e94dc09d0880d95121aa9e17f9c1ac5959a779b9a085084163ade",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 150,
+      "luma_step_frames": 150,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 150,
+      "unique_frames": 150,
+      "motion_steps": 149,
+      "probe_sha256": {
+        "tile": "37609b9f8711f383b7620568b5eb3b25cee27aa9eb3c79ae63fd54e99f7eaac5"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 150,
+      "input_span_ms": 4968.256,
+      "shortest_interval_ms": 29.821,
+      "longest_interval_ms": 36.7,
+      "last_to_stop_ms": 2104.404
     },
     "std43": {
       "fps": "120/1",
@@ -4712,6 +6674,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4747,6 +6712,9 @@
       "timecode_samples": 90,
       "unique_frames": 90,
       "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "f2f3103d002e5556e4225d9f63e03a68f882e6235aa4c00fe1b08d862fda2cef"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 90,
@@ -4782,6 +6750,9 @@
       "timecode_samples": 90,
       "unique_frames": 90,
       "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "f2f3103d002e5556e4225d9f63e03a68f882e6235aa4c00fe1b08d862fda2cef"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 90,
@@ -4817,6 +6788,9 @@
       "timecode_samples": 90,
       "unique_frames": 90,
       "motion_steps": 89,
+      "probe_sha256": {
+        "tile": "a80c1f64ddb17dc0573d398bbd5b1cc4535a2cf83007113a00a4073b09000bd5"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 90,
@@ -4852,6 +6826,9 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -4887,6 +6864,9 @@
       "timecode_samples": 14400,
       "unique_frames": 14400,
       "motion_steps": 14399,
+      "probe_sha256": {
+        "tile": "098910ce9f453bf9d2e1c2e443545d87eeaeaf124e3f2f22bbfe220780d0b74e"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 14400,
@@ -4922,6 +6902,9 @@
       "timecode_samples": 7200,
       "unique_frames": 7200,
       "motion_steps": 7199,
+      "probe_sha256": {
+        "tile": "4a240a18a1d6650f2151113882367faead6536e14a52309a506fc7a444fb0f03"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 7200,
@@ -4957,6 +6940,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -4992,6 +6978,9 @@
       "timecode_samples": 7200,
       "unique_frames": 7200,
       "motion_steps": 7199,
+      "probe_sha256": {
+        "tile": "4a240a18a1d6650f2151113882367faead6536e14a52309a506fc7a444fb0f03"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 7200,
@@ -5027,6 +7016,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -5062,6 +7054,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "b6e0260f8b05bace016d73715f366a8434751df5b944d2cc661c3d5d52664552"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -5097,6 +7092,9 @@
       "timecode_samples": 720,
       "unique_frames": 720,
       "motion_steps": 719,
+      "probe_sha256": {
+        "tile": "f60a234de94baa75eb7ad01b5689b43430432d1bd9c94df1350f35a1244db4a2"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 720,
@@ -5132,6 +7130,9 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -5167,6 +7168,9 @@
       "timecode_samples": 15000,
       "unique_frames": 15000,
       "motion_steps": 14999,
+      "probe_sha256": {
+        "tile": "0c6cd49359088e8db36b0a1426e54394bc3a709e90c77b3676ac845053fbca36"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 15000,
@@ -5202,6 +7206,9 @@
       "timecode_samples": 300,
       "unique_frames": 300,
       "motion_steps": 299,
+      "probe_sha256": {
+        "tile": "14f465d6130eba582b2f9008a8e6120f6b9f6f6df0b83160b89b6c23505428b7"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 300,
@@ -5237,6 +7244,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "66e69cb016cc2d6249a46a8f3b7bd9c7b3538190a23d9fb74f8b15d524fd3f8f"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -5272,6 +7282,9 @@
       "timecode_samples": 180,
       "unique_frames": 180,
       "motion_steps": 179,
+      "probe_sha256": {
+        "tile": "41aff0e6d8c2e9e2d32e229ed1d61ed985836829ff10e590b47ddeefebc6313c"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 180,
@@ -5307,6 +7320,9 @@
       "timecode_samples": 960,
       "unique_frames": 960,
       "motion_steps": 959,
+      "probe_sha256": {
+        "tile": "a291e1e824242f911f348eb58c9f03165cbf7b7a8c0ebabcbce9b697df9f1d10"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 960,
@@ -5342,6 +7358,9 @@
       "timecode_samples": 960,
       "unique_frames": 960,
       "motion_steps": 959,
+      "probe_sha256": {
+        "tile": "af1d146c8a045430981cebbe349a42c2f595f6a2b6bc5ccf982a22097a40c301"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 960,
@@ -5377,6 +7396,10 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179",
+        "grain": "cdba3824953b739f4f68ff4a61238c430954934c2ed827648412954ec50c58c4"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -5429,6 +7452,9 @@
       "timecode_samples": 150,
       "unique_frames": 150,
       "motion_steps": 149,
+      "probe_sha256": {
+        "tile": "37609b9f8711f383b7620568b5eb3b25cee27aa9eb3c79ae63fd54e99f7eaac5"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 150,
@@ -5464,6 +7490,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -5499,6 +7528,10 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179",
+        "grain": "853ca6c014485e229f7f531edcb0e32ba67432c5de50a5992609d6dda20bdfb8"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -5551,6 +7584,9 @@
       "timecode_samples": 360,
       "unique_frames": 360,
       "motion_steps": 359,
+      "probe_sha256": {
+        "tile": "8df7c98e83ac318c5121ce3acdd98c22628d4f30cc5b491abca2d2cad676bda6"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 360,
@@ -5586,6 +7622,9 @@
       "timecode_samples": 1500,
       "unique_frames": 1500,
       "motion_steps": 1499,
+      "probe_sha256": {
+        "tile": "e0668d0ed216eb50e654bf70fc33340e20b9ebe891432a0e81923e01cf94e179"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1500,
@@ -5621,6 +7660,9 @@
       "timecode_samples": 150,
       "unique_frames": 150,
       "motion_steps": 149,
+      "probe_sha256": {
+        "tile": "37609b9f8711f383b7620568b5eb3b25cee27aa9eb3c79ae63fd54e99f7eaac5"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 150,
@@ -5656,6 +7698,9 @@
       "timecode_samples": 1800,
       "unique_frames": 1800,
       "motion_steps": 1799,
+      "probe_sha256": {
+        "tile": "e9651f6513efcb2d8245cb60230e962004c14d9aabd2402e8e1163e9b1d9aa6b"
+      },
       "avfoundation_v210_verified": true,
       "avcc_matches_sps": true,
       "idr_frames": 1800,
@@ -5726,6 +7771,521 @@
       "color120_as_fine": "Stopped. Fine 4:2:2 color precision check failed"
     },
     "source_clip": "f60",
+    "dual_decode": {
+      "method": "FFmpeg yuv422p10le and AVFoundation v210, decoded independently for each take. Per crop, hash the concatenation of every frame in display order. For each frame use Y, Cb, Cr planes in row order, 10-bit samples stored as little-endian uint16, with no pitch padding. Both decoders must produce each probe_sha256.",
+      "region": "tile: x=96, y=24, w=96, h=4. grain: when color_grain is present, square with x=(width-side)//2 and y=height//4, side=grain_side. Totals count component values per take once, including separate takes with identical bytes.",
+      "takes": 108,
+      "unique_mov": 82,
+      "color_takes": 21,
+      "marker_components": 107112960,
+      "grain_components": 1782000000
+    },
+    "full_frame": {
+      "method": "Selected takes only. SHA-256 covers all visible Y, Cb, Cr samples from all frames, in the same planar byte order as the crop digests. The primary sha256 matches AVFoundation v210 against FFmpeg -cpuflags 0. The optional host_default_sha256 is an additional decode with default CPU flags on this arm64 Mac. A mismatch is retained as a diagnostic.",
+      "samples": {
+        "compat2K": {
+          "sha256": "4572cb2d949f9502767808b7445eecd5775a24f210619a513fcfa5661a7e31a6",
+          "frames": 360,
+          "components": 1592524800,
+          "host_default_sha256": "4572cb2d949f9502767808b7445eecd5775a24f210619a513fcfa5661a7e31a6",
+          "host_default_matches": true
+        },
+        "dci2": {
+          "sha256": "5dd8e3fcabca5a1d783bb99f31d838103003c79d3e9359e341aafe8850a8050e",
+          "frames": 360,
+          "components": 1592524800,
+          "host_default_sha256": "c4c82f10877cd89127d700b2cf12a02ee256fc12498dc954409011c79d9d5db6",
+          "host_default_matches": false
+        },
+        "f120": {
+          "sha256": "b9a968b64d36c862017fb6709699a3188ff979bb50034071f84fac51725a01de",
+          "frames": 600,
+          "components": 2488320000,
+          "host_default_sha256": "20cd19c7067fe64a7c0c0553aa04377a95fda9d1bbf275e6e6a85049fbdd60e0",
+          "host_default_matches": false
+        },
+        "f60": {
+          "sha256": "94df9b7a4a800a7f46310c8874214868f09bc5707bfc4f99cac552b97419d02b",
+          "frames": 300,
+          "components": 1244160000,
+          "host_default_sha256": "667b795802fde143e6193e88dc8727748dcb811f5dcb8449eb65bcb2d57b250c",
+          "host_default_matches": false
+        },
+        "fine120": {
+          "sha256": "733c6926347f66bb83c7f7d44dceb91ef6d8f139f59a21194df1b5a02c1507cb",
+          "frames": 600,
+          "components": 9953280000,
+          "host_default_sha256": "733c6926347f66bb83c7f7d44dceb91ef6d8f139f59a21194df1b5a02c1507cb",
+          "host_default_matches": true
+        },
+        "fine240": {
+          "sha256": "2693028b0623a83a7969a8e2d1b4cf162501cb37f706e1d9f65ea344654be90b",
+          "frames": 720,
+          "components": 11943936000,
+          "host_default_sha256": "2693028b0623a83a7969a8e2d1b4cf162501cb37f706e1d9f65ea344654be90b",
+          "host_default_matches": true
+        },
+        "fine60": {
+          "sha256": "6bd4071d888622b0884e48928f8c6cfc18e8a3337cf8d78c8f6f7b14276ef07e",
+          "frames": 300,
+          "components": 4976640000,
+          "host_default_sha256": "6bd4071d888622b0884e48928f8c6cfc18e8a3337cf8d78c8f6f7b14276ef07e",
+          "host_default_matches": true
+        },
+        "fineWide": {
+          "sha256": "2208e5dfd605c49f445221a49f45c5ae444578eb5a24e80baeefa3a7232bc367",
+          "frames": 1500,
+          "components": 27433728000,
+          "host_default_sha256": "2208e5dfd605c49f445221a49f45c5ae444578eb5a24e80baeefa3a7232bc367",
+          "host_default_matches": true
+        },
+        "hass60": {
+          "sha256": "2f37b613c47c78558d1fca0d70b4f4a24d8a69563c90c7c4d6253ee524bf83ad",
+          "frames": 1800,
+          "components": 14981760000,
+          "host_default_sha256": "2f37b613c47c78558d1fca0d70b4f4a24d8a69563c90c7c4d6253ee524bf83ad",
+          "host_default_matches": true
+        },
+        "ortho60": {
+          "sha256": "46c43195165e736d9738146e5e8d691fd77e714f0b155ccaa3b6135bc703c261",
+          "frames": 1800,
+          "components": 9953280000,
+          "host_default_sha256": "46c43195165e736d9738146e5e8d691fd77e714f0b155ccaa3b6135bc703c261",
+          "host_default_matches": true
+        },
+        "p2688": {
+          "sha256": "697064e0d51f39a85045df9288217fd8e21fcc5dc7b5bac39c4bebc07cc3ee8f",
+          "frames": 1800,
+          "components": 14631321600,
+          "host_default_sha256": "fd14f1d86fabee7a5a2f2e5a754110d36f8e797a05218bf09889f0f10dfdcb19",
+          "host_default_matches": false
+        },
+        "readWindow": {
+          "sha256": "e5058fc83606322f5c3317e3d9a6d81e8a701bb739b77dba5cfc6fc802afc740",
+          "frames": 150,
+          "components": 1190419200,
+          "host_default_sha256": "a48f294f7a815ba4281a674ef6e4bf9c5a659fe260fad544692d6ad1e08fedd3",
+          "host_default_matches": false
+        },
+        "safe60": {
+          "sha256": "9f00d7d710428384c60849c3c7dd87874ea66dc126284eb983db39b203bc4144",
+          "frames": 1800,
+          "components": 13271040000,
+          "host_default_sha256": "9f00d7d710428384c60849c3c7dd87874ea66dc126284eb983db39b203bc4144",
+          "host_default_matches": true
+        },
+        "simd120": {
+          "sha256": "401bc460f74ea1492375b0952a8d18fcc25cc8b7fa0d038c25a4d82d47f3a0bf",
+          "frames": 600,
+          "components": 2488320000,
+          "host_default_sha256": "401bc460f74ea1492375b0952a8d18fcc25cc8b7fa0d038c25a4d82d47f3a0bf",
+          "host_default_matches": true
+        },
+        "simd60": {
+          "sha256": "b06927a447615be3e8758940926a6d2fa21020db8bafaad26203f43b12ba1ccc",
+          "frames": 300,
+          "components": 1244160000,
+          "host_default_sha256": "b06927a447615be3e8758940926a6d2fa21020db8bafaad26203f43b12ba1ccc",
+          "host_default_matches": true
+        },
+        "simdStock": {
+          "sha256": "4c38b9190e29d11a5e01b1ff7e89f4c8633c45cefec132f412c98dda3992384e",
+          "frames": 90,
+          "components": 373248000,
+          "host_default_sha256": "4c38b9190e29d11a5e01b1ff7e89f4c8633c45cefec132f412c98dda3992384e",
+          "host_default_matches": true
+        },
+        "simdWindow": {
+          "sha256": "1bc8e570ec34f8194e1a0b12e8b59a3ad415a97a80fe58e4affb4d255b714aa7",
+          "frames": 150,
+          "components": 1190419200,
+          "host_default_sha256": "1bc8e570ec34f8194e1a0b12e8b59a3ad415a97a80fe58e4affb4d255b714aa7",
+          "host_default_matches": true
+        },
+        "stock": {
+          "sha256": "887d64c69d4d2d0224d786f5ad787ea1daa6d58a284d519c7bb2b68651f2eb8d",
+          "frames": 90,
+          "components": 373248000,
+          "host_default_sha256": "631d6bcd9af69f9406bba478f1d24ff3c99430b1b2986d9ace57359ec814575e",
+          "host_default_matches": false
+        },
+        "u60": {
+          "sha256": "124cfcace1b22d0fa42c263a7b60c9ff754716f851009b2e54e48738e7da937d",
+          "frames": 300,
+          "components": 4976640000,
+          "host_default_sha256": "124cfcace1b22d0fa42c263a7b60c9ff754716f851009b2e54e48738e7da937d",
+          "host_default_matches": true
+        }
+      },
+      "takes": 19,
+      "frames": 13620,
+      "components": 125898969600,
+      "host_default_matches": 13,
+      "host_default_differs": [
+        "dci2",
+        "f120",
+        "f60",
+        "p2688",
+        "readWindow",
+        "stock"
+      ],
+      "same_input_different_preset": {
+        "simdStock": "stock",
+        "simd60": "f60",
+        "simd120": "f120",
+        "simdWindow": "window",
+        "compat2K": "dci2"
+      },
+      "first_frame_method": "Compare each visible sample of the first frame only. n counts differences between FFmpeg default and -cpuflags 0. xyxy gives the inclusive bounding box at zero-based plane coordinates, max gives absolute code difference. Apple, scalar, no_neon, default and bitexact digests refer only to that first frame.",
+      "first_frame": {
+        "color120": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "7fe38f67e544be8a9a33e2c8624f94b0c5ff780809379d6890cb608f544518d7",
+          "scalar": "7fe38f67e544be8a9a33e2c8624f94b0c5ff780809379d6890cb608f544518d7",
+          "no_neon": "7fe38f67e544be8a9a33e2c8624f94b0c5ff780809379d6890cb608f544518d7",
+          "bitexact": "7fe38f67e544be8a9a33e2c8624f94b0c5ff780809379d6890cb608f544518d7",
+          "apple": "7fe38f67e544be8a9a33e2c8624f94b0c5ff780809379d6890cb608f544518d7"
+        },
+        "dci2": {
+          "Y": {
+            "n": 1656,
+            "xyxy": [
+              1664,
+              944,
+              1950,
+              1022
+            ],
+            "max": 960
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "4159f04b1b5a3f68775c7051b0e838323a391f48af8de1879a94251ade352d28",
+          "scalar": "f96a59d3fac05c163284de571a6d288f9c65df5291994bc66ae07b3b845f508d",
+          "no_neon": "f96a59d3fac05c163284de571a6d288f9c65df5291994bc66ae07b3b845f508d",
+          "bitexact": "4159f04b1b5a3f68775c7051b0e838323a391f48af8de1879a94251ade352d28",
+          "apple": "f96a59d3fac05c163284de571a6d288f9c65df5291994bc66ae07b3b845f508d"
+        },
+        "f120": {
+          "Y": {
+            "n": 1656,
+            "xyxy": [
+              1536,
+              944,
+              1822,
+              1022
+            ],
+            "max": 960
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "cbd5948e32a057b7dafeb7577ff476ad11c94982d725e45c6f5cc92658c633b5",
+          "scalar": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c",
+          "no_neon": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c",
+          "bitexact": "cbd5948e32a057b7dafeb7577ff476ad11c94982d725e45c6f5cc92658c633b5",
+          "apple": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c"
+        },
+        "f60": {
+          "Y": {
+            "n": 1656,
+            "xyxy": [
+              1536,
+              944,
+              1822,
+              1022
+            ],
+            "max": 960
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "cbd5948e32a057b7dafeb7577ff476ad11c94982d725e45c6f5cc92658c633b5",
+          "scalar": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c",
+          "no_neon": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c",
+          "bitexact": "cbd5948e32a057b7dafeb7577ff476ad11c94982d725e45c6f5cc92658c633b5",
+          "apple": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c"
+        },
+        "fine120": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "b8297a1112e7a231c697781ae90406d1fe6ec455addd4f87b9762b43158c7ca1",
+          "scalar": "b8297a1112e7a231c697781ae90406d1fe6ec455addd4f87b9762b43158c7ca1",
+          "no_neon": "b8297a1112e7a231c697781ae90406d1fe6ec455addd4f87b9762b43158c7ca1",
+          "bitexact": "b8297a1112e7a231c697781ae90406d1fe6ec455addd4f87b9762b43158c7ca1",
+          "apple": "b8297a1112e7a231c697781ae90406d1fe6ec455addd4f87b9762b43158c7ca1"
+        },
+        "fine250": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "a31922d3f4a6efab0eff7f49402c072ed531b6795355252213d2a9b7fb26361b",
+          "scalar": "a31922d3f4a6efab0eff7f49402c072ed531b6795355252213d2a9b7fb26361b",
+          "no_neon": "a31922d3f4a6efab0eff7f49402c072ed531b6795355252213d2a9b7fb26361b",
+          "bitexact": "a31922d3f4a6efab0eff7f49402c072ed531b6795355252213d2a9b7fb26361b",
+          "apple": "a31922d3f4a6efab0eff7f49402c072ed531b6795355252213d2a9b7fb26361b"
+        },
+        "fineUHD": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "0468dbcc00ce79bd7ac8b82a6ef014fb06a9065466f99d32dd3c1cfce9d6fc5c",
+          "scalar": "0468dbcc00ce79bd7ac8b82a6ef014fb06a9065466f99d32dd3c1cfce9d6fc5c",
+          "no_neon": "0468dbcc00ce79bd7ac8b82a6ef014fb06a9065466f99d32dd3c1cfce9d6fc5c",
+          "bitexact": "0468dbcc00ce79bd7ac8b82a6ef014fb06a9065466f99d32dd3c1cfce9d6fc5c",
+          "apple": "0468dbcc00ce79bd7ac8b82a6ef014fb06a9065466f99d32dd3c1cfce9d6fc5c"
+        },
+        "fineWide": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "98bbca55f350eb8cfbbfb959b6a927b57f55cc1c4e239fd8b1e5a9616a0bed12",
+          "scalar": "98bbca55f350eb8cfbbfb959b6a927b57f55cc1c4e239fd8b1e5a9616a0bed12",
+          "no_neon": "98bbca55f350eb8cfbbfb959b6a927b57f55cc1c4e239fd8b1e5a9616a0bed12",
+          "bitexact": "98bbca55f350eb8cfbbfb959b6a927b57f55cc1c4e239fd8b1e5a9616a0bed12",
+          "apple": "98bbca55f350eb8cfbbfb959b6a927b57f55cc1c4e239fd8b1e5a9616a0bed12"
+        },
+        "hass60": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "186611c4c57ef89aea23e469ee2edeebc1f04538c87c524296fc72f5b9ecc54b",
+          "scalar": "186611c4c57ef89aea23e469ee2edeebc1f04538c87c524296fc72f5b9ecc54b",
+          "no_neon": "186611c4c57ef89aea23e469ee2edeebc1f04538c87c524296fc72f5b9ecc54b",
+          "bitexact": "186611c4c57ef89aea23e469ee2edeebc1f04538c87c524296fc72f5b9ecc54b",
+          "apple": "186611c4c57ef89aea23e469ee2edeebc1f04538c87c524296fc72f5b9ecc54b"
+        },
+        "ortho60": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "aff9c728af314f41c1053407fa62e4218d7953ddc649823dca080f521cca4352",
+          "scalar": "aff9c728af314f41c1053407fa62e4218d7953ddc649823dca080f521cca4352",
+          "no_neon": "aff9c728af314f41c1053407fa62e4218d7953ddc649823dca080f521cca4352",
+          "bitexact": "aff9c728af314f41c1053407fa62e4218d7953ddc649823dca080f521cca4352",
+          "apple": "aff9c728af314f41c1053407fa62e4218d7953ddc649823dca080f521cca4352"
+        },
+        "p2688": {
+          "Y": {
+            "n": 1656,
+            "xyxy": [
+              2304,
+              1376,
+              2590,
+              1454
+            ],
+            "max": 960
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "6a64eeab7f26aa74de795e896f2c682cf73a5aaa0c91d1ae3e02932496675cfc",
+          "scalar": "db8e245b243492c7c5349d562b03770a52223a9c4c7d7e5f081d94bba2ef3913",
+          "no_neon": "db8e245b243492c7c5349d562b03770a52223a9c4c7d7e5f081d94bba2ef3913",
+          "bitexact": "6a64eeab7f26aa74de795e896f2c682cf73a5aaa0c91d1ae3e02932496675cfc",
+          "apple": "db8e245b243492c7c5349d562b03770a52223a9c4c7d7e5f081d94bba2ef3913"
+        },
+        "peak250": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "c830c3870a8acfbf426ba8025a1a53392668b4d4a85b6727fc9429f3033a1de9",
+          "scalar": "c830c3870a8acfbf426ba8025a1a53392668b4d4a85b6727fc9429f3033a1de9",
+          "no_neon": "c830c3870a8acfbf426ba8025a1a53392668b4d4a85b6727fc9429f3033a1de9",
+          "bitexact": "c830c3870a8acfbf426ba8025a1a53392668b4d4a85b6727fc9429f3033a1de9",
+          "apple": "c830c3870a8acfbf426ba8025a1a53392668b4d4a85b6727fc9429f3033a1de9"
+        },
+        "readWindow": {
+          "Y": {
+            "n": 1640,
+            "xyxy": [
+              2272,
+              1360,
+              2558,
+              1439
+            ],
+            "max": 960
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "6dde0a690875eb1712aa9bca9ed8d72af3a71f7159d37c45f4c705c36e9249c0",
+          "scalar": "7036256b19e30fe491ce2996a2b69e33a7f82fa5fbd38922e3672848978a33de",
+          "no_neon": "7036256b19e30fe491ce2996a2b69e33a7f82fa5fbd38922e3672848978a33de",
+          "bitexact": "6dde0a690875eb1712aa9bca9ed8d72af3a71f7159d37c45f4c705c36e9249c0",
+          "apple": "7036256b19e30fe491ce2996a2b69e33a7f82fa5fbd38922e3672848978a33de"
+        },
+        "safe60": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "6d89d8b829738ba3296ec50a66af4b47d1f25d4698f241bc3dedd53ff84b523d",
+          "scalar": "6d89d8b829738ba3296ec50a66af4b47d1f25d4698f241bc3dedd53ff84b523d",
+          "no_neon": "6d89d8b829738ba3296ec50a66af4b47d1f25d4698f241bc3dedd53ff84b523d",
+          "bitexact": "6d89d8b829738ba3296ec50a66af4b47d1f25d4698f241bc3dedd53ff84b523d",
+          "apple": "6d89d8b829738ba3296ec50a66af4b47d1f25d4698f241bc3dedd53ff84b523d"
+        },
+        "stock": {
+          "Y": {
+            "n": 1656,
+            "xyxy": [
+              1536,
+              944,
+              1822,
+              1022
+            ],
+            "max": 960
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "cbd5948e32a057b7dafeb7577ff476ad11c94982d725e45c6f5cc92658c633b5",
+          "scalar": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c",
+          "no_neon": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c",
+          "bitexact": "cbd5948e32a057b7dafeb7577ff476ad11c94982d725e45c6f5cc92658c633b5",
+          "apple": "3b8bc376f4c952f40833414d7ae86a0c8242067be8ddb9204f90f9e18f92d30c"
+        },
+        "u120": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "scalar": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "no_neon": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "bitexact": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "apple": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579"
+        },
+        "u250long": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "scalar": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "no_neon": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "bitexact": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "apple": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579"
+        },
+        "u60": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "scalar": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "no_neon": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "bitexact": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579",
+          "apple": "c6782139206801e4cf4ce1fbdd6a77efa4b0c9cdc876ad9df1c280b58dbce579"
+        },
+        "wcolor250": {
+          "Y": {
+            "n": 0
+          },
+          "Cb": {
+            "n": 0
+          },
+          "Cr": {
+            "n": 0
+          },
+          "default": "ca1ead454b383066721f9b6bf0baff2cacf9471102274c865fa275f094173fb2",
+          "scalar": "ca1ead454b383066721f9b6bf0baff2cacf9471102274c865fa275f094173fb2",
+          "no_neon": "ca1ead454b383066721f9b6bf0baff2cacf9471102274c865fa275f094173fb2",
+          "bitexact": "ca1ead454b383066721f9b6bf0baff2cacf9471102274c865fa275f094173fb2",
+          "apple": "ca1ead454b383066721f9b6bf0baff2cacf9471102274c865fa275f094173fb2"
+        }
+      }
+    },
     "isolated_field": {
       "4032x2268": {
         "Y": {
@@ -5897,20 +8457,35 @@
       ]
     },
     "same_mov_as_staged": {
+      "readColor120": "color120",
+      "readColor60": "color60",
+      "readColor240": "color240",
+      "readH": "colorH",
       "read60": "f60",
       "read120": "f120",
       "readWindow": "window",
       "readU120": "u120",
       "readWide": "wcolor250",
       "readPeak": "color250",
+      "read4K": "ucolor250",
       "readPair-1": "f120x2-1",
       "readPair-2": "f120x2-2",
+      "read8T": "r238T",
+      "readStock": "stock",
+      "read59": "f5994",
       "readPair4-1": "u120x2-1",
-      "readPair4-2": "u120x2-2"
+      "readPair4-2": "u120x2-2",
+      "readPairMax-1": "peakx2-1",
+      "readPairMax-2": "peakx2-2"
     },
     "fine_control": {
       "fine120": "color120",
-      "fine250": "color250"
+      "fine250": "color250",
+      "fineWide": "wcolor250",
+      "fineUHD": "ucolor250",
+      "fine60": "color60",
+      "fine240": "color240",
+      "fineH": "colorH"
     },
     "construction": {
       "readback": "Opt-in packed readback at unity scale. The emulator keeps an eight-byte change detector per odd line. Check each live row before streaming Cb/Cr. packed_reread_Bps is modeled extra source traffic, not measured bandwidth.",

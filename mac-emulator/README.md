@@ -127,7 +127,7 @@ python3 -IB mac-emulator/record.py --build out/movie-rows --dat input/GXUP0005.D
 
 `--seconds` 指每段的目标秒数。常规档默认 5 秒，29.97 和 59.94 档接受 2 至 12 秒，FHD 整数 60 和 120 档接受 2 至 120 秒。输出包括从虚拟 FAT32 目录原样读取的 `DSCF0001.MOV`、停录后画面 `screen.png` 和队列、解码、音轨数据 `report.json`。工具只读取临时文件内的虚拟卡，不挂载磁盘。验收失败时不会导出影片。扩展档的时长、缓冲、编号和连续录制见[规格实验](#探索分辨率与帧率)。
 
-4:2:2 验收检查 avcC 与 H.264 SPS 一致性、每个样本的独立 IDR、`yuv422p10le`、10 位亮度台阶、逐行及逐帧交替的 Cb/Cr、画面编号、运动、音视频时长和每个时间码。录制时自动运行 FFmpeg 验收。另用下方 Swift 命令检查原生回放和精确跳转。任一环节失败都不能把该片列为通过。
+4:2:2 验收检查 avcC 与 H.264 SPS 一致性、每个样本的独立 IDR、`yuv422p10le`、10 位亮度台阶、逐行及逐帧交替的 Cb/Cr、画面编号、运动、音视频时长和每个时间码。录制时自动运行 FFmpeg 验收。另用下方 `verify_422.py` 检查原生回放、精确跳转和两套解码输出的一致性。任一环节失败都不能把该片列为通过。
 
 默认录制 FHD 29.97p。输入是带移动标记的模拟彩条，音频为静音。Mac 从固件提交的 Y0L2 取回全部亮度和上行色度，结合缩放时在主机保留的下行色度，用 libx264 逐帧编码。固件控制启停、时间戳和原始 MOV 封装。FFmpeg 仅用于验收。选 `--film-800t` 后应查看停录截图的 8T 标志，模拟彩条不经过胶片调色。
 
@@ -137,6 +137,8 @@ python3 -IB mac-emulator/record.py --build out/movie-rows --dat input/GXUP0005.D
 
 ```sh
 python3 -IB mac-emulator/verify_422.py runs/record-stock
+python3 -IB mac-emulator/verify_422.py --full-frame runs/record-stock
+python3 -IB mac-emulator/verify_422.py --commands simd120
 python3 -IB mac-emulator/verify_422.py --commands u250
 python3 -IB mac-emulator/verify_422.py --commands g848
 python3 -IB mac-emulator/verify_422.py --commands color120
@@ -147,6 +149,12 @@ python3 -IB mac-emulator/verify_422.py --commands f120x2
 `--commands` 只打印录制和复核命令，输入是 JSON 中的 `sessions` 键。默认代入当前构建和全新的 `runs/replay-*` 目录。不同版本的 libx264 可能生成不同字节，新录制请传目录。MOV 声明、码流或解码画面不一致时检查会失败，不会修复或改写原片。
 
 `--show-samples` 会在双解码通过后额外读出前两帧的亮度台阶和逐行 Cb/Cr。结果中 `native` 是原片，`via_420`、`via_8bit` 是仅对取样区临时降采样再恢复的对照。对照值随 FFmpeg 的取样和舍入方式而异，不会写回影片。
+
+默认逐帧比较 FFmpeg 的 yuv422p10le 和 AVFoundation 的 v210。两侧把 96×4 色块和启用的整个彩色颗粒区还原成相同顺序的 10 位分量，再核对两份摘要。已发表片段还要核对历史摘要。单独调用 Swift 只能检查苹果侧。彩色颗粒片请在文件路径前加 `--grain-side 180`、`264` 或 `384`，与录制参数保持一致。
+
+`--full-frame` 会再把每帧全部有效样本逐个计入摘要。默认采用本机 FFmpeg 的 CPU 优化。如需单独检验通用 CPU 路径，显式追加 `--reference-cpu`，它只改变整帧复核中的 FFmpeg 调用，色块、位深、轨道和文件验收保持不变。两者不自动切换。参见[两套解码器的全部有效像素](../docs/TESTING.md#两套解码器的全部有效像素)。
+
+在本机旧原片的帧号轮廓上，FFmpeg 优化路径和苹果解码器曾读到不同的亮度值。新录制默认对 1920×1080、2048×1080、2656×1494、2688×1512 使用 x264 `superfast`，其他尺寸沿用 `ultrafast`。复现旧片时用 `--x264-preset ultrafast`。`--commands` 会填入该次实验所用的预设。这两种预设均输出 10-bit 4:2:2，显式选择 4:2:0 时不接受此参数。
 
 ### 录制 1080p 60 和 120 fps
 
@@ -233,6 +241,7 @@ python3 -IB xlab/tests/test_movie_422_field.py -v
 ```sh
 python3 -IB mac-emulator/verify_422.py --commands fine120
 python3 -IB mac-emulator/verify_422.py --commands fine250
+python3 -IB mac-emulator/verify_422.py --commands fineWide
 python3 -IB mac-emulator/verify_422.py --commands u250long
 python3 -IB mac-emulator/record.py --build out/movie-rows --dat input/GXUP0005.DAT --size 3840x2160 --fps 120 --seconds 5 --grain-side 264 --packed-422 --fine-422 --out runs/fine-120
 python3 -IB mac-emulator/verify_422.py runs/fine-120

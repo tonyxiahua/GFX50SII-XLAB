@@ -1,6 +1,7 @@
 """Read-only validation of native GFX50S II simulator MOV files."""
 import argparse
 from fractions import Fraction
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -49,6 +50,15 @@ def check_grain_budget(peak, fine, stats):
     if fine:
         need(stats and max(stats['worst']) <= 2 and stats['peak_plane_mae'] <= 0.1,
              'Fine 4:2:2 color precision check failed')
+
+
+def sample_digest(path):
+    """Hash the full decoded planar crop without another in-memory copy."""
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def check_color(path, side, frames, first):
@@ -447,13 +457,16 @@ def check_probes(d, result, v, a, w, h, encoded, frame_id, grain_side, chroma):
     numbers['motion_steps'] = check_motion((d / 'motion').read_bytes(), encoded,
                                             numbers.get('first_dma_id'), w)
     if chroma == '422':
-        maximum = check_422_tile((d / 'chroma').read_bytes(), encoded, numbers['first_dma_id'])
+        raw = (d / 'chroma').read_bytes()
+        maximum = check_422_tile(raw, encoded, numbers['first_dma_id'])
+        numbers['probe_sha256'] = {'tile': hashlib.sha256(raw).hexdigest()}
         numbers.update(chroma_frames=encoded, luma_step_frames=encoded, max_chroma_error=maximum)
     if (w, h) != SIZES[FHD]:
         check_detail((d / 'detail').read_bytes(), encoded)
         numbers['detail_frames'] = encoded
     if grain_side in COLOR_GRAIN:
         color = check_color(d / 'grain', grain_side, encoded, numbers['first_dma_id'])
+        numbers['probe_sha256']['grain'] = sample_digest(d / 'grain')
         numbers.update(grain_side=grain_side, grain_frames=encoded,
                        max_grain_mae=color['peak_plane_mae'], color_grain=color)
     elif grain_side:
