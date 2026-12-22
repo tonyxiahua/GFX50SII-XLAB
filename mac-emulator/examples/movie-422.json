@@ -29,15 +29,15 @@
     }
   },
   "totals": {
-    "files": 116,
-    "decoded_frames": 185490,
-    "exact_seeks": 2064,
-    "sessions": 101,
+    "files": 118,
+    "decoded_frames": 214890,
+    "exact_seeks": 2102,
+    "sessions": 103,
     "two_take_sessions": 15,
     "current": {
-      "files": 39,
-      "decoded_frames": 52680,
-      "exact_seeks": 708
+      "files": 41,
+      "decoded_frames": 82080,
+      "exact_seeks": 746
     }
   },
   "windows": {
@@ -619,6 +619,62 @@
       "active_10bit_422_Bps": 3657830400,
       "two_buffer_rw_Bps": 13748797440,
       "requested_qp": 14
+    },
+    "compat120": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "120",
+      "seconds": 120,
+      "shutter_interval_s": 120.0,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 4,
+      "receiver_period_ticks": 450000,
+      "resz_jobs": 14400,
+      "audio_converted": 17531,
+      "audio_silent_tail": 0,
+      "files": [
+        "compat120"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 2073600,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 622080000,
+      "two_buffer_rw_Bps": 2654208000
+    },
+    "compat250": {
+      "build": "3b11eb48c4",
+      "slot_policy": "original",
+      "size": "1920x1080",
+      "requested_fps": "250",
+      "seconds": 60,
+      "shutter_interval_s": 60.24,
+      "delay_ms": 0,
+      "source": "2.12 STD",
+      "buffers": "original",
+      "slots": 16,
+      "allocated_bytes": 191627264,
+      "grain_side": 0,
+      "instructions_per_tick": 9,
+      "receiver_period_ticks": 216000,
+      "resz_jobs": 15000,
+      "audio_converted": 9752,
+      "audio_silent_tail": 0,
+      "files": [
+        "compat250"
+      ],
+      "x264_preset": "superfast",
+      "host_chroma_bytes_per_frame": 2073600,
+      "quantization": "CQP",
+      "grain_kind": "none",
+      "active_10bit_422_Bps": 1296000000,
+      "two_buffer_rw_Bps": 5529600000
     },
     "compat2688": {
       "build": "3b11eb48c4",
@@ -3891,6 +3947,82 @@
         ],
         "peak_plane_mae": 0.566259
       }
+    },
+    "compat120": {
+      "fps": "120/1",
+      "frames": 14400,
+      "seconds": 120.0,
+      "video_bps": 3088145,
+      "level": 51,
+      "pcm_per_channel": 5760000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        15057
+      ],
+      "go_to_first_ms": 198.225,
+      "queue_hz": 120.0008,
+      "exact_seeks": 19,
+      "bytes": 86454784,
+      "sha256": "7d9c4fc74232741262ef0a8e2255b667826c07511d3f16699bfb27f70809a92f",
+      "video_payload_sha256": "d6e8931aa1537f56f04a4120eb625a32ee834971dd522318dfdfbd3cbb0181cf",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 14400,
+      "luma_step_frames": 14400,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 14400,
+      "unique_frames": 14400,
+      "motion_steps": 14399,
+      "probe_sha256": {
+        "tile": "098910ce9f453bf9d2e1c2e443545d87eeaeaf124e3f2f22bbfe220780d0b74e"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 14400,
+      "input_span_ms": 119990.901,
+      "shortest_interval_ms": 7.286,
+      "longest_interval_ms": 9.353,
+      "last_to_stop_ms": 481.395
+    },
+    "compat250": {
+      "fps": "250/1",
+      "frames": 15000,
+      "seconds": 60.0,
+      "video_bps": 6433591,
+      "level": 52,
+      "pcm_per_channel": 2880000,
+      "first_tmcd": 0,
+      "dma_ids": [
+        658,
+        15657
+      ],
+      "go_to_first_ms": 159.664,
+      "queue_hz": 250.0014,
+      "exact_seeks": 19,
+      "bytes": 71118848,
+      "sha256": "bcd82b953c794cfabce0763b4c931973412e49e26f103567435761eef39ea007",
+      "video_payload_sha256": "2b3ffba011d64bf0adb3a68450305aa7cd15961fda9eec0884b6f2035d40a167",
+      "pixel_format": "yuv422p10le",
+      "profile": "High 4:2:2 Intra",
+      "chroma_frames": 15000,
+      "luma_step_frames": 15000,
+      "max_chroma_error": 1,
+      "bits_per_component": 10,
+      "timecode_samples": 15000,
+      "unique_frames": 15000,
+      "motion_steps": 14999,
+      "probe_sha256": {
+        "tile": "0c6cd49359088e8db36b0a1426e54394bc3a709e90c77b3676ac845053fbca36"
+      },
+      "avfoundation_v210_verified": true,
+      "avcc_matches_sps": true,
+      "idr_frames": 15000,
+      "input_span_ms": 59995.667,
+      "shortest_interval_ms": 3.863,
+      "longest_interval_ms": 4.328,
+      "last_to_stop_ms": 212.551
     },
     "compat2688": {
       "fps": "30000/1001",
@@ -8323,15 +8455,29 @@
     "dual_decode": {
       "method": "FFmpeg yuv422p10le and AVFoundation v210, decoded independently for each take. Per crop, hash the concatenation of every frame in display order. For each frame use Y, Cb, Cr planes in row order, 10-bit samples stored as little-endian uint16, with no pitch padding. Both decoders must produce each probe_sha256.",
       "region": "tile: x=96, y=24, w=96, h=4. grain: when color_grain is present, square with x=(width-side)//2 and y=height//4, side=grain_side. Totals count component values per take once, including separate takes with identical bytes.",
-      "takes": 116,
-      "unique_mov": 87,
+      "takes": 118,
+      "unique_mov": 89,
       "color_takes": 21,
-      "marker_components": 142456320,
+      "marker_components": 165035520,
       "grain_components": 1782000000
     },
     "full_frame": {
       "method": "Selected takes only. SHA-256 covers all visible Y, Cb, Cr samples from all frames, in the same planar byte order as the crop digests. The primary sha256 matches AVFoundation v210 against FFmpeg -cpuflags 0. The optional host_default_sha256 is an additional decode with default CPU flags on this arm64 Mac. A mismatch is retained as a diagnostic.",
       "samples": {
+        "compat120": {
+          "sha256": "567ac7004b6a16aab100f589ffd8f5d2f510282fded634dc6b216662f8ebf7db",
+          "frames": 14400,
+          "components": 59719680000,
+          "host_default_sha256": "567ac7004b6a16aab100f589ffd8f5d2f510282fded634dc6b216662f8ebf7db",
+          "host_default_matches": true
+        },
+        "compat250": {
+          "sha256": "8eaebbf71cd05cd15c652f5f590370d34795c73f33803853a3342b8f07d8512f",
+          "frames": 15000,
+          "components": 62208000000,
+          "host_default_sha256": "8eaebbf71cd05cd15c652f5f590370d34795c73f33803853a3342b8f07d8512f",
+          "host_default_matches": true
+        },
         "compat2688": {
           "sha256": "ce208c29558b1eb353b93fcfd444bcf7419f44dba3a8a0501c346e114dd48a44",
           "frames": 1800,
@@ -8458,6 +8604,13 @@
           "host_default_sha256": "fd14f1d86fabee7a5a2f2e5a754110d36f8e797a05218bf09889f0f10dfdcb19",
           "host_default_matches": false
         },
+        "peaklong": {
+          "sha256": "e5adf38b2f035b19d971f3393af6c54bb873b47bf770958abd1058dd02b27e90",
+          "frames": 15000,
+          "components": 365783040000,
+          "host_default_sha256": "e5adf38b2f035b19d971f3393af6c54bb873b47bf770958abd1058dd02b27e90",
+          "host_default_matches": true
+        },
         "readWindow": {
           "sha256": "e5058fc83606322f5c3317e3d9a6d81e8a701bb739b77dba5cfc6fc802afc740",
           "frames": 150,
@@ -8515,10 +8668,10 @@
           "host_default_matches": true
         }
       },
-      "takes": 26,
-      "frames": 28200,
-      "components": 261514483200,
-      "host_default_matches": 20,
+      "takes": 29,
+      "frames": 72600,
+      "components": 749225203200,
+      "host_default_matches": 23,
       "host_default_differs": [
         "dci2",
         "f120",
@@ -8533,10 +8686,12 @@
         "simd120": "f120",
         "simdWindow": "window",
         "compat60": "two60",
+        "compat120": "two120",
         "compat2K": "dci2",
         "compat2688": "p2688",
         "compatWindow": "window60",
-        "compat59": "f5994"
+        "compat59": "f5994",
+        "compat250": "limit250"
       },
       "first_frame_method": "Compare each visible sample of the first frame only. n counts differences between FFmpeg default and -cpuflags 0. xyxy gives the inclusive bounding box at zero-based plane coordinates, max gives absolute code difference. Apple, scalar, no_neon, default and bitexact digests refer only to that first frame.",
       "first_frame": {

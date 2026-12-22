@@ -129,6 +129,26 @@ python3 -IB mac-emulator/decoder_map.py --measure runs/spec-422/f60/DSCF0001.MOV
 python3 -IB mac-emulator/decoder_map.py --measure runs/spec-422/simd60/DSCF0001.MOV
 ```
 
+### 从 GitHub 重新检出后能录出同一份文件吗
+
+在同一台 Mac 上，从远端重新检出 [`bb269ef`](https://github.com/tonyxiahua/GFX50SII-XLAB/commit/bb269ef1ac720b4b659f46c81edf9913b211dccb)。用这份检出中的 `verify_422.py --commands` 按记录键生成录制命令，切换到新检出的录制脚本和空的输出目录。复用本机已有的 2.12 输入、模拟器可执行文件和编码依赖。另在新目录应用仓库补丁，核对了 30 份源文件与已测试构建的摘要。此处没有在另一台电脑上重新编译。
+
+| 记录键 | 复录内容 | 帧数 | 文件字节数 | 整份 MOV 的 SHA-256 前 16 位 |
+| --- | --- | ---: | ---: | --- |
+| `simd60` | 1080p60 · 新预设 | 300 | 7,855,616 | `8f1edec4079eb5fa` |
+| `simd120` | 1080p120 · 新预设 | 600 | 8,818,688 | `a285fd06ebc32396` |
+| `read60` | 1080p60 · 回读下行色度，旧预设 | 300 | 8,820,736 | `5b4abc1a0668b909` |
+| `fine60` | UHD60 · 彩色颗粒，QP 3 | 300 | 195,625,984 | `922a38fdf4a431d9` |
+
+四组各录五秒。对照使用完整 SHA-256，四份文件与[原始记录](../mac-emulator/examples/movie-422.json)逐一匹配。复录用于验证步骤，不再计入样片总数。整帧核验时，`read60` 显式指定 `--reference-cpu`，其余三份使用默认设置。以下以 `simd120` 为例。第一行打印复录步骤，第二行实际录制，请先准备好[本地构建与输入](../mac-emulator/README.md)并使用不存在的输出目录。用原片路径复核时，工具先按完整摘要在记录中找到对应的试验。
+
+```sh
+python3 -IB mac-emulator/verify_422.py --commands simd120
+python3 -IB mac-emulator/record.py --build out/movie-rows --dat input/GXUP0005.DAT --chroma 422 --size 1920x1080 --fps 120 --seconds 5 --x264-preset superfast --out runs/replay-simd120
+shasum -a 256 runs/replay-simd120/DSCF0001.MOV
+python3 -IB mac-emulator/verify_422.py --full-frame runs/replay-simd120/DSCF0001.MOV
+```
+
 ## 本轮开发时的记录
 
 下面的数据取自[阶段验收记录](../r23/tests/results.json)。真实照片、完整快照、机身备份和原始启动包未上传，因此下载仓库后不能直接复跑下面全部场景。
