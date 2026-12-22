@@ -93,6 +93,10 @@ class LimitTests(unittest.TestCase):
         for size in g.SIZES:
             if size == g.FHD:
                 continue
+            if size in ('3840x2880', '4032x3024'):
+                with self.assertRaisesRegex(ValueError, 'four separate frame pairs'):
+                    g.buffer_layout(size, compact=True)
+                continue
             layout = g.buffer_layout(size, compact=True)
             rows = g.geometry_rows(size, compact=True)
             data = {a: new for a, _, new, _ in rows}

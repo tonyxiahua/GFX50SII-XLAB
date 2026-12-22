@@ -15,7 +15,7 @@ import run
 from images import DAT_HASH, ZIP_HASH, local, need, prepare, sha
 from movie_card import movies_from_card
 from movie_checks import GRAIN_FRAMES, check_bars, inspect_clip, validate_grain
-from movie_geometry import FHD, SIZES, check_geometry
+from movie_geometry import FHD, INTRA_SIZES, SIZES, buffer_layout, check_geometry, level_for
 from movie_profile import RATES, SECOND_STEPS, check_capture, max_seconds, movie_profile, profile_time
 
 
@@ -36,8 +36,18 @@ def staging(out):
         (d / 'deliver').rename(out)
 
 
-def recording_actions(seconds, film, delay_ms=0, fps='29.97', size=FHD):
-    limit = max_seconds(fps, size)
+def host_limit(seconds, size, fps, takes):
+    """Bound host wall time independently of the guest clock and shutter."""
+    extended = size != FHD or fps in ('240', '250') or takes == 2
+    w, h = SIZES[size]
+    # Allow one wall second per 25 million chart pixels on large HFR runs.
+    pixels = seconds * round(RATES[fps]) * w * h
+    allowance = max(seconds * (30 if extended else 18), (pixels + 24999999) // 25000000)
+    return max(420, 120 + allowance) * takes
+
+
+def recording_actions(seconds, film, delay_ms=0, fps='29.97', size=FHD, chroma='420'):
+    limit = max_seconds(fps, size, chroma)
     need(2 <= seconds <= limit, f'Use 2 to {limit} seconds for this recording profile')
     step = SECOND_STEPS.get(fps, 1)
     need(seconds % step == 0, f'At {fps} fps use a multiple of {step} seconds')
@@ -182,12 +192,14 @@ def main():
     if args.seconds is None:
         args.seconds = SECOND_STEPS.get(args.fps, 5)
     actions, ms = recording_actions(args.seconds, args.film_800t, args.shutter_delay_ms,
-                                    args.fps, args.size)
+                                    args.fps, args.size, chroma or '420')
     validate_grain(args.grain_side, args.size, args.fps,
                    args.seconds * round(RATES[args.fps]), args.frame_id)
     larger = args.size != FHD
     need(not args.compact_buffers or (larger and args.frame_id),
          '--compact-buffers requires a larger chart with --frame-id')
+    if args.compact_buffers:
+        buffer_layout(args.size, compact=True)
     need(not larger or not args.stress_hz, 'Stress tests require the stock chart')
     need(not args.film_800t or args.r23, '8T requires --r23')
     need(not args.stress_sensor or args.stress_hz, '--stress-sensor requires --stress-hz')
@@ -207,6 +219,9 @@ def main():
             actions, ms, offset = two_takes(actions, ms)
             restart = at + offset
     scene = '422' if use422 else 'extended' if extended else 'hfr' if hfr else 'record'
+    if use422 and (args.size in INTRA_SIZES or level_for(args.size, args.fps, chroma) >= 60
+                   or (larger and args.fps == '250')):
+        scene = 'extended422'
     exe, receipt = run.check_build(build, scene)
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
@@ -219,7 +234,7 @@ def main():
         deliver.mkdir(mode=0o700)
         prepare(args.dat, args.r23, build / 'src', d)
         print('Recording in the simulator. Simulated seconds', ms / 1000, flush=True)
-        wall = max(420, 120 + (30 if extended else 18) * args.seconds) * args.takes
+        wall = host_limit(args.seconds, args.size, args.fps, args.takes)
         cli = [exe, 'boot', '--camera', 'camera.json', '--cpu-backend', 'dynarmic',
                '--seconds', str(ms / 1000), '--wall-seconds', str(wall),
                '--actions', json.dumps(actions), '--screenshot', 'screen.png']

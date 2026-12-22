@@ -53,6 +53,19 @@ swift mac-emulator/check_movie.swift 60 300 runs/f60/DSCF0001.MOV
 
 上例假定使用[录制脚本](../mac-emulator/README.md#录制可播放的-mov)以 `--fps 60 --seconds 5 --out runs/f60` 生成样片。`test_movie_422.py` 中的真实编码测试需要本机 C 编译器和 x264 开发文件。缺少依赖会显示跳过，不能作为该编码测试已通过的证据。用旧 4:2:0 文件、降采样、8 位量化、等长替换第 74 帧作反例，详见[开发日记](VIDEO-DEVELOPMENT.md)与[验收数据](../mac-emulator/examples/movie-422.json)。
 
+### 高等级 4:2:2 复核
+
+2026-12-22 在独立源码树加入外部编码器的等级选择与单次启动管道管理。离线重新应用补丁，核对 30 个文件。七个 Rust 模块的 548 项测试通过。菜单与只观察探针的屏幕文件保持逐字节一致。显式选用 4:2:0 的 29.97p 三秒对照大小及 SHA-256 与旧构建相同，默认检查拒绝这份文件。包含本机编码测试的 Python 全套 76 项通过。
+
+```sh
+.venv/bin/python -IB -m unittest discover -s xlab/tests
+python3 -IB mac-emulator/verify_422.py --commands u250
+python3 -IB mac-emulator/verify_422.py --commands wide250
+python3 -IB mac-emulator/verify_422.py --commands four43
+```
+
+按打印出的第一条命令生成新样片，再执行第二条命令。只检查已下载的原片时，将原片路径直接传给 `verify_422.py`。脚本按字节摘要匹配样片，自动算出第二段的起始时间码，执行 FFmpeg 与 macOS 13+ AVFoundation 检查。结果统计见[开发日记](VIDEO-DEVELOPMENT.md#在-mac-上录出了什么)。读回的逐段数据含编码等级、IDR 帧数、主机额外色度开销和输入队列的实测节拍。相同的录制可以得到字节相同的文件，文件总数按录制次数统计。
+
 ## 本轮开发时的记录
 
 下面的数据取自[阶段验收记录](../r23/tests/results.json)。真实照片、完整快照、机身备份和原始启动包未上传，因此下载仓库后不能直接复跑下面全部场景。

@@ -9,24 +9,35 @@ SIZES = {f'{w}x{h}': (w, h) for w, h in (
     (1920, 1080), (1920, 1152), (1920, 1440), (2048, 1080),
     (2560, 1440), (2656, 1494), (2688, 1512), (2720, 1530),
     (2880, 1536), (2880, 2160), (3264, 1728), (3840, 2160))}
+INTRA_SIZES = {'4032x2268': (4032, 2268), '3840x2880': (3840, 2880),
+               '4032x3024': (4032, 3024)}
+SIZES.update(INTRA_SIZES)
 FHD_LEVELS = {'29.97': 40, '59.94': 42, '60': 42, '120': 51, '240': 52, '250': 52}
 EDGE_SIZES = {'64': '3840x2160', '144': '2560x1440'}
 
 
-def level_for(size, fps):
+def level_for(size, fps, chroma='420'):
     """Use coded macroblocks, including incomplete rows at the picture edge."""
     need(size in SIZES, 'Unknown movie size')
+    need(chroma in ('420', '422'), 'Unknown movie chroma')
+    need(chroma == '422' or size not in INTRA_SIZES, 'This chart requires 10-bit 4:2:2')
     if fps in EDGE_SIZES:
         need(size == EDGE_SIZES[fps], f'{fps} fps requires --size {EDGE_SIZES[fps]}')
     if size == FHD:
         need(fps in FHD_LEVELS, 'Unknown movie frame rate')
         return FHD_LEVELS[fps]
-    need(fps in ('29.97', '60', '64', '120', '144', '240'), 'Unsupported clock for this chart')
+    clocks = ('29.97', '60', '64', '120', '144', '240')
+    need(fps in clocks or (chroma == '422' and fps == '250'), 'Unsupported clock for this chart')
     w, h = SIZES[size]
     blocks = ((w + 15) // 16) * ((h + 15) // 16)
-    per_second = blocks * (30 if fps == '29.97' else int(fps))
-    need(blocks <= 36864 and per_second <= 2073600, 'Exceeds H.264 Level 5.2')
-    return 51 if per_second <= 983040 else 52
+    num, den = (30000, 1001) if fps == '29.97' else (int(fps), 1)
+    limits = [(51, 36864, 983040), (52, 36864, 2073600)]
+    if chroma == '422':
+        limits += [(60, 139264, 4177920), (61, 139264, 8355840), (62, 139264, 16711680)]
+    for level, max_fs, max_mbps in limits:
+        if blocks <= max_fs and blocks * num <= max_mbps * den:
+            return level
+    raise ValueError(f'Exceeds H.264 Level {limits[-1][0] / 10:.1f}')
 
 
 def aligned(n, multiple):
@@ -57,7 +68,7 @@ def buffer_layout(size, compact=False):
         w, h = SIZES[size]
         packed, y0l2 = strides(w)
         lengths = [aligned(aligned(h, 16) * pitch, 65536) for pitch in (packed, y0l2 // 2)]
-        if size == '3840x2160':
+        if size in ('3840x2160', '4032x2268'):
             # Four full-size pairs still fit. Tight UHD slots lost STOP at
             # frame 2326 in the delayed 64 fps run. Keep both slot spans.
             lengths = list(FULL_SLOT)
@@ -65,7 +76,8 @@ def buffer_layout(size, compact=False):
         need(slots, 'Not enough room for four separate frame pairs')
         name = 'compact'
     else:
-        name, slots, lengths = 'isolated', 16, list(FULL_SLOT)
+        spans = (32 << 20, 24 << 20) if SIZES[size][1] > 2268 else FULL_SLOT
+        name, slots, lengths = 'isolated', 16, list(spans)
     return dict(layout=name, slots=slots, slot_bytes=lengths, total_bytes=slots * sum(lengths),
                 original_bytes=POOL_BYTES, shared_slots=slots < 16)
 

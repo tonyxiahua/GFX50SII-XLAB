@@ -14,9 +14,9 @@ CPU_BUDGET = {'59.94': 2, '60': 2, '64': 3, '120': 4, '144': 5, '240': 8, '250':
 SECOND_STEPS = {'64': 15, '144': 5, '250': 6}
 
 
-def max_seconds(fps, size):
+def max_seconds(fps, size, chroma='420'):
     """Keep the original limits for unmodified FHD recordings and probes."""
-    level_for(size, fps)
+    level_for(size, fps, chroma)
     return MAX_SECONDS[fps] if size == FHD else 60
 
 

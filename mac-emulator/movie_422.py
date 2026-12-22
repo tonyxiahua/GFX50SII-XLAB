@@ -43,7 +43,7 @@ def replay(cli, directory, env, timeout, size, fps, expected, texture=0):
     rate = RATES[fps]
     exe = compile_encoder(directory)
     command = [exe, str(w), str(h), str(rate.numerator), str(rate.denominator),
-               str(level_for(size, fps))]
+               str(level_for(size, fps, '422'))]
     if texture:
         command.append(str(texture))
     with (directory / 'x264.log').open('w+b') as log, subprocess.Popen(

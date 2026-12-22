@@ -91,9 +91,11 @@ int main(int argc, char **argv)
     const uint16_t order = 1;
     if ((argc != 6 && argc != 7) || *(const uint8_t *)&order != 1)
         return 2;
-    int w = number(argv[1], 3840), h = number(argv[2], 2160);
-    int rate = number(argv[3], 60000), base = number(argv[4], 1001), level = number(argv[5], 52);
-    if (w < 1920 || w % 16 || h < 1080 || h % 2 || !rate || !base || !level)
+    int w = number(argv[1], 4032), h = number(argv[2], 3024);
+    int rate = number(argv[3], 60000), base = number(argv[4], 1001), level = number(argv[5], 62);
+    if (w < 1920 || w % 16 || h < 1080 || h % 2 || !rate || !base ||
+        (level != 40 && level != 42 && level != 51 && level != 52 &&
+         level != 60 && level != 61 && level != 62))
         return 2;
     int offset = argc == 7 ? number(argv[6], 20) : 0;
     if (argc == 7 && (!offset || w != 3840 || h != 2160 || base != 1 ||

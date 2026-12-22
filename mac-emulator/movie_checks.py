@@ -105,7 +105,40 @@ def check_timecode(data, stream, packets, fps, encoded, first_label=0):
     return base
 
 
-def check_headers(data, duration, fps=None, dimensions=None):
+def check_avcc_422(config, level):
+    """Require the single SPS/PPS pair emitted by this simulator's AVC worker."""
+    need(len(config) >= 18 and config[0] == 1 and config[4:6] == b'\xff\xe1',
+         'Unexpected AVC configuration record')
+    end = 8 + struct.unpack_from('>H', config, 6)[0]
+    need(14 <= end <= len(config)-4 and config[8] == 0x67,
+         'Invalid AVC sequence parameter set')
+    need(config[1:4] == config[9:12], 'AVC configuration and SPS disagree')
+    # High 4:2:2 Intra, SPS ID 0, chroma 2 and two depth offsets of 2.
+    need(config[1] == 122 and config[2] == 16 and config[3] == level and
+         config[12] == 0xb6 and config[13] & 0xc0 == 0xc0,
+         'Unexpected 10-bit 4:2:2 SPS or level')
+    length = struct.unpack_from('>H', config, end+1)[0]
+    need(config[end] == 1 and length > 1 and end+3+length == len(config)
+         and config[end+3] == 0x68, 'Invalid AVC picture parameter set')
+
+
+def check_idrs(data, index, packets, count):
+    """No overlapping video samples and no non-IDR pictures hidden by container flags."""
+    previous_end = frames = 0
+    for packet in packets:
+        if packet['stream_index'] != index:
+            continue
+        pos, size = int(packet['pos']), int(packet['size'])
+        need(previous_end <= pos and size > 5 and pos+size <= len(data),
+             'Invalid or overlapping video sample')
+        length, kind = struct.unpack_from('>IB', data, pos)
+        need(length == size-4 and kind == 0x65, f'Expected one IDR at frame {frames+1}')
+        previous_end = pos+size
+        frames += 1
+    need(frames == count, 'Incorrect IDR count')
+
+
+def check_headers(data, duration, fps=None, dimensions=None, intra_level=None):
     """Check version-zero QuickTime durations that demuxers can silently shorten."""
     def atoms(view, tag):
         result = []
@@ -154,6 +187,11 @@ def check_headers(data, duration, fps=None, dimensions=None):
             if dimensions and desc[12:16] == b'avc1':
                 need(len(desc) >= 44 and len(h) >= 84, 'Truncated video dimensions')
                 pictures.append(struct.unpack_from('>HH', desc, 40))
+                if intra_level is not None:
+                    # 8 bytes for stsd, then 86 for the visual sample entry.
+                    need(len(desc) >= 94 and struct.unpack_from('>II', desc, 4) == (1, len(desc)-8),
+                         'Unexpected AVC sample description')
+                    check_avcc_422(one(desc[94:], b'avcC'), intra_level)
                 need(struct.unpack_from('>II', h, 76) == tuple(n << 16 for n in dimensions),
                      'Wrong MOV display size')
         for edits in atoms(track, b'edts'):
@@ -296,7 +334,7 @@ def decode_probes(path, w, h, frame_id, grain_side, chroma, directory):
 def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_side=0, first_label=0,
                  chroma='422'):
     """Decode both streams and check display order, duration and picture changes."""
-    level = level_for(size, fps)
+    level = level_for(size, fps, chroma)
     frame_id = frame_id or chroma == '422'
     validate_grain(grain_side, size, fps, encoded, frame_id)
     w, h = SIZES[size]
@@ -312,7 +350,9 @@ def inspect_clip(path, encoded, fps='29.97', frame_id=False, size=FHD, grain_sid
     check_format(v, w, h, chroma)
     rate = RATES[fps]
     data = path.read_bytes()
-    check_headers(data, Fraction(encoded, 1) / rate, fps, (w, h))
+    check_headers(data, Fraction(encoded, 1) / rate, fps, (w, h), level if chroma == '422' else None)
+    if chroma == '422':
+        check_idrs(data, v['index'], probe['packets'], encoded)
     need(Fraction(v['avg_frame_rate']) == Fraction(v['r_frame_rate']) == rate,
          'Unexpected frame rate')
     need(v['level'] == level, 'Unexpected H.264 level')
@@ -394,7 +434,7 @@ def main():
     args = parser.parse_args()
     path = local(args.path)
     need(path.is_file() and 0 < path.stat().st_size <= 256 << 20, 'Expected a local simulator MOV')
-    maximum = max_seconds(args.fps, args.size) * round(RATES[args.fps])
+    maximum = max_seconds(args.fps, args.size, args.chroma) * round(RATES[args.fps])
     need(30 <= args.frames <= maximum, f'Expected 30 to {maximum} frames')
     need(0 <= args.first_label <= maximum, 'Invalid initial timecode')
     print(json.dumps(inspect_clip(path, args.frames, args.fps, args.frame_id,

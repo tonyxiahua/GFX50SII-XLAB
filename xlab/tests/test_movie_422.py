@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'mac-emulator'))
 import movie_checks
+import movie_geometry as g
 import movie_422
 import movie_profile
 import record
@@ -76,11 +77,16 @@ class RecordingDefaults(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / 'fujimod-emulator').write_bytes(b'demo')
-            for key in ['limits_patch_sha256', 'patch_sha256']:
+            for key in ['limits_patch_sha256', 'intra_patch_sha256', 'patch_sha256']:
                 receipt = dict(patch=pin[key], executable=run.sha(b'demo'), commit=pin['commit'])
                 (d / 'build.json').write_text(json.dumps(receipt))
                 run.check_build(d, 'extended')
                 if key == 'patch_sha256':
+                    run.check_build(d, 'extended422')
+                else:
+                    with self.assertRaisesRegex(ValueError, '4:2:2'):
+                        run.check_build(d, 'extended422')
+                if key != 'limits_patch_sha256':
                     run.check_build(d, '422')
                 else:
                     with self.assertRaisesRegex(ValueError, '4:2:2'):
@@ -95,6 +101,48 @@ class RecordingDefaults(unittest.TestCase):
                     movie_422.replay([], Path(tmp), {}, 1, '1920x1080', '29.97', 90)
 
 
+class IntraSizes(unittest.TestCase):
+    def test_large_frames_extend_the_host_timeout_only(self):
+        self.assertEqual(record.host_limit(3, '1920x1080', '60', 1), 420)
+        self.assertEqual(record.host_limit(60, '3840x2160', '60', 1), 1920)
+        self.assertEqual(record.host_limit(120, '1920x1080', '120', 1), 2280)
+        self.assertGreater(record.host_limit(60, '3840x2160', '120', 1), 2400)
+        limit = record.host_limit(60, '4032x3024', '250', 1)
+        self.assertGreater(limit, 7200)
+        self.assertEqual(record.host_limit(60, '4032x3024', '250', 2), 2 * limit)
+
+    def test_new_slots(self):
+        for size, dma, slots in [('4032x2268', 4032, 4), ('4032x3024', 4032, None),
+                                 ('3840x2880', 3840, None)]:
+            w, h = g.SIZES[size]
+            packed, y0l2 = g.strides(w)
+            self.assertEqual(packed, dma*8//3)
+            layout = g.buffer_layout(size)
+            self.assertLessEqual(layout['total_bytes'], 1 << 30)
+            self.assertLessEqual(packed*g.aligned(h, 16), layout['slot_bytes'][0])
+            self.assertLessEqual(y0l2*g.aligned(h, 16)//2, layout['slot_bytes'][1])
+            self.assertTrue(g.geometry_rows(size))
+            if slots is None:
+                with self.assertRaises(ValueError):
+                    g.geometry_rows(size, True)
+            else:
+                self.assertEqual(g.buffer_layout(size, True)['slots'], slots)
+
+    def test_levels_422_use_coded_dimensions(self):
+        for size, fps, level in [('3840x2160', '120', 60), ('3840x2160', '240', 61),
+                               ('3840x2160', '250', 61), ('2560x1440', '250', 60),
+                               ('4032x2268', '29.97', 52), ('4032x2268', '120', 61),
+                               ('4032x2268', '250', 62), ('4032x3024', '29.97', 60),
+                               ('4032x3024', '250', 62), ('3840x2880', '60', 60)]:
+            self.assertEqual(g.level_for(size, fps, '422'), level)
+            with self.assertRaises(ValueError):
+                g.level_for(size, fps, '420')
+            self.assertIsNotNone(record.recording_actions(6, False, 0, fps, size, '422'))
+        for size, fps in [('4032x2268', '144'), ('3840x2160', '59.94'), ('4096x2160', '120')]:
+            with self.assertRaises(ValueError):
+                g.level_for(size, fps, '422')
+
+
 class PublishedResults(unittest.TestCase):
     def test_long_recordings_pairs_film_control_and_bitrate(self):
         proof = json.loads((run.HERE / 'examples/movie-422.json').read_bytes())
@@ -107,10 +155,16 @@ class PublishedResults(unittest.TestCase):
                          clips['r23std']['video_payload_sha256'])
         self.assertGreater(clips['g848']['video_bps'], 230000000)
         pairs = [s for s in sessions.values() if len(s['files']) == 2]
-        self.assertGreaterEqual(len(pairs), 5)
+        self.assertGreaterEqual(len(pairs), 10)
         self.assertEqual(len(pairs), proof['totals']['two_take_sessions'])
         self.assertEqual(len(sessions), proof['totals']['sessions'])
+        pin = json.loads((run.HERE / 'pin.json').read_bytes())
+        self.assertEqual(proof['current_build'], pin['patch_sha256'][:10])
+        self.assertEqual({row['patch'] for row in proof['builds'].values()},
+                         {pin['intra_patch_sha256'], pin['patch_sha256']})
         for s in sessions.values():
+            w, h = g.SIZES[s['size']]
+            self.assertEqual(s['host_chroma_bytes_per_frame'], w*h)
             if s['grain_side']:
                 for key in s['files']:
                     c = clips[key]
@@ -119,10 +173,10 @@ class PublishedResults(unittest.TestCase):
                     self.assertEqual(s['texture_qp_offset'], movie_422.texture_offset(
                         s['grain_side'], s['requested_fps'], c['frames']))
 
-
     def test_accepted_files_have_independent_chroma_and_exact_clocks(self):
         proof = json.loads((run.HERE / 'examples/movie-422.json').read_bytes())
-        expected = {'stock': 90, 'f60': 300, 'f120': 600, 'window': 150, 'u60': 300}
+        expected = {'stock': 90, 'f60': 300, 'f120': 600, 'window': 150, 'u60': 300,
+                    'u120': 360, 'u240': 720, 'u250': 1500, 'wide250': 1500, 'four43': 90}
         clips = proof['recordings']
         for name, n in expected.items():
             self.assertEqual(clips[name]['frames'], n)
@@ -142,8 +196,11 @@ class PublishedResults(unittest.TestCase):
                 self.assertEqual(c['profile'], 'High 4:2:2 Intra')
                 self.assertEqual(c['pixel_format'], 'yuv422p10le')
                 self.assertEqual(c['bits_per_component'], 10)
+                self.assertEqual(c['level'], g.level_for(session['size'], rate, '422'))
                 self.assertLessEqual(c['max_chroma_error'], 4)
                 self.assertTrue(c['avfoundation_v210_verified'])
+                self.assertTrue(c['avcc_matches_sps'])
+                self.assertEqual(c['idr_frames'], count)
                 self.assertGreater(c['exact_seeks'], 0)
                 for field in ['frames', 'unique_frames', 'chroma_frames', 'luma_step_frames',
                               'timecode_samples']:
@@ -168,6 +225,33 @@ class PublishedResults(unittest.TestCase):
 
 
 class ChromaTests(unittest.TestCase):
+    def test_avcc_and_422_sps_must_agree_including_level_and_bit_depth(self):
+        avcc = bytes.fromhex('01 7a 10 3c ff e1 00 06 67 7a 10 3c b6 cb 01 00 02 68 ee')
+        movie_checks.check_avcc_422(avcc, 60)
+        for offset in [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17]:
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                bad = bytearray(avcc)
+                bad[offset] ^= 0x40
+                movie_checks.check_avcc_422(bad, 60)
+        for n in range(len(avcc)):
+            with self.assertRaises(ValueError):
+                movie_checks.check_avcc_422(avcc[:n], 60)
+        with self.assertRaises(ValueError):
+            movie_checks.check_avcc_422(avcc, 52)
+
+    def test_only_one_length_prefixed_idr_can_fill_a_video_sample(self):
+        pic = bytes.fromhex('00 00 00 03 65 88 84')
+        packet = dict(stream_index=0, size='7', pos='0')
+        audio = dict(stream_index=1)
+        movie_checks.check_idrs(pic*2, 0, [packet, audio, dict(packet, pos=7)], 2)
+        for data, packets in [(pic, [packet]*2), (pic*2, [packet]),
+                              (pic*2, [packet, dict(packet, pos=8)]),
+                              (pic*2, [packet, dict(packet, pos=7, size=6)]),
+                              (pic*2, [dict(packet, pos=-1), dict(packet, pos=7)]),
+                              (pic.replace(b'\x65', b'\x41')*2, [packet, dict(packet, pos=7)])]:
+            with self.assertRaises(ValueError):
+                movie_checks.check_idrs(data, 0, packets, 2)
+
     def test_tags_alone_do_not_prove_independent_chroma_or_ten_bits(self):
         def tile(sequence, collapse=False, rounded=False):
             y = [448 if rounded else 448 + x // 24 for x in range(96)] * 4

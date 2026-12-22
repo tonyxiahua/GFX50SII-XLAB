@@ -99,7 +99,17 @@ func checkSeeks(_ asset: AVAsset, rate: Int32, ticks: Int64, count: Int,
 
 // Requesting a v210 output alone also accepts an upsampled 4:2:0 movie.
 // Require this encoder's source SPS and the chart in the decoded pixels.
-func checkSource(_ track: AVAssetTrack) async throws {
+func checkSource(_ track: AVAssetTrack, size: (Int, Int), rate: Int32, ticks: Int64) async throws {
+    let blocks = Int64(((size.0 + 15) / 16) * ((size.1 + 15) / 16))
+    let levels: [(UInt8, Int64, Int64)] = [
+        (40, 8192, 245760), (42, 8704, 522240),
+        (51, 36864, 983040), (52, 36864, 2073600),
+        (60, 139264, 4177920), (61, 139264, 8355840), (62, 139264, 16711680)
+    ]
+    let first: UInt8 = size == (1920, 1080) ? 40 : 51
+    let expected = levels.first {
+        $0.0 >= first && blocks <= $0.1 && blocks * Int64(rate) <= $0.2 * ticks
+    }?.0
     let descriptions = try await track.load(.formatDescriptions)
     guard descriptions.count == 1, let format = descriptions.first,
           CMFormatDescriptionGetMediaSubType(format) == kCMVideoCodecType_H264 else {
@@ -114,9 +124,16 @@ func checkSource(_ track: AVAssetTrack) async throws {
     // ue(v) fields are SPS ID 0, chroma 2, and two depth offsets of 2.
     // Their codes are 1 011 011 011 (ten bits).
     guard status == noErr, let p = data, length >= 6,
-          p[0] & 31 == 7, p[1] == 122, p[2] & 0x10 != 0,
+          p[0] & 31 == 7, p[1] == 122, p[2] == 0x10,
           p[4] == 0xb6, p[5] & 0xc0 == 0xc0 else {
         throw CheckError.invalid("missing 10-bit High 4:2:2 Intra SPS")
+    }
+    try require(p[3] == expected, "unexpected 4:2:2 SPS level")
+    guard let atoms = CMFormatDescriptionGetExtension(
+              format, extensionKey: kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms
+          ) as? [String: Any], let avcc = atoms["avcC"] as? Data, avcc.count >= 8,
+          avcc.prefix(6) == Data([1, p[1], p[2], p[3], 255, 225]) else {
+        throw CheckError.invalid("AVC configuration and SPS disagree")
     }
 }
 
@@ -172,7 +189,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
     }
     try await checkTimecode(asset, timecode[0], rate: rate, ticks: ticks, count: count, firstLabel: firstLabel)
 
-    if use422 { try await checkSource(video[0]) }
+    if use422 { try await checkSource(video[0], size: size, rate: rate, ticks: ticks) }
     let pixelFormat = use422 ? kCVPixelFormatType_422YpCbCr10 : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
     var frames = 0
     var phase: Bool?
@@ -226,7 +243,7 @@ do {
     if paths.first == "--size" {
         let parts = paths.dropFirst().first?.split(separator: "x", omittingEmptySubsequences: false)
         guard let parts, parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]),
-              (1920...3840).contains(w), (1080...2160).contains(h), paths.count >= 3 else {
+              (1920...4032).contains(w), (1080...3024).contains(h), paths.count >= 3 else {
             throw CheckError.invalid("expected --size WxH and a MOV file")
         }
         size = (w, h)
