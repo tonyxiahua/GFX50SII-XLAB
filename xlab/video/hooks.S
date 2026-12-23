@@ -21,10 +21,17 @@
  pop {r0,ip}
  ldr pc,=\ret
 .endm
+#ifdef XLAB_VIDEO_UHD
+alt in_w,0x2501094,0xe3a03d1e,movw r3,#3840
+alt in_h,0x250109c,0xe3003438,movw r3,#2160
+alt dma_pitch,0x2370300,0xe5963040,movw r3,#3840
+alt resz_pitch,0x2505ae8,0xe5943008,movw r3,#3840
+#else
 alt in_w,0x2501094,0xe3a03d1e,movw r3,#2658
 alt in_h,0x250109c,0xe3003438,movw r3,#1494
 alt dma_pitch,0x2370300,0xe5963040,movw r3,#2688
 alt resz_pitch,0x2505ae8,0xe5943008,movw r3,#2688
+#endif
 alt get_a,0x233cecc,0xe51b10fc,ldr r1,=0x80402
 alt get_b,0x233dbd8,0xe51b10fc,ldr r1,=0x80402
 alt get_c,0x233dcec,0xe51b10fc,ldr r1,=0x80402
@@ -47,13 +54,28 @@ bit_width:
  ldr r2,=ACTIVE
  ldr r2,[r2]
  cmp r2,#1
+#ifdef XLAB_VIDEO_UHD
+ @ Both width-1 and height-1 exceed 11 bits. Only extend the exact
+ @ movie pair. Emulate both original BFIs for all other clients.
+ movw r2,#3839
+ cmpeq ip,r2
+ movw r2,#2159
+ cmpeq r3,r2
+ bfieq r1,r3,#16,#12
+ bfine r1,r3,#16,#11
+#else
  movw r2,#0xa7f
  cmpeq ip,r2
+#endif
  bfieq r1,ip,#0,#12
  bfine r1,ip,#0,#11
  msr apsr_nzcvq,r0
  pop {r0,r2}
+#ifdef XLAB_VIDEO_UHD
+ ldr pc,=0x11bd530
+#else
  ldr pc,=0x11bd52c
+#endif
 .global wrap
 wrap:
  ldr ip,=ACTIVE
@@ -92,7 +114,11 @@ wrap:
  ldr r1,=0x02ea724c
  ldrb r1,[r1]
  cmp r1,#2
+#ifdef XLAB_VIDEO_UHD
+ ldrlo \reg,=0x86ec00
+#else
  ldrlo \reg,=0x86e800
+#endif
  blo 2f
 1: ldr \reg,=0x26faf38
 2: msr apsr_nzcvq,r0
@@ -118,8 +144,13 @@ table get_lookup,ip,0x229e364
  ldrne r0,[r3,r0,lsl #2]
 1: ldr pc,=\ret
 .endm
+#ifdef XLAB_VIDEO_UHD
+get_dim wd,3840,0x12ddb4c
+get_dim ht,2160,0x12ddcbc
+#else
 get_dim wd,2656,0x12ddb4c
 get_dim ht,1494,0x12ddcbc
+#endif
 .ltorg
 .global clamp
 clamp:

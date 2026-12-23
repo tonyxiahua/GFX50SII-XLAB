@@ -58,7 +58,9 @@ def shutter(at_ms):
 
 
 def timeline(scene, extra):
-    need(len(extra)<=48 and set(extra)<=set('udlrobsq.'),'Use up to 48 keys from udlrobsq.')
+    # A round trip from Movie Mode to the third page and back takes 77 keys.
+    limit = 80 if scene == 'movie-mode' else 48
+    need(len(extra) <= limit and set(extra) <= set('udlrobsq.'), f'Use up to {limit} keys from udlrobsq.')
     if scene == 'movie-probe':
         need(not extra, 'The bounded VPU probe does not accept extra keys.')
         actions, start = movie_ready()
@@ -197,7 +199,8 @@ def check_build(build, scene):
     meta=json.loads((build/'build.json').read_bytes())
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
-    sound = meta['patch'] == spec['sound_patch_sha256']
+    uhd = meta['patch'] == spec['uhd_patch_sha256']
+    sound = uhd or meta['patch'] == spec['sound_patch_sha256']
     playback = sound or meta['patch'] == spec['playback_patch_sha256']
     current = playback or meta['patch'] == spec['patch_sha256']
     sweep = current or meta['patch'] == spec['sweep_patch_sha256']
@@ -214,6 +217,7 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
+    need(scene != 'uhd' or uhd, 'Rebuild with --uhd for the UHD movie test.')
     need(scene != 'sound' or sound, 'Rebuild with --sound for the stereo test.')
     need(scene != 'playback' or playback, 'Rebuild with --playback for the GFX playback model.')
     need(scene != 'armgrain' or current, 'Rebuild for the ARM422 texture chart.')

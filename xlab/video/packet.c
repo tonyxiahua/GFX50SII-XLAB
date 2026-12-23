@@ -41,6 +41,9 @@ int submit(const u32 *frame, Callback done) {
         if (!edge(INPUT + index * IN_STEP, 0) || !edge(src, 0)) return fail(6);
         SESSION->seen |= 1u << index;
     }
+#ifdef XLAB_VIDEO_UHD
+#pragma clang loop unroll_count(16)
+#endif
     for (u32 i = 0; i < PITCH_BYTES * LINES; i += 64)
         invalidate(src + i);
     sync_dma();

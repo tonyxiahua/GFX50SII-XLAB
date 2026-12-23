@@ -41,6 +41,20 @@ class CheckMovie(unittest.TestCase):
             with self.subTest(text=text[:50]):
                 self.assertFalse(movie.analyze(text)['target_format'])
 
+    def test_uhd_cadence_separate_from_legacy_targets(self):
+        for scale, ticks, allowed in ((30000, 1001, True), (25000, 1000, True),
+                                       (24000, 1000, True), (24000, 1001, True),
+                                       (30000, 1000, False), (60000, 1001, False)):
+            raw = report((3840, 2160), pts=(0, ticks, 2*ticks))
+            raw = raw.replace('30000', str(scale)).replace('1001', str(ticks))
+            raw = raw.replace('3003', str(3*ticks))
+            item = movie.analyze(raw)
+            self.assertIs(item['uhd_422'], allowed)
+            self.assertFalse(item['fhd_422'] or item['target_format'])
+            for wrong in (raw.replace('yuv422', 'yuv420'), raw.replace('3840', '4096'),
+                          raw.replace('duration=', 'duration=9', 1)):
+                self.assertFalse(movie.analyze(wrong)['uhd_422'])
+
     def test_timing_uses_all_pts_when_frame_duration_is_absent(self):
         for replacement in ('', '|pkt_duration=1001'):
             s = report().replace('|duration=1001', replacement)

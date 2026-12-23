@@ -14,6 +14,12 @@ get_pref:
  cmp ip,#4
  beq refresh_display
  bhi 1f
+#ifdef XLAB_VIDEO_UHD
+ @ Resolution is owned by the native movie mode list.
+ cmp ip,#0
+ moveq r0,#0
+ bxeq lr
+#endif
  movw r0,#:lower16:GUI
  movt r0,#:upper16:GUI
  ldr r0,[r0,ip,lsl #2]
@@ -29,10 +35,20 @@ set_pref:
  moveq r0,#0
  bxeq lr
  bhi 1f
+#ifdef XLAB_VIDEO_UHD
+ @ Resolution is owned by the native movie mode list.
+ cmp ip,#0
+ moveq r0,#0
+ bxeq lr
+#endif
  movw r0,#:lower16:GUI
  movt r0,#:upper16:GUI
  mov r2,#2
+#ifdef XLAB_VIDEO_UHD
+ cmp ip,#3
+#else
  cmp ip,#0
+#endif
  moveq r2,#1
  cmp r1,r2
  strls r1,[r0,ip,lsl #2]
@@ -44,3 +60,6 @@ set_pref:
  bx lr
 1: ldr pc,=0x892074
 .ltorg
+#ifdef XLAB_VIDEO_UHD
+#include "uhd_menu.S"
+#endif

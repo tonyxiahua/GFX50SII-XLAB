@@ -3,6 +3,10 @@
  * The existing lossless path is useful for flat test charts. A full field of
  * texture needs bounded residuals even when no two neighboring pixels agree.
  */
+#ifdef XLAB_VIDEO_UHD
+#include "video.h"
+#define XLAB_VIDEO_SINGLE 1
+#endif
 #define XLAB_CARD_422 1
 #include "../../mac-emulator/arm422.c"
 
@@ -53,6 +57,7 @@ INLINE void strip(Sink *b, unsigned first, unsigned seq) {
 typedef struct {
     u32 sample, n;
 } Entry;
+#ifndef XLAB_VIDEO_UHD
 _Static_assert(sizeof(Entry) * 4096 == 32768, "Lookup memory");
 /* Per DC macroblock 9 header bits + 35 Y + 36 Cb + 36 Cr at most.
  * Charge PCM as extra, allowing > 50% for emulation prevention.
@@ -62,6 +67,7 @@ enum { DC_MAX = 128 + (COLS * BANDS * 116 + 7) / 8 + (BANDS + 40) * 20 + 3 };
 _Static_assert(DC_MAX + 100 * 976 <= 333666 && DC_MAX + 256 * 976 <= 500500 &&
                    DC_MAX + 400 * 976 <= 667333,
                "Packet ceilings");
+#endif
 /* The first level in a one-coefficient block has no suffix until prefix
  * fourteen. Emit both its token and TotalZeros=0. */
 INLINE Entry entry(int v) {
@@ -73,6 +79,7 @@ INLINE Entry entry(int v) {
     if (x < 30) return (Entry){2 * x + 5, 20};
     return (Entry){2 * x + 8133, 29};
 }
+#ifndef XLAB_VIDEO_UHD
 INLINE void emit(Sink *s, Entry e, u32 chr) {
     if (e.n <= 4 && e.sample != 3) {
         append(s, e.n, e.sample);
@@ -87,6 +94,7 @@ static void lookup(Entry *table) {
         table[i + 1023 + 2048] = entry((i * 16 + (i < 0 ? -5 : 5)) / 11);
     }
 }
+#endif
 /* Four packed Cb/Y/Cr triples. Sum low and high separately from middle
  * so the carries stay in their own channels. Both line parities contribute.
  * This is a coarse preview outside the exact center, not a fine texture model. */
@@ -96,6 +104,13 @@ static inline u32 avg4(u32 a, u32 b, u32 c, u32 d) {
     u32 m = a + b + c + d - lh;
     return (((lh >> 2) & mask) | ((m >> 2) & 0xffc00));
 }
+#ifdef XLAB_VIDEO_UHD
+typedef struct {
+    Entry table[256];
+    u8 pixels[640];
+} Workspace;
+_Static_assert(sizeof(Workspace) <= SLOT_BYTES - WORKSPACE, "UHD workspace overflow");
+#else
 typedef struct {
     u32 a, b;
     unsigned n, m;
@@ -109,6 +124,7 @@ typedef struct {
 } Workspace;
 _Static_assert(sizeof(Workspace) <= 40960, "Workspace overflow");
 
+#endif
 #ifndef XLAB_VIDEO_SINGLE
 /* Low-frequency luma slopes are two more I16x16 DC coefficients. Levels
  * are even, avoid trailing ones, and do not create a long zero suffix at
@@ -275,6 +291,23 @@ static u32 bounded(const u32 *src, u32 *packet, u32 cap, u32 seq, Workspace *wor
     return (u32)(b.p - base);
 }
 #endif
+#ifdef XLAB_VIDEO_UHD
+/* Full frame is the default. A diagnostic must be selected explicitly,
+ * including after a rejected full frame. Never retry with reduced detail. */
+u32 xlab_encode(const u32 *src, u32 *packet, u32 cap, u32 seq, u32 policy, void *workspace) {
+    if ((cap != CAP80 && cap != CAP120 && cap != CAP160) || policy > 1 || !workspace) return 0;
+    if (policy == 1) {
+        u32 n = bounded(src, packet, cap, seq, (Workspace *)workspace);
+        return n <= cap ? n : 0;
+    }
+    u32 n = arm422(src, packet, cap, seq);
+    if (n) {
+        u8 *d = (u8 *)(packet + 8) + packet[2] + packet[3];
+        nal_size(d, d + packet[4]);
+    }
+    return n;
+}
+#else
 /* A cheap rejection test for scenes unlikely to fit the exact encoder.
  * A negative result still requires a complete pixel and capacity check. */
 static int dense(const u32 *src, u32 cap) {
@@ -302,3 +335,4 @@ u32 xlab_encode(const u32 *src, u32 *packet, u32 cap, u32 seq, u32 policy, void 
     }
     return policy == 1 ? 0 : bounded(src, packet, cap, seq, (Workspace *)workspace);
 }
+#endif

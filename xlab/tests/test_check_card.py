@@ -70,6 +70,25 @@ class CardRoot(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'FFBOOT.BIN'):
                 check_card.check(self.root, video_v1=True)
 
+    def test_uhd_root_rejects_cross_version_mixes(self):
+        files = dict(check_card.FILES)
+        for name in ('FFINIT.BIN', 'FFBOOT.BIN'):
+            data = b'uhd-' + name.encode()
+            (self.root/name).write_bytes(data)
+            files[name] = len(data), hashlib.sha256(data).hexdigest()
+        with patch.object(check_card, 'VIDEO_UHD_FILES', files):
+            with contextlib.redirect_stdout(io.StringIO()) as log:
+                check_card.check(self.root, video_uhd=True)
+            self.assertIn('3840x2160', log.getvalue())
+            for flag in ('video_v1', 'video_v1_1', 'video_v1_2', 'video_fhd'):
+                with self.assertRaisesRegex(ValueError, 'Choose one'):
+                    check_card.check(self.root, video_uhd=True, **{flag: True})
+                with self.assertRaisesRegex(ValueError, 'Mismatch'):
+                    check_card.check(self.root, **{flag: True})
+            (self.root/'FFBOOT.BIN').write_bytes(b'earlier boot')
+            with self.assertRaisesRegex(ValueError, 'FFBOOT.BIN'):
+                check_card.check(self.root, video_uhd=True)
+
     def test_preserve_existing_data_directories(self):
         for folder, name in (('DCIM', 'file.JPG'), ('FFDB', 'data.DAT'), ('XLAB50S', 'SAMPLE.ZIP')):
             (self.root / folder).mkdir()

@@ -1,4 +1,4 @@
-/* Switch only when the 2.12 FHD 29.97p movie setup owns both 16-slot pools. */
+/* Switch only when a supported 2.12 FHD mode owns both 16-slot pools. */
 #include "video.h"
 
 #define IN_ADDR(i) WORD(0x030f3ce8 + 16 * (i))
@@ -44,9 +44,24 @@ u32 prepare(u32 mode, u32 rate, u32 unused, u32 row) {
     (void)unused;
     u32 width = ((u32 (*)(u32, u32))0x012ddae0)(mode, rate);
     u32 ceiling = PREF(1), duration = PREF(2), policy = PREF(3);
+#ifdef XLAB_VIDEO_UHD
+    /* The UI stores the underlying native timing ID, never a UHD value
+     * in the camera configuration. Reject stale choices and unrecognized rows
+     * before touching the original buffers or reading the row. */
+    u32 choice = PREF(0);
+    if (!choice || SESSION->active) return width;
+    u32 index = (choice - 56) / 3;
+    u32 nominal = index == 0 ? 30 : index == 1 ? 25 : 24;
+    if (index > 3 || choice != 56 + 3 * index || mode != 7 || rate != 2 ||
+        row != 0x0289492c - index * 192 || width != 1920 || ceiling > 2 || duration > 2 ||
+        policy > 1 || WORD(row) != (((4 - index) << 24) | 0x20700) ||
+        WORD(row+44) != nominal*1000 || WORD(row+48) != (index == 0 || index == 3 ? 1001 : 1000) ||
+        WORD(row+52) != nominal) {
+#else
     if (PREF(0) != 1 || SESSION->active) return width;
     if (mode != 7 || rate != 2 || row != 0x0289492c || width != 1920 || ceiling > 2 ||
         duration > 2 || policy > 2) {
+#endif
         last_take(9, 0, 0);
         return width;
     }
@@ -61,7 +76,12 @@ u32 prepare(u32 mode, u32 rate, u32 unused, u32 row) {
     SESSION->error = 0;
     SESSION->started++;
     SESSION->max_bytes = ceiling == 2 ? CAP160 : ceiling == 1 ? CAP120 : CAP80;
+#ifdef XLAB_VIDEO_UHD
+    SESSION->reserved[0] = 4 - index;
+    SESSION->frame_limit = nominal * (duration == 2 ? 10 : duration == 1 ? 5 : 2);
+#else
     SESSION->frame_limit = duration == 2 ? 300 : duration == 1 ? 150 : 60;
+#endif
     SESSION->compressed = 0;
     SESSION->mode = policy;
     for (unsigned i = 0; i < SLOTS; i++) {
@@ -74,13 +94,19 @@ u32 prepare(u32 mode, u32 rate, u32 unused, u32 row) {
     sync_dma();
 #ifdef XLAB_VIDEO_FHD
     return width;
+#elif defined(XLAB_VIDEO_UHD)
+    return 3840;
 #else
     return 2656;
 #endif
 }
 
 u32 height(u32 mode, u32 rate) {
+#ifdef XLAB_VIDEO_UHD
+    if (SESSION->active && mode == 7 && rate == 2) return 2160;
+#else
     if (SESSION->active && mode == 7 && rate == 2) return 1494;
+#endif
     return ((u32 (*)(u32, u32))0x012ddc50)(mode, rate);
 }
 

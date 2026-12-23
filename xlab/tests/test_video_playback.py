@@ -32,6 +32,79 @@ class ScreenProof(unittest.TestCase):
             for h in (0, STEP//2):
                 d['panel'].append([t+200+h, dest, 96 if 2 <= i <= 6 else 0, small])
 
+    def test_cold_play_lead_only_moves_the_down_press(self):
+        normal, start, end = playback.buttons(2, False, False)
+        later, at, stop = playback.buttons(2, False, False, lead_ms=1000)
+        self.assertEqual((at, stop), (start+1000, end+1000))
+        self.assertEqual([a for a in normal if a['at_ms'] < start],
+                         [a for a in later if a['at_ms'] < at])
+        for invalid in (-1, 3001):
+            with self.assertRaises(ValueError):
+                playback.buttons(2, False, False, lead_ms=invalid)
+
+    def test_stock_row_navigation_for_each_uhd_clock(self):
+        import replay
+        up = replay.run.buttons('u', 0)[0]['adc']
+        for i, label in enumerate(('29.97', '25', '24', '23.98')):
+            acts, end = replay.run.movie_ready()
+            full, at, _ = replay.schedule(80, 2, 'ex', False, False, False, uhd=label)
+            self.assertEqual(full[:len(acts)], acts)
+            events = [a for a in full[len(acts):] if a['at_ms'] < at]
+            self.assertEqual([a.get('adc') for a in events].count(up), 4-i)
+            self.assertNotIn(replay.run.buttons('d', 0)[0]['adc'], [a.get('adc') for a in events])
+
+    def test_movie_mode_can_visit_page_three_and_return(self):
+        import replay
+        keys = 'uuuu..o........'+'d'*16+'..d..d..r..d..o........'+'u'*18+'..r..'
+        actions, end = replay.run.timeline('movie-mode', keys)
+        self.assertLess(actions[-1]['at_ms'], end)
+        for scene, seq in (('movie-mode', '.'*81), ('menu', '.'*49), ('movie-mode', 'x')):
+            with self.assertRaises(ValueError):
+                replay.run.timeline(scene, seq)
+
+    def test_uhd_diagnostic_has_no_implicit_selection(self):
+        import replay
+        a = replay.schedule(80, 2, 'dc', False, False, False, uhd='29.97')[0]
+        b = replay.schedule(80, 2, 'ex', False, False, False, uhd='29.97')[0]
+        self.assertGreater(len(a), len(b))
+
+    def test_uhd_settle_before_confirmation_does_not_add_keypresses(self):
+        import replay
+        quick, start, _ = replay.schedule(160, 5, 'ex', False, False, False, uhd='29.97')
+        held, later, _ = replay.schedule(160, 5, 'ex', False, False, False, uhd='29.97', settle=True)
+        self.assertEqual(later-start, 5000)
+        self.assertEqual(len(quick), len(held))
+        shifts = []
+        for a, b in zip(quick, held):
+            self.assertEqual(set(a)-{'at_ms'}, set(b)-{'at_ms'})
+            self.assertEqual(a.get('adc'), b.get('adc'))
+            self.assertEqual(a.get('gpio'), b.get('gpio'))
+            if a.get('adc') == {'channel': 3, 'sample': 2800} and a['at_ms'] < start:
+                shifts.append(b['at_ms']-a['at_ms'])
+        self.assertEqual(shifts[-3:], [0, 2500, 5000])
+
+    def test_manual_uhd_stop_keeps_playback_validation(self):
+        from unittest.mock import patch
+        import replay
+        argv = ['replay', '--package', 'trial.zip', '--build', 'uhd', '--out', 'take',
+                '--uhd', '29.97', '--seconds', '5', '--manual', '--same-session', '--reboot', '--sound']
+        with patch.object(sys, 'argv', argv), patch.object(replay, 'replay') as start:
+            replay.main()
+        args, = start.call_args.args
+        self.assertTrue(args.manual and args.sound and args.same_session and args.reboot)
+        self.assertEqual(args.seconds, 5)
+
+    def test_uhd_panel_refresh_quantization(self):
+        tick = 1001/60000
+        for rate in (Fraction(25), Fraction(24), Fraction(24000, 1001)):
+            steps = [round(i/float(rate)/tick)*tick for i in range(50)]
+            gaps = [b-a for a, b in zip(steps, steps[1:])]
+            playback.cadence(gaps, rate, panel=True)
+            with self.assertRaises(ValueError):
+                playback.cadence([2*tick]*len(gaps), rate, panel=True)
+            with self.assertRaises(ValueError):
+                playback.cadence([tick, 4*tick]+gaps[2:], rate, panel=True)
+
     def test_end_to_end_and_partial(self):
         proof = playback.check(self.data, self.expected, 90, RATE)
         self.assertEqual(proof['panel_frames'], 5)

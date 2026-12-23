@@ -16,6 +16,9 @@ INLINE void resume_pcm(Bits *b, const Sink *s) {
     b->count = s->n % 8;
 }
 
+#ifdef XLAB_VIDEO_UHD
+#include "uhd_dc.h"
+#else
 /* I_PCM counts as 16 nonzero coefficients when predicting nC at the
  * neighboring block. Use the fixed-length token for luma DC. Nonzero
  * luma levels here are even, so there is no trailing one. */
@@ -104,3 +107,4 @@ static u32 bounded(const u32 *src, u32 *packet, u32 cap, u32 seq, Workspace *wor
     packet[0] = 0x32323447;
     return (u32)(b.p - base);
 }
+#endif

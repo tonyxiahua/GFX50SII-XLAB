@@ -47,11 +47,12 @@ func checkTimecode(_ asset: AVAsset, _ track: AVAssetTrack,
     guard formats.count == 1, let format = formats.first else {
         throw CheckError.invalid("missing timecode format")
     }
-    let base: UInt32 = ticks == 1 ? UInt32(rate) : 30
+    let dropFrame = ticks == 1001 && (rate == 30000 || rate == 60000)
+    let base: UInt32 = dropFrame ? 30 : UInt32((Int64(rate) + ticks/2) / ticks)
     let step = CMTime(value: ticks, timescale: rate)
     try require(CMTimeCodeFormatDescriptionGetFrameQuanta(format) == base &&
                 CMTimeCodeFormatDescriptionGetFrameDuration(format) == step &&
-                CMTimeCodeFormatDescriptionGetTimeCodeFlags(format) == (ticks == 1 ? 2 : 3),
+                CMTimeCodeFormatDescriptionGetTimeCodeFlags(format) == (dropFrame ? 3 : 2),
                 "wrong timecode format")
     let repeatCount = rate == 60000 && ticks == 1001 ? 2 : 1
     var labels = 0
@@ -362,6 +363,7 @@ func check(_ path: String, rate: Int32, ticks: Int64, count: Int, size: (Int, In
 }
 
 let rates: [String: (Int32, Int64)] = [
+    "25": (25000, 1000), "24": (24000, 1000), "23.98": (24000, 1001),
     "29.97": (30000, 1001), "59.94": (60000, 1001), "60": (60, 1), "120": (120, 1),
     "64": (64, 1), "144": (144, 1), "240": (240, 1), "250": (250, 1)
 ]
@@ -417,10 +419,12 @@ do {
     }
     var dcDecodeHash: String?
     if paths.first == "--dc-decoded-sha256" {
-        guard fullFrame, (size == (2656, 1494) || size == (1920, 1080)), rate == 30000, paths.count == 3,
+        let older = (size == (2656, 1494) || size == (1920, 1080)) && rate == 30000
+        let uhd = size == (3840, 2160) && ["29.97", "25", "24", "23.98"].contains(args[1])
+        guard fullFrame, (older || uhd), paths.count == 3,
               let digest = paths.dropFirst().first, digest.utf8.count == 64,
               digest.allSatisfy({ "0123456789abcdef".contains($0) }) else {
-            throw CheckError.invalid("DC preview needs --full-frame, one digest and one 2656x1494 or 1920x1080 clip")
+            throw CheckError.invalid("DC preview needs --full-frame, one digest and one supported R23 clip")
         }
         dcDecodeHash = digest
         paths = paths.dropFirst(2)

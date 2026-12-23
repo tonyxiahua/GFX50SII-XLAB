@@ -35,7 +35,8 @@ class PlaybackScreen(unittest.TestCase):
     def test_y0l2_pixels_came_from_the_packet(self):
         for fmt, width, height, stride in (('yuv420p', 1920, 1080, 7680),
                                           ('yuv422p10le', 1920, 1080, 7680),
-                                          ('yuv422p10le', 2656, 1494, 10752)):
+                                          ('yuv422p10le', 2656, 1494, 10752),
+                                          ('yuv422p10le', 3840, 2160, 15360)):
             with self.subTest(fmt=fmt, width=width):
                 raw = subprocess.check_output([*FF, '-f', 'lavfi', '-i', f'testsrc2=s={width}x{height}',
                                                '-frames:v', '1', '-c:v', 'libx264', '-pix_fmt', fmt,

@@ -43,6 +43,14 @@ VIDEO_FHD_FILES = {
 }
 
 
+VIDEO_UHD_ZIP_SHA = '380f4ff0238e7d497e39cb454502d1b7c65feef4dfdfeec3287d5f7f4cd2c1e8'
+VIDEO_UHD_FILES = {
+    'FFINIT.BIN': (43112, '298937e3126828cf6a1077d937bb1ad4a1b943b266c3d349331c80088e66e489'),
+    'FFBOOT.BIN': (230400, 'ad82ceb2865935119b23e7f8c87eaec7555fc735e29b0f1c579c66347f9d26d8'),
+    'FFMOD.CFG': FILES['FFMOD.CFG'],
+}
+
+
 def need(ok, message):
     if not ok:
         raise ValueError(message)
@@ -81,9 +89,11 @@ def verify_file(name, data, files=None):
     return found
 
 
-def check(source, *, video_v1=False, video_v1_1=False, video_v1_2=False, video_fhd=False):
-    need(sum((video_v1, video_v1_1, video_v1_2, video_fhd)) <= 1, 'Choose one R23 Video version')
-    if video_fhd:
+def check(source, *, video_v1=False, video_v1_1=False, video_v1_2=False, video_fhd=False, video_uhd=False):
+    need(sum((video_v1, video_v1_1, video_v1_2, video_fhd, video_uhd)) <= 1, 'Choose one R23 Video version')
+    if video_uhd:
+        files, label, expected_zip = VIDEO_UHD_FILES, 'R23 Video V1.3 (3840x2160)', VIDEO_UHD_ZIP_SHA
+    elif video_fhd:
         files, label, expected_zip = VIDEO_FHD_FILES, 'R23 Video V1.2F (1920x1080)', VIDEO_FHD_ZIP_SHA
     elif video_v1_2:
         files, label, expected_zip = VIDEO_12_FILES, 'R23 Video V1.2 (2656x1494)', VIDEO_12_ZIP_SHA
@@ -141,9 +151,10 @@ if __name__=='__main__':
     group.add_argument('--video-v1-1', action='store_true', help='Check the Video V1.1 menu revision')
     group.add_argument('--video-v1-2', action='store_true', help='Check V1.2 2656x1494 files')
     group.add_argument('--video-fhd', action='store_true', help='Check V1.2F 1920x1080 files')
+    group.add_argument('--video-uhd', action='store_true', help='Check V1.3 3840x2160 files')
     args = parser.parse_args()
     try:
         check(args.path.expanduser(), video_v1=args.video_v1, video_v1_1=args.video_v1_1,
-              video_v1_2=args.video_v1_2, video_fhd=args.video_fhd)
+              video_v1_2=args.video_v1_2, video_fhd=args.video_fhd, video_uhd=args.video_uhd)
     except (OSError,ValueError,zipfile.BadZipFile) as exc:
         sys.exit('FAIL  '+str(exc))

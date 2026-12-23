@@ -8,7 +8,9 @@
 
 typedef uint32_t u32;
 typedef uint8_t u8;
-#ifdef XLAB_VIDEO_FHD
+#ifdef XLAB_VIDEO_UHD
+enum { W = 3840, H = 2160, PITCH = 10240 / 4, COLS = W / 16, BANDS = H / 16 };
+#elif defined(XLAB_VIDEO_FHD)
 enum { W = 1920, H = 1080, PITCH = 6144 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
 #else
 enum { W = 2656, H = 1494, PITCH = 7168 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
@@ -94,9 +96,18 @@ SHARED void sps(Bits *b) {
     put(b, 3, 0); /* no overscan, video signal or chroma location */
     put(b, 1, 1);
     put(b, 16, 0);
+#ifdef XLAB_VIDEO_UHD
+    /* 4,3,2,1 are the four original movie timing rows. Keep fractional
+     * clocks distinct in the H.264 VUI as well as the MOV time base. */
+    unsigned i = SESSION->reserved[0];
+    put(b, 16, (i == 4 || i == 1) ? 1001 : 1000);
+    put(b, 16, 0);
+    put(b, 16, i == 4 ? 60000 : i == 3 ? 50000 : 48000);
+#else
     put(b, 16, 1001);
     put(b, 16, 0);
     put(b, 16, 60000);
+#endif
     put(b, 1, 1); /* fixed frame rate */
     put(b, 4, 0);
     end(b);
@@ -139,6 +150,9 @@ INLINE u32 sample(const u32 *row, unsigned n) { return (row[n / 3] >> ((n % 3) *
  * scanline. Compare with the predictor once before checking individual
  * blocks. The OR reduction includes every lane and has no hash collisions. */
 #if defined(__ARM_NEON) && defined(__arm__)
+#ifdef XLAB_VIDEO_UHD
+#include "uhd_rows.h"
+#else
 INLINE int same48(const u32 *src, unsigned col, unsigned y) {
     uintptr_t p = (uintptr_t)(line(src, y - 1) + col / 3 * 32);
     _Static_assert(H % 2 == 0, "Paired scanlines require an even height");
@@ -181,11 +195,16 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
     return !(p | n);
 }
 #endif
+#endif
 
 /* A 16-pixel block spans 11 or 12 packed words. Testing 12 never
  * crosses the final padded group. A mismatch can only cost a fast path. */
 INLINE int same16(const u32 *a, const u32 *b, unsigned x) {
     unsigned i = (x * 2) / 3;
+#ifdef XLAB_VIDEO_UHD
+    /* No padding on a UHD row. Include the previous word at the edge. */
+    if (i > PITCH - 12) i = PITCH - 12;
+#endif
 #if defined(__ARM_NEON) && defined(__arm__)
     u32 lo, hi;
     __asm__ volatile("vldmia %[a], {d0-d5}\n"

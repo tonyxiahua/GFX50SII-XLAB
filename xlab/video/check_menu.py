@@ -1,4 +1,4 @@
-"""Replay a Video V1.1 menu selection and compare the native display to its reviewed capture.
+"""Replay a Video V1.1 / V1.3 menu selection and compare the native display to its reviewed capture.
 
 No firmware or screenshots are distributed. Supply the same local inputs as for
 replay.py. Only the 1024 x 768 emulator's unfiltered RGBA output is accepted.
@@ -17,13 +17,14 @@ sys.path.insert(0, str(ROOT/'xlab'))
 from pack import local_path, read_regular, require, sha
 
 REFERENCE = ROOT/'mac-emulator/examples/movie-r23-menu.json'
+UHD_REFERENCE = REFERENCE.with_name('movie-r23-uhd.json')
 ROWS = (97, 174, 250, 326, 403, 480, 557)
 
 
-def option_pixels(png):
+def option_pixels(png, *, uhd=False):
     """Count contrasting pixels in each popup label, excluding the cursor and divider lines.
 
-    A moving cursor and a valid preference change are possible with seven blank
+    A moving cursor and a valid preference change are possible with blank
     rows. This is a visibility check. The full screenshot digest checks the text.
     """
     require(png[:8] == b'\x89PNG\r\n\x1a\n' and png[12:16] == b'IHDR' and
@@ -48,7 +49,7 @@ def option_pixels(png):
     require(decoder.eof and len(pixels) == stride * 768 and not any(pixels[::stride]),
             'Unexpected emulator scanlines')
     counts = []
-    for y in ROWS:
+    for y in (ROWS + (634,) if uhd else ROWS):
         colors = Counter()
         for row in range(y-22, y+23):
             start = row*stride + 1
@@ -58,17 +59,17 @@ def option_pixels(png):
     return counts
 
 
-def check(directory, ref, case):
+def check(directory, ref, case, *, uhd=False):
     directory = local_path(directory)
     info = json.loads(read_regular(directory/'report.json', 1 << 20))
     png = read_regular(directory/'screen.png', 4 << 20)
     require(info['package'] == ref['build']['files'] and info['build'] == ref['emulator'] and
             info['pool_sha256'] == ref['pool_sha256'], 'Different package or emulator')
-    require(info['scene'] == 'movie-menu' and info['extra_keys'] == case['keys'] and
+    require(info['scene'] == ('movie-mode' if uhd else 'movie-menu') and info['extra_keys'] == case['keys'] and
             info['screen_size'] == [1024, 768] and len(info['instructions']) == 4 and
             min(info['instructions']) > 0, 'Incorrect menu scene or key sequence')
     if case['choices']:
-        counts = option_pixels(png)
+        counts = option_pixels(png, uhd=uhd)
         require(sum(n > 400 for n in counts) == len(case['choices']),
                 f'Expected {len(case["choices"])} visible options, got pixel counts {counts}')
         require(counts == case['option_pixels'], 'Different option text or position')
@@ -76,31 +77,35 @@ def check(directory, ref, case):
 
 
 def main():
-    ref = json.loads(REFERENCE.read_bytes())
-    cases = ref['menu_screens']
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--package', type=Path, required=True, help='Local Video V1.1 ZIP')
+    parser.add_argument('--package', type=Path, required=True, help='Local Video V1.1 or V1.3 ZIP')
+    parser.add_argument('--uhd', action='store_true', help='V1.3 eight-row Movie Mode list')
     parser.add_argument('--dat', type=Path, default=ROOT/'input/GXUP0005.DAT')
-    parser.add_argument('--build', type=Path, default=ROOT/'out/movie-arm')
+    parser.add_argument('--build', type=Path)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--case', choices=sorted(cases), action='append', help='Default: all screens')
+    parser.add_argument('--case', action='append', help='Default: all screens')
     parser.add_argument('--existing', action='store_true', help='Check saved captures without a new boot')
     args = parser.parse_args()
+    ref = json.loads((UHD_REFERENCE if args.uhd else REFERENCE).read_bytes())
+    cases = ref['menu_screens']
+    scene = 'movie-mode' if args.uhd else 'movie-menu'
+    if not args.build:
+        args.build = ROOT / ('out/movie-uhd' if args.uhd else 'out/movie-arm')
     package = local_path(args.package)
-    require(sha(read_regular(package, 274078)) == ref['zip_sha256'], 'Wrong Video V1.1 ZIP')
+    require(sha(read_regular(package, 274078)) == ref['zip_sha256'], 'Wrong R23 Video ZIP for this profile')
     root = local_path(args.out)
     for name in args.case or cases:
-        require(name.isascii() and name.replace('-', '').isalnum(), 'Invalid capture name')
+        require(name in cases and name.isascii() and name.replace('-', '').isalnum(), 'Invalid capture name')
         folder = root/name
         case = cases[name]
         if not args.existing:
             require(not folder.exists() and not folder.is_symlink(), 'Use a fresh output folder')
             subprocess.run([sys.executable, '-IB', ROOT/'xlab/emu.py', '--dat', local_path(args.dat),
                             '--build', local_path(args.build), '--package', package,
-                            '--scene', 'movie-menu', '--keys', case['keys'], '--out', folder],
+                            '--scene', scene, '--keys', case['keys'], '--out', folder],
                            check=True)
-        check(folder, ref, case)
-        print('PASS', name, ' / '.join(case['choices']) or '3/3', flush=True)
+        check(folder, ref, case, uhd=args.uhd)
+        print('PASS', name, ' / '.join(case['choices']) or case.get('view', '3/3'), flush=True)
 
 
 if __name__ == '__main__':

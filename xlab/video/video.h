@@ -18,6 +18,16 @@ _Static_assert(offsetof(Session, active) == 64 && offsetof(Session, frame_limit)
                "Check the offsets used by hooks.S");
 enum {
     INPUT = 0x705a3000,
+#ifdef XLAB_VIDEO_UHD
+    SLOTS = 4,
+    IN_STEP = 0x1600000,
+    OUT_STEP = 0x1600000,
+    RESIZED = INPUT + SLOTS * IN_STEP,
+    PITCH_BYTES = 10240,
+    LINES = 2160,
+    ALIGNED_LINES = 2160,
+    EDGE_WORD = 2558,
+#else
     SLOTS = 8,
 #ifdef XLAB_VIDEO_FHD
     /* Stock 1920-pixel MOVDC. Use the first 8 input slots and pair
@@ -38,6 +48,7 @@ enum {
     ALIGNED_LINES = 1504,
     EDGE_WORD = 1768,
 #endif
+#endif
     RING_END = 0x7bc63000,
     FIRST_HANDLE = 0x1fc26000,
     HANDLES = 58,
@@ -57,6 +68,7 @@ _Static_assert(HANDLES *SLOT_BYTES <= STREAM_LEN && CAP160 <= WORKSPACE &&
                    WORKSPACE + 40960 <= SLOT_BYTES,
                "Exceeds stock stream pool");
 
+#ifdef __arm__
 static inline void sync_dma(void) { __asm__ volatile("dsb sy" ::: "memory"); }
 static inline void clean(u32 a) { __asm__ volatile("mcr p15,0,%0,c7,c10,1" ::"r"(a) : "memory"); }
 static inline void invalidate(u32 a) {
@@ -81,4 +93,5 @@ static inline int edge(u32 base, int mark) {
     }
     return 1;
 }
+#endif
 #endif

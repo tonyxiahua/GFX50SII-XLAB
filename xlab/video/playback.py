@@ -59,6 +59,25 @@ def sequence(path, count):
     return expected
 
 
+def cadence(steps, fps, *, panel, pause=False):
+    """Check the 59.94 Hz panel without rounding a 24/25p frame to two refreshes."""
+    median = statistics.median(steps)
+    if fps not in (Fraction(25), Fraction(24), Fraction(24000, 1001)):
+        need(abs(median*float(fps)-1) < (.05 if panel else .08),
+             'Unexpected panel cadence' if panel else 'Unexpected median playback cadence')
+        return
+    tick = 1001/60000
+    # The decoder fills eight frames ahead. Only scanout is paced throughout.
+    if not panel:
+        need(1.9 < median/tick < 3.1, 'Unexpected decoder cadence')
+        return
+    gaps = [s for s in steps if not (pause and s > .5)]
+    need(gaps and all(min(abs(s/tick-n) for n in (2, 3)) < .08 for s in gaps),
+         'Expected two or three panel refreshes per picture')
+    if not pause:
+        need(abs(sum(gaps) - len(gaps)/float(fps)) < 1.1*tick, 'Panel clock drift')
+
+
 def panel_proof(trace, first, count, fps, partial, pause):
     """Compare RESZ output with pixels fetched at the actual LCDC scanout.
 
@@ -103,7 +122,7 @@ def panel_proof(trace, first, count, fps, partial, pause):
     else:
         need(abs(elapsed-expected) < .08 and max(steps) < 2.1/float(fps),
              'Unexpected display time span or hold')
-    need(abs(median*float(fps)-1) < .05, 'Unexpected panel cadence')
+    cadence(steps, fps, panel=True, pause=pause)
     return dict(panel_frames=len(shown), scaler_matches=len(pool), median_panel_ms=round(1000*median, 3),
                 max_panel_gap_ms=round(1000*max(steps), 3), panel_span_s=round(elapsed, 5),
                 panel_sha256=pack.sha(''.join(row[-1] for row in shown).encode('ascii')))
@@ -161,7 +180,7 @@ def check(trace, expected, start, fps, *, partial=False, pause=False, adjacent=N
     steps = [b[0]-a[0] for a, b in zip(body, body[1:])]
     median = statistics.median(steps)
     if not partial:
-        need(abs(median*float(fps)-1) < .08, 'Unexpected median playback cadence')
+        cadence(steps, fps, panel=False)
     elapsed = body[-1][0]-body[0][0]
     if pause:
         need(elapsed > duration+.5 and max(steps) > .5, 'Pause did not hold')
@@ -286,7 +305,8 @@ def run_guest(cmd, d, env, decoder):
         return trace
 
 
-def buttons(seconds, partial, pause, play=None, *, previous=False):
+def buttons(seconds, partial, pause, play=None, *, previous=False, lead_ms=0):
+    need(0 <= lead_ms <= 3000, 'Invalid PLAY delay')
     actions = []
     if play is None:
         actions, end = run.timeline('live', '')
@@ -296,7 +316,7 @@ def buttons(seconds, partial, pause, play=None, *, previous=False):
     if previous:
         play += 8000
         actions.extend(run.buttons('l', play))
-    start = play+10000
+    start = play+10000+lead_ms
     actions.extend(run.buttons('d', start))
     if pause:
         for at in (start+1550, start+3200):
@@ -316,7 +336,10 @@ def failure_details(trace, expected, start, shot):
              if int(row[0]) >= start*54000 and int(row[2]) == 96]
     surfaces = [row[-1] for row in trace['scaled'][begin:begin+len(expected)]]
     skipped = [i for i, frame in enumerate(surfaces) if frame not in shown]
-    return dict(decoded_for_play=len(rows), compressed_match=units == expected,
+    panel = [int(t) for t, _, y, _ in trace['panel'] if int(t) >= start*54000 and int(y) == 96]
+    times = [t for i, t in enumerate(panel) if not i or shown[i-1] != shown[i]]
+    holds = [round((t1-t0)/900900, 3) for t0, t1 in zip(times, times[1:])]
+    return dict(decoded_for_play=len(rows), compressed_match=units == expected, panel_holds=holds,
                 panel_unique=len(set(shown)), missing_scaled_indices=skipped,
                 screen_sha256=pack.sha(shot.read_bytes()))
 
@@ -341,7 +364,7 @@ def no_recording(trace):
          and not vpu.get('encoded'), 'Unexpected recording activity in PLAY')
 
 
-def reopen(exe, d, out, entries, index, sound):
+def reopen(exe, d, out, entries, index, sound, *, lead_ms=0):
     """Cold application process, same sparse FAT image, no file import or snapshot."""
     name, report = entries[index]
     previous = index != len(entries)-1
@@ -354,7 +377,7 @@ def reopen(exe, d, out, entries, index, sound):
     env['GFX50S2_RECORD'] = '1'
     if sound:
         env['GFX50S2_PCM'] = '1'
-    actions, start, length = buttons(report['seconds'], False, False, previous=previous)
+    actions, start, length = buttons(report['seconds'], False, False, previous=previous, lead_ms=lead_ms)
     decoder = d/'screen-decoder'
     if not decoder.exists():
         decoder = build_decoder(d)
@@ -378,7 +401,7 @@ def reopen(exe, d, out, entries, index, sound):
                        adjacent=adjacent, previous=previous)
     except ValueError as error:
         details = failure_details(trace, units, start, shot)
-        details.update(raw_card=True, cpu_budget=1, preserved_movie_sha256=report['sha256'])
+        details.update(raw_card=True, cpu_budget=1, extra_play_delay_ms=lead_ms, preserved_movie_sha256=report['sha256'])
         raise ReplayRejected(str(error), details) from error
     if 'same_session' in report:
         for metric in ('panel_sha256', 'sequence_sha256', 'display_sha256'):
@@ -399,7 +422,7 @@ def reopen(exe, d, out, entries, index, sound):
         screen['stereo'] = proof
     if len(entries) > 1:
         screen.update(previous_selected=previous, movies_preserved=list(found.values()))
-    return dict(raw_card=True, cpu_budget=1, preserved_movie_sha256=report['sha256'],
+    return dict(raw_card=True, cpu_budget=1, extra_play_delay_ms=lead_ms, preserved_movie_sha256=report['sha256'],
                 screen_sha256=pack.sha(shot.read_bytes()), **screen)
 
 
@@ -417,7 +440,7 @@ def play(opts):
         known.update(x['sha256'] for x in info['recordings'])
     item = mac.read_media(movie, known)
     need(item['source'] == 'known_simulator' and item['codec'] == 'h264'
-         and (item['width'], item['height']) in ((1920, 1080), (2656, 1494))
+         and (item['width'], item['height']) in ((1920, 1080), (2656, 1494), (3840, 2160))
          and 2 <= item['seconds'] < 11, 'Use a supported 2 to 10 second simulator MOV')
     expected = sequence(movie, item['frames'])
     actions, start, length = buttons(item['seconds'], opts.partial, opts.pause)
@@ -447,7 +470,7 @@ def play(opts):
             if item['width'] == 1920:
                 env['GFX50S2_FHD422'] = '1'
             else:
-                env['GFX50S2_MOVIE_SIZE'] = '2656x1494'
+                env['GFX50S2_MOVIE_SIZE'] = f"{item['width']}x{item['height']}"
         cli = [exe, 'boot', '--camera', cfg, '--cpu-backend', 'dynarmic',
                '--seconds', str(length/1000), '--wall-seconds', '600',
                '--screenshot', shot, '--actions', json.dumps(actions)]

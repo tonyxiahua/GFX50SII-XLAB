@@ -10,7 +10,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavutil/intreadwrite.h>
 
-enum { MAX_STRIDE = 10752, MAX_HEIGHT = 1494, MAX_UNIT = 1 << 20 };
+enum { MAX_STRIDE = 15360, MAX_HEIGHT = 2160, MAX_UNIT = 1 << 20 };
 static uint8_t display[MAX_STRIDE * (MAX_HEIGHT/2)];
 
 static int surface(const AVFrame *f, int width, int height, int stride) {
@@ -53,7 +53,8 @@ static int run(AVCodecContext *ctx, AVFrame *f, AVPacket *pkt) {
         if (n != sizeof(word)) return 0;
         uint32_t w = AV_RL32(word+4), h = AV_RL32(word+8), stride = AV_RL32(word+12);
         if (!(w == 1920 && h == 1080 && stride == 7680) &&
-            !(w == 2656 && h == 1494 && stride == 10752)) return 0;
+            !(w == 2656 && h == 1494 && stride == 10752) &&
+            !(w == 3840 && h == 2160 && stride == 15360)) return 0;
         uint32_t length = AV_RL32(word);
         if (length < 5 || length > MAX_UNIT || av_new_packet(pkt, (int)length) < 0 ||
             fread(pkt->data, 1, length, stdin) != length) return 0;
@@ -80,7 +81,7 @@ int main(void) {
     int ok = 0;
     if (codec && ctx && f && pkt) {
         ctx->thread_count = 1;
-        ctx->max_pixels = 2816 * 1664;
+        ctx->max_pixels = 3968 * 2304;
         ctx->err_recognition = AV_EF_EXPLODE | AV_EF_BITSTREAM | AV_EF_BUFFER;
         if (avcodec_open2(ctx, codec, NULL) >= 0) ok = run(ctx, f, pkt);
     }

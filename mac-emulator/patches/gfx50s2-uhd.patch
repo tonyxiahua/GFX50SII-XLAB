@@ -1,0 +1,137 @@
+--- a/crates/emulator-cli/src/bin/fujimod-emulator.rs
++++ b/crates/emulator-cli/src/bin/fujimod-emulator.rs
+@@ -1311,7 +1311,7 @@
+         && (resolved.reference.body.id != "gfx50s2"
+             || options.snapshot.is_some()
+             || save_snapshot.is_some()
+-            || run.patch.is_none())
++            || (run.patch.is_none() && std::env::var_os("GFX50S2_UHD_RATE").is_none()))
+     {
+         return Err("Movie clock requires a GFX50S II cold start and a settings profile".into());
+     }
+@@ -1736,6 +1736,12 @@
+ }
+ 
+ fn run_boot(arguments: &Arguments) -> Result<Outcome, String> {
++    if std::env::var_os("GFX50S2_UHD_RATE").is_some()
++        && (std::env::var("GFX50S2_ARM422").as_deref() != Ok("1")
++            || std::env::var("GFX50S2_MOVIE_SIZE").as_deref() != Ok("3840x2160"))
++    {
++        return Err("UHD chart clock requires a guest UHD recording".into());
++    }
+     let boot = resolve_boot(arguments)?;
+     let path = boot::startup_path(&boot.resolved)?;
+     if std::env::var("GFX50S2_ARM422").as_deref() == Ok("1") {
+@@ -1751,7 +1757,7 @@
+             || !matches!(
+                 (std::env::var("GFX50S2_MOVIE_SIZE").as_deref(),
+                  std::env::var("GFX50S2_FHD422").as_deref()),
+-                (Ok("2656x1494"), Err(std::env::VarError::NotPresent)) |
++                (Ok("2656x1494" | "3840x2160"), Err(std::env::VarError::NotPresent)) |
+                 (Err(std::env::VarError::NotPresent), Ok("1"))
+             )
+             || [
+@@ -1766,7 +1772,7 @@
+             .iter()
+             .any(|v| std::env::var_os(v).is_some())
+         {
+-            return Err("ARM422 needs an isolated numbered FHD or 2656x1494 cold recording".into());
++            return Err("ARM422 needs an isolated numbered FHD, 2656x1494 or UHD cold recording".into());
+         }
+         let sweep = std::env::var("GFX50S2_ARM_SWEEP").as_deref() == Ok("1");
+         if sweep && std::env::var_os("GFX50S2_GRAIN_SIDE").is_some() {
+--- a/crates/emulator-xp4-board/src/catalog.rs
++++ b/crates/emulator-xp4-board/src/catalog.rs
+@@ -718,6 +718,24 @@
+                             .ok_or("Invalid GFX grain size")?;
+                         out.insert("gfx_grain_side".into(), json!(side));
+                     }
++                    // Numbered input at the selected stock cadence. No guest RAM
++                    // edits. The AVC header and MOV timing must agree independently.
++                    let ticks = match std::env::var("GFX50S2_UHD_RATE").as_deref() {
++                        Err(std::env::VarError::NotPresent) | Ok("29.97") => ticks,
++                        Ok("25") => 2_160_000,
++                        Ok("24") => 2_250_000,
++                        Ok("23.98") => 2_252_250,
++                        _ => return Err("Unknown UHD input clock".into()),
++                    };
++                    if ticks > 1_801_800 {
++                        let at = std::env::var("GFX50S2_MOVIE_AT_MS")
++                            .ok()
++                            .and_then(|s| s.parse::<u64>().ok())
++                            .filter(|&ms| ms > 1300)
++                            .and_then(|ms| ms.checked_mul(54_000))
++                            .ok_or("Missing or invalid UHD standby time")?;
++                        out.insert("gfx_movie_clock".into(), json!([at, 4]));
++                    }
+                     out.insert("gfx_movie_ticks".into(), json!(ticks));
+                     if std::env::var("GFX50S2_STRESS_SENSOR").as_deref() == Ok("1") {
+                         if ticks == 1_801_800 {
+--- a/crates/emulator-xp4-display/src/movdc.rs
++++ b/crates/emulator-xp4-display/src/movdc.rs
+@@ -291,6 +291,8 @@
+         let mut seed = Self::grain_seed(self.state.frames);
+         let chroma = self.numbered && self.chroma_target;
+         let arm_grain = (self.chart_size == Some([2656, 1494]) && self.grain_side > 0)
++            || (self.chart_size == Some([3840, 2160])
++                && matches!(self.grain_side, 48 | 96 | 144 | 192 | 240 | 3840))
+             || (self.chart_size.is_none() && matches!(self.grain_side, 48 | 96 | 144 | 192 | 240 | 1920));
+         let grain_top = if self.grain_side == w {
+             0
+@@ -395,7 +397,8 @@
+     pub fn with_movie_bars(mut self, ticks: u64, numbered: bool) -> Result<Self, String> {
+         if !matches!(
+             ticks,
+-            1_801_800 | 900_900 | 900_000 | 843_750 | 450_000 | 375_000 | 225_000 | 216_000
++            2_252_250 | 2_250_000 | 2_160_000 | 1_801_800 | 900_900 | 900_000
++                | 843_750 | 450_000 | 375_000 | 225_000 | 216_000
+         ) {
+             return Err("Invalid GFX movie DMA period".into());
+         }
+@@ -489,13 +492,15 @@
+     /// Test a bounded, frame-numbered texture on the ARM input path.
+     /// The host encoder profiles use with_grain and their own clocks.
+     pub fn with_arm_grain(mut self, side: usize) -> Result<Self, String> {
+-        if !matches!(self.chart_size, None | Some([2656, 1494]))
+-            || self.movie_ticks != Some(1_801_800)
++        let uhd = self.chart_size == Some([3840, 2160])
++            && matches!(self.movie_ticks, Some(1_801_800 | 2_160_000 | 2_250_000 | 2_252_250));
++        if !(uhd || (matches!(self.chart_size, None | Some([2656, 1494]))
++            && self.movie_ticks == Some(1_801_800)))
+             || !self.numbered
+             || !self.chroma_target
+             || self.sweep
+             || !(matches!(side, 48 | 96 | 144 | 192 | 240) || (self.chart_size.is_none() && side == 1920)
+-                || (self.chart_size == Some([2656, 1494]) && side == 2656))
++                || (self.chart_size == Some([2656, 1494]) && side == 2656) || (uhd && side == 3840))
+         {
+             return Err("Expected a supported ARM422 texture".into());
+         }
+--- a/crates/emulator-xp4-video/src/mali_v61.rs
++++ b/crates/emulator-xp4-video/src/mali_v61.rs
+@@ -427,6 +427,7 @@
+     use sha2::{Digest, Sha256};
+     let bytes = match (w, h, pitch) {
+         (1920, 1080, 7680) => 7680 * 540,
++        (3840, 2160, 15360) => 15360 * 1080,
+         // The last two rows are outside the visible picture.
+         (2656, 1496, 10752) => 10752 * 747,
+         _ => return Err(format!("Unexpected player scaler {w}x{h} stride {pitch}")),
+@@ -455,7 +456,7 @@
+     // Derive independent references from the visible RESZ source before
+     // the recorder can modify or consume any of the output buffers.
+     let mut centers = [Sha256::new(), Sha256::new(), Sha256::new()];
+-    let witnessed = guest422_active() && matches!((w, h), (1920, 1080) | (2656, 1494));
++    let witnessed = guest422_active() && matches!((w, h), (1920, 1080) | (2656, 1494) | (3840, 2160));
+     let mut plane = vec![0u8; 2 * w];
+     for (first, step) in [(1, 2), (0, 4), (2, 4)] {
+         let line = &mut plane[..4 * w / step];
+@@ -1168,7 +1169,7 @@
+         let one_plane = frame[7] & 0xffff == ONE_PLANE;
+         if playing() {
+             let (w, h, pitch) = (frame[6] >> 16, frame[6] & 0xffff, frame[14]);
+-            if !one_plane || !matches!((w, h, pitch), (1920, 1080, 7680) | (2656, 1494, 10752))
++            if !one_plane || !matches!((w, h, pitch), (1920, 1080, 7680) | (2656, 1494, 10752) | (3840, 2160, 15360))
+                 || frame[8] == 0 || frame[9] != 0 || frame[15] != 0
+             {
+                 return Err("Unexpected GFX playback layout".into());

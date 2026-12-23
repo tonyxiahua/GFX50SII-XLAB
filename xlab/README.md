@@ -64,6 +64,70 @@ python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --package out/some-build.zip --
 
 没有验证过：`FFINIT.BIN` 的行为（内存初始化、读卡、CRC）、真机冷启动、任何改过的包在真机上的表现。模拟器从已装入的程序开始，不执行加载器。
 
+## R23 Video V1.3 UHD 4K
+
+[试录说明](../docs/R23-UHD.md) · [模拟与反例](../mac-emulator/examples/movie-r23-uhd.json)。仅用内置盘的新目录。本地输入为 2.12 DAT 和 R23 RC1 ZIP。需要 LLVM、LLD、Rust、CMake、Ninja、Python 3.9+、Unicorn、FFmpeg 及其开发库、pkg-config 和 Swift。已有固定仓库、子模块和 Cargo 缓存时为第一条命令增加 `--offline --source mac-emulator/build/reference`。
+
+```sh
+python3 -IB mac-emulator/build.py --uhd --out out/movie-uhd
+pkg=out/GFX50SII-212-R23-Video-V1.3-4K.zip
+python3 -IB xlab/video/build.py --uhd --build out/movie-uhd --out "$pkg"
+python3 -IB tools/check_card.py --video-uhd "$pkg"
+.venv/bin/python -IB xlab/loader_check.py "$pkg" --against input/r23/GFX50SII-2.12-R23-800T-RC1.zip
+.venv/bin/python -IB -m unittest discover -s xlab/tests -v
+python3 -IB xlab/video/check_menu.py --uhd --package "$pkg" --build out/movie-uhd --out out/check-4k
+```
+
+菜单复验可先指定 `--case uhd30 --case cancel-uhd --case selected`。保留截图后可追加 `--existing` 复核。检查整图摘要、程序包、模拟器版本、按键记录和各行文字。二进制版本不同时应另行核对来源和画面。
+
+```sh
+run_uhd_trial() {
+    local take="$1"
+    shift
+    python3 -IB xlab/video/replay.py --package "$pkg" --build out/movie-uhd \
+        --out "out/$take" --same-session --sound --reboot "$@"
+}
+run_uhd_trial uhd-30 --uhd 29.97
+run_uhd_trial uhd-25 --uhd 25 --play-delay-ms 1000
+run_uhd_trial uhd-24 --uhd 24
+run_uhd_trial uhd-2398 --uhd 23.98
+run_uhd_trial uhd-back --return-fhd --shutter-delay-ms 2000
+run_uhd_trial uhd-pair --uhd 29.97 --pair
+run_uhd_trial uhd-120 --uhd 29.97 --limit 120 --grain 144
+run_uhd_trial uhd-5 --uhd 29.97 --seconds 5 --limit 160 --grain 192 --settle-options
+run_uhd_trial uhd-10 --uhd 29.97 --seconds 10
+run_uhd_trial uhd-manual --uhd 29.97 --seconds 5 --manual --shutter-delay-ms 2000
+run_uhd_trial uhd-5-30 --uhd 29.97 --seconds 5 --settle-options --shutter-delay-ms 2000
+run_uhd_trial uhd-5-25 --uhd 25 --seconds 5 --settle-options --shutter-delay-ms 2000 --play-delay-ms 1000
+run_uhd_trial uhd-5-24 --uhd 24 --seconds 5 --settle-options --shutter-delay-ms 2000
+run_uhd_trial uhd-diagnostic --uhd 29.97 --policy dc --grain 3840 --shutter-delay-ms 1000
+python3 -IB xlab/video/replay.py --package "$pkg" --build out/movie-uhd --out out/uhd-reject \
+    --uhd 29.97 --reject-overflow --limit 160
+python3 -IB xlab/video/playback.py --package "$pkg" --build out/movie-uhd \
+    --movie out/uhd-30/DSCF0001.MOV --out out/uhd-pause --pause
+python3 -IB tools/check_r23_video.py --uhd --signal out/uhd-30/DSCF0001.MOV
+python3 -IB tools/check_playback.py --require-422 --require-audio out/uhd-30/DSCF0001.MOV
+swiftc -O mac-emulator/check_movie.swift -o out/check-4k-movie
+out/check-4k-movie 29.97 60 --size 3840x2160 --full-frame out/uhd-30/DSCF0001.MOV
+```
+
+- `--settle-options` 在第三页的每次 OK 前多停 2.5 个模拟秒。在 5 秒和 160 Mbps 组合去掉该参数，可复现停在菜单没有进入录像的反例。25P 去掉额外播放等待，可复现面板节奏异常。
+- 比对 AVFoundation 输出的 `v210 full SHA-256` 与 FFmpeg 报告的 `planar_sha256`。Swift 输出中的 `v210 planar SHA-256` 用于局部样本。中心诊断片要在 `--full-frame` 后追加 `--dc-decoded-sha256` 和 FFmpeg 解码摘要。`--require-422` 的全画面检查会拒绝该片。
+- `--reject-overflow` 的通过条件是明确拒绝且卡上没有 MOV。测试使用合成图案和音频，不访问实卡。4K 的实际传感器读出、卡速和硬件回放能力仍然未知。
+
+下面的 23.98P 五秒片和 29.97P 十秒压力片用于复现失败，逐条执行。前两条命令应以失败退出，检查对应目录的 `failure.json` 和已导出的 MOV。保持同一文件，导入新虚拟卡再比较模拟处理速度。默认冷启动速度的失败仍需保留。`--record-budget` 只是独立对照。
+
+```sh
+run_uhd_trial uhd-2398-long --uhd 23.98 --seconds 5 --settle-options --shutter-delay-ms 2000
+run_uhd_trial uhd-stress --uhd 29.97 --seconds 10 --grain 192 --limit 160
+for take in uhd-2398-long uhd-stress; do
+    python3 -IB xlab/video/playback.py --package "$pkg" --build out/movie-uhd \
+        --movie "out/$take/DSCF0001.MOV" --out "out/$take-import"
+    python3 -IB xlab/video/playback.py --package "$pkg" --build out/movie-uhd \
+        --movie "out/$take/DSCF0001.MOV" --out "out/$take-record-budget" --record-budget
+done
+```
+
 ## R23 Video V1.2F 与 V1.2
 
 先读[使用范围和失败样例](../docs/R23-PLAYBACK.md)。两份 ZIP 只能各自完整使用。构建前准备 2.12 DAT、RC1、LLVM 和 Python 的 Unicorn，输入位置与下方 V1.1 相同。保留原来的 `out/movie-arm` 构建。虚拟相机即时及冷启动回放另需 `pkg-config`、libavcodec、libavutil、ffmpeg、ffprobe。命令从源码根目录执行，所有输出须选择内置盘上的新路径。
@@ -80,7 +144,7 @@ python3 -IB tools/check_card.py --video-v1-2 "$wide"
 .venv/bin/python -IB xlab/loader_check.py "$wide" --against "$base"
 ```
 
-不选 `--fhd` 或 `--playback` 时，构建工具继续生成 V1.1。首次准备模拟器可按下节构建 `out/movie-arm`。模型可在有上游缓存时附加 `--offline --source mac-emulator/build/reference`。下列 `--sound` 包含 `--playback` 模型，录制来自合成信号，解码像素由 Mac 上的 libavcodec 提供。不要把模拟器放进启动包。
+不选 `--fhd`、`--playback` 或 `--uhd` 时，构建工具继续生成 V1.1。首次准备模拟器可按下节构建 `out/movie-arm`。模型可在有上游缓存时附加 `--offline --source mac-emulator/build/reference`。下列 `--sound` 包含 `--playback` 模型，录制来自合成信号，解码像素由 Mac 上的 libavcodec 提供。不要把模拟器放进启动包。
 
 ```sh
 model=out/movie-stereo

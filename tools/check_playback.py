@@ -100,15 +100,16 @@ def read_media(path, known):
         pcm.update(audio_stats(proc.stdout, pcm['channels'], pcm['samples_per_channel']))
         need(proc.wait() == 0, 'FFmpeg 全片解码出错。')
     item['pcm'] = pcm
-    if item['target_format'] or item['fhd_422']:
+    if item['target_format'] or item['fhd_422'] or item.get('uhd_422'):
         # Accept other 4:2:2 recorders without treating them as R23 files.
         # A matching R23 header must pass every packet and timecode check.
         avcc = subprocess.check_output(['ffprobe', '-v', 'error', *LOCAL_MOV,
                                         '-select_streams', 'V', '-show_data_hash', 'sha256',
                                         '-show_entries', 'stream=extradata_hash', '-of', 'json', path])
         digest = json.loads(avcc)['streams'][0].get('extradata_hash')
-        if digest in (r23.AVCC_HASH, r23.FHD_AVCC_HASH):
+        if digest in (r23.AVCC_HASH, r23.FHD_AVCC_HASH, *r23.UHD_AVCC.values()):
             item.update(r23.analyze_packets(path, item))
+            r23.identify_uhd_chart(path, item)
     item['camera_playback'] = 'unverified'
     need(movie.stamp(path) == before, '检查期间副本发生变化。')
     return item
@@ -185,20 +186,20 @@ def dual_pair(items):
                 master_minus_sd_ms=round(1000*(master['seconds']-sd['seconds']), 3))
 
 
-def field_pair(items, fhd):
+def field_pair(items, fhd, uhd=False):
     """A first field trial needs a real control, complete full-detail frames and PCM."""
     need(len(items) == 2, '首轮验收需要两段原片。')
     take = items[1]
-    if take.get('fhd_422' if fhd else 'target_format'):
+    if take.get('uhd_422' if uhd else 'fhd_422' if fhd else 'target_format'):
         need(take.get('slices') and 'peak_video_bytes' in take, '第二段不符合 R23 的编码头和画面布局。')
-    trial = r23.first_trial(items, fhd=fhd)
+    trial = r23.first_trial(items, fhd=fhd, uhd=uhd)
     notes = trial['findings']
     check_pair(items, ('对照', '试录'), notes)
     # The R23 start-time regression leaves exactly 160 muted stereo slots.
     # A field clip cannot tell us what was present at the microphone.
     if take['pcm'].get('leading_zero_samples') == [160, 160]:
         notes.append('试录开头两声道各有 160 个连续零值。请在开录前就有持续声音的条件下复查。')
-    if set(take.get('slices', {})) - {'EX'}:
+    if not uhd and set(take.get('slices', {})) - {'EX'}:
         notes.append('试录含中心预览。按全画面要求不通过。')
     return dict(files_ready=not notes, findings=notes, camera_playback='unverified',
                 source_verified=False, files=items)
@@ -216,6 +217,8 @@ def summary(item):
              f"全片解码通过，共 {item['frames']} 帧。{origin}",
              f"PCM {pcm['depth']} 位，{pcm['channels']} 声道，每声道 {pcm['samples_per_channel']} 个样本。" +
              ('含非零样本，仍需听检。' if pcm['non_silent'] else '整轨静音。')]
+    if 'simulator_chart' in item:
+        lines.append(r23.chart_summary(item['simulator_chart']))
     if 'peaks_dbfs' in pcm:
         peaks = ['静音' if x is None else f'{x:g} dBFS' for x in pcm['peaks_dbfs']]
         lines.append('各声道峰值为 ' + '、'.join(peaks) + '。')
@@ -250,7 +253,7 @@ def main():
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--require-422', action='store_true', help='Reject 4:2:0, 8-bit and center previews')
     parser.add_argument('--require-audio', action='store_true', help='Require signal on both of the first two PCM channels')
-    parser.add_argument('--trial', choices=('fhd', '2656', 'hdmi'),
+    parser.add_argument('--trial', choices=('fhd', '2656', 'uhd', 'hdmi'),
                         help='OFF then ON, 80 Mbps, 2 s, or FHD SD then HDMI at 29.97p')
     args = parser.parse_args()
     if args.trial and (len(args.files) != 2 or args.require_422 or args.require_audio):
@@ -275,7 +278,7 @@ def main():
                 if 'center' in item:
                     print(r23.center_summary(item['center']), flush=True)
     if args.trial:
-        report = dual_pair(items) if dual else field_pair(items, args.trial == 'fhd')
+        report = dual_pair(items) if dual else field_pair(items, args.trial == 'fhd', args.trial == 'uhd')
         if args.json:
             print(json.dumps(report, indent=2, ensure_ascii=False))
         elif dual and report['files_ready']:

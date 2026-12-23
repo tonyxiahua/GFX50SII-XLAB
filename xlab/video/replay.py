@@ -1,4 +1,4 @@
-"""Cold simulation from an actual R23 Video V1, V1.1 or V1.2 ZIP. No physical card is used."""
+"""Cold simulation from an actual R23 Video V1 through V1.3 ZIP. No physical card is used."""
 import argparse
 from collections import Counter
 from fractions import Fraction
@@ -27,12 +27,36 @@ need = pack.require
 LIMITS = (80, 120, 160)
 SECONDS = (2, 5, 10)
 POLICIES = ('auto', 'ex', 'dc')
+UHD = dict(zip((s[:-1] for s in video.UHD_RATES), inspect.movie.UHD_RATES))
+MODE_ROWS = (0x0289492c, 0x0289486c, 0x028947ac, 0x028946ec)
 
 
-def schedule(limit, seconds, policy, stock, pair, manual, delay=0):
+def schedule(limit, seconds, policy, stock, pair, manual, delay=0, *,
+             uhd=None, return_fhd=False, settle=False):
     need(0 <= delay <= 2000, "Use 0 to 2000 ms of shutter delay")
     actions, end = run.movie_ready()
-    if not stock:
+    if uhd or return_fhd:
+        # Original first-page Movie Mode. Up from FHD reaches the UHD
+        # group without scrolling through added controls on page three.
+        keys = 'o....r..' + 'u'*(4-list(UHD).index(uhd or '29.97')) + '..o........'
+        if return_fhd:
+            keys += 'r..dddd..o........'
+        elif (limit, seconds, policy) != (80, 2, 'ex'):
+            keys += 'd'*16+'..'
+            choices = (LIMITS.index(limit), SECONDS.index(seconds), int(policy == 'dc'))
+            for row, choice in enumerate(choices):
+                if not any(choices[row:]):
+                    break
+                if row:
+                    keys += 'd..'
+                if choice:
+                    # Give each popup two additional LCD/menu steps before OK.
+                    # Delaying the shutter has no effect on a missed confirmation.
+                    keys += 'r.'+'d'*choice+('..' if settle else '')+'o.......'
+        keys += 's'
+        actions.extend(run.buttons(keys, end+700, 1250))
+        end += len(keys)*1250+7400
+    elif not stock:
         values = [1, LIMITS.index(limit), SECONDS.index(seconds), POLICIES.index(policy)]
         keys = 'o....' + 'd'*16 + '...'
         for i, choice in enumerate(values):
@@ -66,15 +90,30 @@ def check_events(trace, opts, count):
     need(trace['cpu_backend'] == 'dynarmic' and len(trace['instructions']) == 4
          and min(trace['instructions']) > 0, 'Expected four running XP4 cores')
     if opts.stock:
+        if opts.return_fhd:
+            saved = [e['arguments'][1] for e in sorted(trace['watch_pcs'], key=lambda e:e['tick'])
+                     if e['pc'] == 0x88c098 and e['arguments'][0] == 0x407]
+            need(saved == [56, 65, 62, 59, 56, 56, 59, 62, 65, 56],
+                 f'Expected UHD selection followed by FHD confirmation, observed {saved}')
         previous = vpu.get('previous_movie', {})
         expected = count // (1 + int(opts.pair))
         need(vpu.get('encoded') == vpu.get('frames_seen') == expected and
              previous.get('encoded', 0) == previous.get('frames_seen', 0) ==
              (expected if opts.pair else 0), 'Wrong FHD baseline frame count')
+        if opts.return_fhd:
+            return dict(stock_frames=count, native_timing=saved, returned_to_fhd=True), []
         return dict(stock_frames=count), []
     warm = opts.same_session
     need(not trace.get('arm_writes') and (warm or not vpu.get('received')) and not vpu.get('encoded'),
          'Unexpected runtime patch, accelerator command or emulator codec')
+    if opts.uhd:
+        index = list(UHD).index(opts.uhd)
+        watched = sorted(trace['watch_pcs'], key=lambda e: e['tick'])
+        timing = [e['arguments'][1] for e in watched if e['pc'] == 0x88c098 and e['arguments'][0] == 0x407]
+        rows = [e['arguments'][3] for e in watched if e['pc'] == 0x2341040]
+        need(timing == [56, 65, 62, 59, 56][:5-index] and
+             rows == [MODE_ROWS[index]] * (1+int(opts.pair)),
+             f'Wrong native timing selection, preview IDs {timing}, recording rows {rows}')
     negative = opts.reject_overflow or opts.recover_overflow
     if negative:
         # The fixed EX chart cannot fit in 80M. Verify rejection before
@@ -86,7 +125,10 @@ def check_events(trace, opts, count):
         settings = [e for e in events if e['pc'] == 0x88c098]
         before = {e['arguments'][0]: e['arguments'][1] for e in settings
                   if attempts and e['tick'] < attempts[0]['tick']}
-        need(before.get(0x7f5) == before.get(0x7f8) == 1, 'EX was not selected')
+        if opts.uhd:
+            need(before.get(0x7f6, 0) == LIMITS.index(opts.limit), 'Wrong UHD packet budget')
+        else:
+            need(before.get(0x7f5) == before.get(0x7f8) == 1, 'EX was not selected')
         need(len(attempts) == 1+count and responses == [0xffffffff] + [0]*count and
              [e['arguments'][1] for e in endings] == ([1, 0] if count else [1]),
              'Unexpected overflow or fallback behavior')
@@ -96,6 +138,10 @@ def check_events(trace, opts, count):
                  'AUTO was not selected after the error')
         count += 1
     lines = trace['arm_lines']
+    if opts.uhd and negative:
+        # The producer can have one more frame in flight on overflow.
+        need(len(lines) in (1, 2), 'Unexpected UHD overflow queue')
+        count = len(lines)
     need(len(lines) == count and all(x.startswith('GFX SOURCE422 ') for x in lines),
          'Unexpected transport receipts or missing inputs')
     need([int(x.split()[2]) for x in lines] == list(range(count)), 'Non-contiguous RESZ inputs')
@@ -113,6 +159,8 @@ def check_events(trace, opts, count):
     geometry += [register(scaler, off) for off in (8, 0x14, 0x18, 0xe4)]
     expected = ([0x0437077f, 6144, 0x111, 0x0437077f, 0x0437077f, 6144] if opts.fhd else
                 [0x05d50a7f, 7168, 0x111, 0x05d50a5f, 0x05d50a61, 7168])
+    if opts.uhd:
+        expected = [0x086f0eff, 10240, 0x111, 0x086f0eff, 0x086f0eff, 10240]
     if warm:
         need(geometry[:2] == expected[:2], 'Wrong MOVDC geometry')
     else:
@@ -120,6 +168,9 @@ def check_events(trace, opts, count):
     events = sorted(trace['watch_pcs'], key=lambda row: row['tick'])
     select = lambda pc: [x for x in events if x['pc'] == pc]
     submitted, completed = select(0x2341254), select(0x2341258)
+    if negative and opts.uhd:
+        return dict(submitted=1, rejected=1, aborted=1, recovered=0, resize_jobs=count,
+                    runtime_patches=0, vpu_commands=0, native_timing=timing), []
     if negative:
         return dict(submitted=count, rejected=1, aborted=1, recovered=count-1, resize_jobs=count,
                     runtime_patches=0, vpu_commands=0), hashes[1:]
@@ -130,12 +181,16 @@ def check_events(trace, opts, count):
          all(x['arguments'][1] == 0 for x in select(0x233e0a4)), 'Teardown mismatch')
     settings = {x['arguments'][0]: x['arguments'][1] for x in select(0x88c098)}
     actual = [settings.get(k, 0) for k in range(0x7f5, 0x7f9)]
-    need(actual == [1, LIMITS.index(opts.limit), SECONDS.index(opts.seconds), POLICIES.index(opts.policy)],
+    expected = ([0, LIMITS.index(opts.limit), SECONDS.index(opts.seconds), int(opts.policy == 'dc')] if opts.uhd else
+                [1, LIMITS.index(opts.limit), SECONDS.index(opts.seconds), POLICIES.index(opts.policy)])
+    need(actual == expected,
          'Button sequence did not select the requested menu values')
     times = [(b['tick'] - a['tick']) / 54000 for a, b in zip(submitted, completed)]
     need(min(times) > 0, 'Overlapping submission clocks')
     signal = dict(submitted=len(times), min_ms=round(min(times), 3), max_ms=round(max(times), 3),
                   resize_jobs=count, runtime_patches=0, menu=actual)
+    if opts.uhd:
+        signal.update(native_timing=timing, rate_rows=rows, input_fps=opts.uhd)
     if warm:
         finish = select(0x233e0a4)[-1]['tick']
         need(vpu.get('decoded') and int(trace['display'][0][0]) > finish,
@@ -239,7 +294,9 @@ def decode(path, report, hashes, opts, refs, modes):
     if opts.stock:
         need(report['fhd_baseline'], 'Stock setting is not the 8-bit FHD reference')
         return
-    need(report['fhd_422' if opts.fhd else 'target_format'] and report['first_keyframe'],
+    if opts.uhd:
+        need(Fraction(report['fps']) == UHD[opts.uhd], 'MOV and selected clock differ')
+    need(report['uhd_422' if opts.uhd else 'fhd_422' if opts.fhd else 'target_format'] and report['first_keyframe'],
          'Recording does not match the target')
     counts = Counter(report['slices'])
     if opts.policy == 'ex':
@@ -250,6 +307,10 @@ def decode(path, report, hashes, opts, refs, modes):
         retained(path, report, hashes, refs, modes)
         if 'EX' in counts and len(counts) == 1:
             first, last = chart_numbers(path, report['frames'], report['width'], report['height'])
+            if opts.uhd:
+                marker = report.get('simulator_chart')
+                need(marker and marker['first_phase'] == first % 2,
+                     'The exact 10-bit 4:2:2 reference tile disagrees with the chart number')
             report.update(first_dma_id=first, last_dma_id=last)
         return
     if set(counts) == {'EX'}:
@@ -271,14 +332,16 @@ def replay(opts):
     build, out, zipfile = map(pack.local_path, (opts.build, opts.out, opts.package))
     need(not out.exists() and not opts.out.is_symlink(), 'Use a new output directory')
     modern = opts.fhd or opts.grain >= 1920 or opts.same_session or opts.reboot
-    exe, receipt = run.check_build(build, 'sound' if opts.sound else 'playback' if modern else 'armgrain')
+    exe, receipt = run.check_build(build, 'uhd' if opts.uhd or opts.return_fhd else 'sound' if opts.sound else 'playback' if modern else 'armgrain')
     pkg = pack.Package.load(zipfile)
     need(zipfile.is_file(), 'Use the actual ZIP')
     digest = pack.sha(zipfile.read_bytes())
     initial = 'ex' if opts.recover_overflow else opts.policy
     actions, at, length = schedule(opts.limit, opts.seconds, initial, opts.stock,
-                                   opts.pair, opts.manual, opts.shutter_delay_ms)
-    takes, expected = 1+int(opts.pair), 60 if opts.manual else opts.seconds*30
+                                   opts.pair, opts.manual, opts.shutter_delay_ms,
+                                   uhd=opts.uhd, return_fhd=opts.return_fhd, settle=opts.settle_options)
+    fps = round(UHD[opts.uhd]) if opts.uhd else 30
+    takes, expected = 1+int(opts.pair), (2 if opts.manual else opts.seconds)*fps
     if opts.same_session:
         import playback
         # Skip the post-take menu visit. Press PLAY on the just-written
@@ -289,7 +352,7 @@ def replay(opts):
         else:
             opening = length-9800
             actions = [a for a in actions if a['at_ms'] < length-11250]
-        more, start, length = playback.buttons(opts.seconds, False, False, play=opening)
+        more, start, length = playback.buttons(2 if opts.manual else opts.seconds, False, False, play=opening)
         actions.extend(more)
     if opts.reject_overflow or opts.recover_overflow:
         # The first OK dismisses the native write-error prompt. Ask for
@@ -323,6 +386,8 @@ def replay(opts):
         cli = [exe, 'boot', '--camera', d / 'camera.json', '--cpu-backend', 'dynarmic',
                '--seconds', str(length/1000), '--wall-seconds', '1200', '--screenshot',
                out / 'screen.png', '--save-card', card, '--actions', json.dumps(actions)]
+        if opts.return_fhd:
+            cli += ['--watch-pcs', '0x88c098']
         if not opts.stock:
             if not opts.same_session:
                 # The isolated recording fixture requires an empty edit list.
@@ -332,7 +397,9 @@ def replay(opts):
             cli += ['--watch-pcs',
                     '0x2341040,0x2341254,0x2341258,0x233df78,0x233e0a4,0x88c098']
             env.update(GFX50S2_FRAME_ID='1', GFX50S2_MOVIE_AT_MS=str(at), GFX50S2_ARM422='1')
-            if opts.fhd:
+            if opts.uhd:
+                env.update(GFX50S2_MOVIE_SIZE='3840x2160', GFX50S2_UHD_RATE=opts.uhd)
+            elif opts.fhd:
                 env.update(GFX50S2_FHD422='1')
             else:
                 env.update(GFX50S2_MOVIE_SIZE='2656x1494')
@@ -343,10 +410,25 @@ def replay(opts):
             trace = playback.run_guest(cli, d, env, playback.build_decoder(d))
         else:
             trace = run.replay(cli, d, env, timeout=1250)
-        signals, hashes = check_events(trace, opts, takes*expected)
+        try:
+            signals, hashes = check_events(trace, opts, takes*expected)
+        except ValueError as error:
+            if opts.uhd or opts.return_fhd:
+                events = sorted(trace.get('watch_pcs', ()), key=lambda item: item['tick'])
+                controls = [e['arguments'][:2] for e in events if e['pc'] == 0x88c098 and
+                            e['arguments'][0] in (0x407, 0x7f6, 0x7f7, 0x7f8)]
+                failure = dict(hardware_verified=False, passed=False, error=str(error),
+                               stage='record_events', emulator=receipt, zip_sha256=digest,
+                               controls=controls, recording_rows=sum(e['pc'] == 0x2341040 for e in events),
+                               settled=opts.settle_options, shutter_delay_ms=opts.shutter_delay_ms)
+                (out/'failure.json').write_text(json.dumps(failure, indent=2, sort_keys=True)+'\n')
+            raise
+        if opts.uhd:
+            signals['option_settle_ms'] = 2500 if opts.settle_options else 0
         refs = trace.get('centers', [])
         pins = json.loads((ROOT/'mac-emulator/pin.json').read_bytes())
-        if not opts.stock and receipt['patch'] in (pins['playback_patch_sha256'], pins['sound_patch_sha256']):
+        if not opts.stock and receipt['patch'] in (pins['playback_patch_sha256'], pins['sound_patch_sha256'],
+                                                      pins['uhd_patch_sha256']):
             need(len(refs) == signals['resize_jobs'], 'Missing input center proofs')
             if opts.recover_overflow:
                 refs = refs[1:]
@@ -411,7 +493,8 @@ def replay(opts):
             import playback
             for index, (_, report) in enumerate(entries):
                 try:
-                    report['reopened_card'] = playback.reopen(exe, d, out, entries, index, opts.sound)
+                    report['reopened_card'] = playback.reopen(
+                        exe, d, out, entries, index, opts.sound, lead_ms=opts.play_delay_ms)
                 except ValueError as err:
                     failure = dict(hardware_verified=False, passed=False, error=str(err),
                                    stage='raw_card_replay', emulator=receipt,
@@ -452,7 +535,9 @@ def main():
     parser.add_argument('--seconds', type=int, choices=SECONDS, default=2)
     parser.add_argument('--policy', choices=POLICIES, default='auto')
     parser.add_argument('--fhd', action='store_true', help='Use the FHD V1.2F package')
-    parser.add_argument('--grain', type=int, choices=(0, 48, 96, 144, 192, 240, 1920, 2656), default=0)
+    parser.add_argument('--uhd', choices=tuple(UHD), help='Use V1.3 and select this UHD movie rate')
+    parser.add_argument('--return-fhd', action='store_true', help='Select UHD and then return to 1080/29.97P')
+    parser.add_argument('--grain', type=int, choices=(0, 48, 96, 144, 192, 240, 1920, 2656, 3840), default=0)
     parser.add_argument('--stock', action='store_true', help='Leave the new setting OFF')
     parser.add_argument('--sound', action='store_true',
                         help='Verify stereo test input during same-session playback')
@@ -463,6 +548,10 @@ def main():
     parser.add_argument('--pair', action='store_true')
     parser.add_argument('--shutter-delay-ms', type=int, default=0,
                         help='Vary the first shutter time without moving the menu or source start (0..2000)')
+    parser.add_argument('--settle-options', action='store_true',
+                        help='Wait an extra 2500 ms before confirming each UHD page-three selection')
+    parser.add_argument('--play-delay-ms', type=int, default=0,
+                        help='Extra time at the cover before cold PLAY (0..3000 ms)')
     parser.add_argument('--manual', action='store_true', help='Press stop after 2 s with a longer limit')
     overflow = parser.add_mutually_exclusive_group()
     overflow.add_argument('--reject-overflow', action='store_true',
@@ -470,16 +559,35 @@ def main():
     overflow.add_argument('--recover-overflow', action='store_true',
                           help='Reject EX, use the menu to select AUTO and record in the same boot')
     opts = parser.parse_args()
+    need(not opts.settle_options or (opts.uhd and
+         (opts.limit != 80 or opts.seconds != 2 or opts.policy == 'dc')),
+         'Use --settle-options with UHD page-three settings')
+    need(0 <= opts.play_delay_ms <= 3000 and (not opts.play_delay_ms or opts.reboot),
+         'Use 0..3000 ms of extra PLAY delay with --reboot')
     need(not opts.reboot or not (opts.reject_overflow or opts.recover_overflow),
          'Use ordinary completed takes for raw card replay')
     need(not opts.sound or opts.same_session, 'Use --sound with --same-session')
     need(not opts.same_session or not opts.pair or opts.reboot,
          'Use --reboot to check both titles after same-session playback of the latest')
-    need(not opts.same_session or not (opts.manual or
+    need(not opts.same_session or not ((opts.manual and not opts.uhd) or
                                        opts.reject_overflow or opts.recover_overflow),
-         'Use automatic stops or the OFF control for same-session playback')
-    need(opts.grain < 1920 or opts.grain == (1920 if opts.fhd else 2656), 'Wrong full texture width')
-    if opts.reject_overflow or opts.recover_overflow:
+         'Use completed automatic, UHD manual or OFF takes for same-session playback')
+    need(sum(map(bool, (opts.uhd, opts.fhd, opts.return_fhd))) <= 1, 'Choose one movie package')
+    if opts.return_fhd:
+        opts.stock = True
+    if opts.uhd:
+        need(not opts.stock and not opts.recover_overflow,
+             'UHD selects full frame or an explicit diagnostic')
+        if opts.policy != 'dc':
+            opts.policy = 'ex'
+    need(opts.grain < 1920 or opts.grain == (3840 if opts.uhd else 1920 if opts.fhd else 2656),
+         'Wrong full texture width')
+    if opts.uhd and opts.reject_overflow:
+        need(opts.policy == 'ex' and not opts.manual and not opts.pair and opts.seconds == 2
+             and opts.grain in (0, 3840),
+             'Use the full texture for the UHD overflow check')
+        opts.grain = 3840
+    elif opts.reject_overflow or opts.recover_overflow:
         need(not opts.stock and not opts.manual and not opts.pair and opts.limit == 80
              and opts.seconds == 2 and opts.grain in (0, 240) and opts.policy in ('auto', 'ex'),
              'Use the default settings with --reject-overflow')

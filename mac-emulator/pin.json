@@ -75,5 +75,12 @@
   "sound_files": {
     "crates/emulator-xp4-storage/src/storage.rs": "23d3c8f0b0a99431cbd766ef44730a3057a50309c112e78551aa34658dc9963b",
     "crates/emulator-xp4-storage/src/dotlcd.rs": "15409aab10b6422d7fdbaee5f117a8de84806a6b244fe4645254c3e7a507cb3c"
+  },
+  "uhd_patch_sha256": "775accd7117a5f220f030c08b7333951a3c5f93ca23fe5b045923e17685908df",
+  "uhd_files": {
+    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "e85a685c0a2588e7721eb4164f6d0c85a7acd8daccfe52db3063f1c2f0ce2b65",
+    "crates/emulator-xp4-board/src/catalog.rs": "4ad3714b15d513d2fddc110547071595d86c37d93f6537feb40d90ca6696d444",
+    "crates/emulator-xp4-display/src/movdc.rs": "a7857b4417fe9ae1f5171c0656068d0d6d535f1c0f4d17ed701ec0809f5accb9",
+    "crates/emulator-xp4-video/src/mali_v61.rs": "a0d2309243dad9747a72e11cb6cfbfafebe0ebae477af99c96a6e8c2de47e66e"
   }
 }
