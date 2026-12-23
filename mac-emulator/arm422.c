@@ -260,6 +260,22 @@ INLINE int same16(const u32 *a, const u32 *b, unsigned x) {
 #endif
 }
 
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+/* changed_rows covers all three blocks, including the two boundary
+ * words. Compare only the start of each distinct run to the predictor. */
+INLINE int vertical_changes(const u32 *src, unsigned x, unsigned y, u32 changes) {
+    if (!y) return 0;
+    unsigned start = (x * 2) / 3, stop = ((x + 16) * 2 + 2) / 3;
+    const u32 *above = line(src, y - 1);
+    for (; changes; changes &= changes - 1) {
+        const u32 *row = line(src, y + __builtin_ctz(changes));
+        if (same16(row, above, x)) continue;
+        for (unsigned i = start; i < stop; ++i)
+            if (row[i] != above[i]) return 0;
+    }
+    return 1;
+}
+#else
 INLINE int vertical(const u32 *src, unsigned x, unsigned y) {
     if (!y) return 0;
     unsigned start = (x * 2) / 3, stop = ((x + 16) * 2 + 2) / 3;
@@ -272,6 +288,8 @@ INLINE int vertical(const u32 *src, unsigned x, unsigned y) {
     }
     return 1;
 }
+
+#endif
 
 /* A constant Cb/Y/Cr/Y pair repeats every four packed words (a,b,c,d).
  * The predictor supplies the first one or two samples before the block.
@@ -389,10 +407,28 @@ INLINE unsigned raw_pcm(u8 *start, const u32 *src, unsigned x, unsigned y, u32 c
         default: slow = row_payload(row+first, 0, luma, cb, cr); break;
         }
         if (slow) return 0;
-        for (unsigned k = 1; k < end-j; k++) {
-            __builtin_memcpy_inline(luma + 20*k, luma, 20);
-            __builtin_memcpy_inline(cb + 10*k, cb, 10);
-            __builtin_memcpy_inline(cr + 10*k, cr, 10);
+        /* The entire 640-byte target is on one page. Load 20 Y and
+         * 10 bytes of each chroma plane once, then repeat exact lanes. */
+        unsigned count = end-j-1;
+        if (count) {
+            __asm__ volatile(
+                "vld1.8 {d0,d1}, [%[y]]!\n"
+                "vld1.32 {d2[0]}, [%[y]]!\n"
+                "vld1.8 {d3}, [%[u]]!\n"
+                "vld1.16 {d4[0]}, [%[u]]!\n"
+                "vld1.8 {d5}, [%[v]]!\n"
+                "vld1.16 {d6[0]}, [%[v]]!\n"
+                "1:\n"
+                "vst1.8 {d0,d1}, [%[y]]!\n"
+                "vst1.32 {d2[0]}, [%[y]]!\n"
+                "vst1.8 {d3}, [%[u]]!\n"
+                "vst1.16 {d4[0]}, [%[u]]!\n"
+                "vst1.8 {d5}, [%[v]]!\n"
+                "vst1.16 {d6[0]}, [%[v]]!\n"
+                "subs %[n],%[n],#1\n"
+                "bne 1b\n"
+                : [y] "+&r"(luma), [u] "+&r"(cb), [v] "+&r"(cr), [n] "+&r"(count)
+                : : "cc", "memory", "q0", "q1", "q2", "q3");
         }
     }
     return 1;
@@ -408,6 +444,7 @@ SHARED void pcm(Bits *b, const u32 *src, unsigned x, unsigned y, u32 changes) {
         if (crossing) {
             u8 *from = b->scratch, *to = b->p;
             while ((uintptr_t)to & 3) *(volatile u8 *)to++ = *from++;
+#pragma clang loop unroll_count(8)
             while (to <= b->p + 636) {
                 __builtin_memcpy_inline(to, from, 4);
                 from += 4;
@@ -538,16 +575,17 @@ u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
             }
 #endif
 #endif
-            int v = col < run || vertical(src, x, y);
 #if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+            if (col >= run && !changes) changes = changed_rows(src, col, y);
+            int v = col < run || vertical_changes(src, x, y, changes);
             int pred = v;
             if (!v) {
-                if (!changes) changes = changed_rows(src, col, y);
                 pred = x != 0;
                 for (u32 rows = changes; pred && rows; rows &= rows-1)
                     pred = horizontal_row(line(src, y + __builtin_ctz(rows)), x);
             }
 #else
+            int v = col < run || vertical(src, x, y);
             int pred = v || horizontal(src, x, y);
 #endif
             if (pred) {

@@ -16,7 +16,7 @@ FIELDS = ('stream=index,codec_name,width,height,pix_fmt,field_order,time_base,av
           'frame=stream_index,key_frame,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
 RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422',
            'movie-r23-video', 'movie-r23-menu', 'movie-r23-playback', 'movie-r23-uhd',
-           'movie-r23-sixty')
+           'movie-r23-sixty-initial', 'movie-r23-sixty')
 
 
 def need(ok, message):
@@ -35,7 +35,7 @@ def simulator_hashes():
         report = json.loads(path.read_bytes())
         if name == 'movie-r23-video':
             known.add(report['overflow']['recovery']['movie']['sha256'])
-        if name in ('movie-r23-uhd', 'movie-r23-sixty'):
+        if name in ('movie-r23-uhd', 'movie-r23-sixty-initial', 'movie-r23-sixty'):
             known.update(report['other_simulator_sha256'])
         if name == 'movie-r23-playback':
             known.update(item['sha256'] for item in report.get('stress', {}).values())

@@ -9,19 +9,18 @@
 /* Count complete 48-pixel matches without re-entering the C entropy
  * writer for every three blocks. Stop before the first differing group. */
 INLINE unsigned vertical_run(const u32 *src, unsigned col, unsigned y, unsigned columns) {
-    u32 count = 0;
+    extern u32 match_bands(const u32 *, u32, u32);
+    u32 pitch = FRAME_PITCH;
+    return match_bands(src + (y-1)*pitch + col/3*32, pitch*4, (columns-col)/3);
+}
 #else
 INLINE int same48(const u32 *src, unsigned col, unsigned y) {
-#endif
     uintptr_t p = (uintptr_t)(src + (y - 1) * FRAME_PITCH + col / 3 * 32);
     u32 orig, diff;
     __asm__ volatile(
         "vmrs %[orig],fpscr\n"
         "bic %[diff],%[orig],#0x8000000\n"
         "vmsr fpscr,%[diff]\n"
-#ifdef XLAB_VIDEO_SIXTY
-        "1:\n"
-#endif
         "mov %[diff],%[p]\n"
         "vldmia %[p],{d0-d15}\n"
         ".rept 8\n"
@@ -55,34 +54,15 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
         "vqsub.u32 q5,q5,q13\n"
         "vqsub.u32 q6,q6,q14\n"
         "vqsub.u32 q7,q7,q15\n"
-#ifdef XLAB_VIDEO_SIXTY
-        "add %[p],%[diff],#128\n"
         "vmrs %[diff],fpscr\n"
-        "tst %[diff],#0x8000000\n"
-        "bne 2f\n"
-        "add %[count],%[count],#3\n"
-        "cmp %[count],%[remaining]\n"
-        "blo 1b\n"
-        "2:\n"
-#else
-        "vmrs %[diff],fpscr\n"
-#endif
         "vmsr fpscr,%[orig]\n"
         : [p] "+&r"(p), [orig] "=&r"(orig), [diff] "=&r"(diff)
-#ifdef XLAB_VIDEO_SIXTY
-        , [count] "+&r"(count)
-        : [pitch] "r"(FRAME_PITCH * 4), [remaining] "r"(columns - col)
-#else
         : [pitch] "I"(PITCH * 4)
-#endif
         : "cc", "memory", "q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9",
           "q10", "q11", "q12", "q13", "q14", "q15");
-#ifdef XLAB_VIDEO_SIXTY
-    return count;
-#else
     return !(diff & (1u << 27));
-#endif
 }
+#endif
 
 #ifdef XLAB_VIDEO_SIXTY
 /* A run begins at a group of three and contains at least three bytes.

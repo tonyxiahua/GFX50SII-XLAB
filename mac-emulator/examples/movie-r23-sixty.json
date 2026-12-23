@@ -2,268 +2,25 @@
   "body": "GFX50S II",
   "build": {
     "capacity": 197028,
-    "code_bytes": 20856,
-    "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+    "code_bytes": 21132,
+    "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
     "edits": 135,
     "files": {
-      "FFBOOT.BIN": "979f8ab2062a6fc5e0a2e9b7c544e156e38e0a8c6f8274d156667d501423ac62",
-      "FFINIT.BIN": "eedfc2aee333bf9c47b13c2350c743957a9f0da18d05c7de1dfc102456d74268",
+      "FFBOOT.BIN": "a10453e392aa4c4197eade37e5ed692a662e8b5c6145e7d2779a717303e7d913",
+      "FFINIT.BIN": "86373d44c8e6d7f51548aaa49dac80c638fa0fa7fce1468ae93096f69e7b7190",
       "FFMOD.CFG": "bbfc65b4f327493d80a508da99215d6ea8f4618cc269d7c3a7ef1f8d914cb6ed"
     },
     "hardware_verified": false,
     "menu_bytes": 2526,
     "menu_sha256": "e1165501791977e11ce25cec1d8d06f5706f6da3a415b1471d2550a8b82352f9",
-    "packed_bytes": 194889,
-    "pool_bytes": 336932,
+    "packed_bytes": 195097,
+    "pool_bytes": 337208,
     "previous_pool_bytes": 304988,
     "records": 878,
-    "sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
+    "sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
   },
-  "cold_playback": {
-    "uhd60": {
-      "attempts": [
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 0,
-          "error": "Panel showed 118 pictures for 120 decoder submissions",
-          "missing": [
-            31,
-            109
-          ],
-          "panel": 118,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 500,
-          "error": "Panel showed 118 pictures for 120 decoder submissions",
-          "missing": [
-            31,
-            111
-          ],
-          "panel": 118,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 750,
-          "error": "Panel showed 119 pictures for 120 decoder submissions",
-          "missing": [
-            30
-          ],
-          "panel": 119,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 1000,
-          "error": "Panel showed 119 pictures for 120 decoder submissions",
-          "missing": [
-            111
-          ],
-          "panel": 119,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 1500,
-          "error": "Panel showed 118 pictures for 120 decoder submissions",
-          "missing": [
-            31,
-            111
-          ],
-          "panel": 118,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 2000,
-          "error": "Panel showed 118 pictures for 120 decoder submissions",
-          "missing": [
-            30,
-            110
-          ],
-          "panel": 118,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 2250,
-          "panel": 120,
-          "passed": true,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 2500,
-          "error": "Panel showed 119 pictures for 120 decoder submissions",
-          "missing": [
-            31
-          ],
-          "panel": 119,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        {
-          "budget": 1,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 3000,
-          "error": "Panel showed 118 pictures for 120 decoder submissions",
-          "missing": [
-            31,
-            112
-          ],
-          "panel": 118,
-          "passed": false,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        }
-      ],
-      "same_virtual_card": true,
-      "sha256": "f3de77b7635d1848253efdc7a10e083f4a5aa7442b1def240bb5cda1f9bf0da2"
-    },
-    "uhd60-record-budget": {
-      "attempts": [
-        {
-          "budget": 4,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 0,
-          "panel": 120,
-          "passed": true,
-          "screen_sha256": "d84d577cdb4819d0ed1b85a7920a05486f985e1acc7896bcb46d2f27da852763"
-        },
-        {
-          "budget": 4,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 750,
-          "panel": 120,
-          "passed": true,
-          "screen_sha256": "d84d577cdb4819d0ed1b85a7920a05486f985e1acc7896bcb46d2f27da852763"
-        },
-        {
-          "budget": 4,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 2250,
-          "panel": 120,
-          "passed": true,
-          "screen_sha256": "d84d577cdb4819d0ed1b85a7920a05486f985e1acc7896bcb46d2f27da852763"
-        },
-        {
-          "budget": 4,
-          "compressed_match": true,
-          "decoded": 120,
-          "delay_ms": 3000,
-          "panel": 120,
-          "passed": true,
-          "screen_sha256": "d84d577cdb4819d0ed1b85a7920a05486f985e1acc7896bcb46d2f27da852763"
-        }
-      ],
-      "same_virtual_card": true,
-      "sha256": "f3de77b7635d1848253efdc7a10e083f4a5aa7442b1def240bb5cda1f9bf0da2"
-    }
-  },
-  "cpu_comparison": {
-    "fast-10s": {
-      "captured_sources": 600,
-      "close_status": [
-        0
-      ],
-      "completed": 600,
-      "cpu_budget": 8,
-      "decoded_or_reported_frames": 600,
-      "duration_s": 10.0,
-      "hardware_verified": false,
-      "mean_ms": 7.367,
-      "movie_sha256": "61e3731dac13245905832e28a7f9d8ba642c12e83041db56c9c95d2119fe56bd",
-      "native_limits": [
-        600
-      ],
-      "panel_frames": 600,
-      "passed": true,
-      "peak_ms": 7.685,
-      "requested_frames": 600,
-      "resizes": 600,
-      "shutter_delay_ms": 1500,
-      "submitted": 600,
-      "write_settle_ms": 0,
-      "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
-    },
-    "fast-5s": {
-      "captured_sources": 300,
-      "close_status": [
-        0
-      ],
-      "completed": 300,
-      "cpu_budget": 8,
-      "decoded_or_reported_frames": 300,
-      "duration_s": 5.0,
-      "hardware_verified": false,
-      "mean_ms": 7.319,
-      "movie_sha256": "1f9e85f84338bc66d3a9a3ddfd97e2051c5d859635dbf77523a18aee9763efde",
-      "native_limits": [],
-      "panel_frames": 300,
-      "passed": true,
-      "peak_ms": 7.743,
-      "requested_frames": 300,
-      "resizes": 300,
-      "shutter_delay_ms": 137,
-      "submitted": 300,
-      "write_settle_ms": 0,
-      "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
-    },
-    "fast-5s-leading-silence": {
-      "captured_sources": 300,
-      "close_status": [
-        0
-      ],
-      "completed": 300,
-      "cpu_budget": 8,
-      "decoded_or_reported_frames": 300,
-      "duration_s": 5.0,
-      "error": "Unexpected leading silence: 160 samples/channel",
-      "hardware_verified": false,
-      "leading_zeros_per_channel": 160,
-      "mean_ms": 7.353,
-      "movie_sha256": "46aaefdb6f47531ad8067ded7da5618dee72da78b18f92ec5d3195bace7452a4",
-      "native_limits": [
-        300
-      ],
-      "panel_frames": 300,
-      "passed": false,
-      "peak_ms": 7.753,
-      "requested_frames": 300,
-      "resizes": 300,
-      "shutter_delay_ms": 1500,
-      "submitted": 300,
-      "write_settle_ms": 0,
-      "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
-    },
-    "normal-10s": {
+  "comparisons": {
+    "initial-10s": {
       "captured_sources": null,
       "close_status": [
         0
@@ -284,12 +41,10 @@
       "peak_ms": 16.088,
       "requested_frames": 600,
       "resizes": 363,
-      "shutter_delay_ms": 1500,
       "submitted": 362,
-      "write_settle_ms": 0,
       "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
     },
-    "normal-5s-extra-wait": {
+    "initial-5s": {
       "captured_sources": 300,
       "close_status": [
         0
@@ -308,582 +63,96 @@
       "peak_ms": 16.192,
       "requested_frames": 300,
       "resizes": 302,
-      "shutter_delay_ms": 1500,
       "submitted": 301,
-      "write_settle_ms": 5000,
       "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
+    },
+    "intermediate-10s": {
+      "captured_sources": null,
+      "close_status": [
+        0
+      ],
+      "completed": 360,
+      "cpu_budget": 4,
+      "decoded_or_reported_frames": 360,
+      "duration_s": 6.0,
+      "error": "Take 1 closed early: 360 submissions, 361 resizes, 600 frames requested. Check the saved MOV for the muxed length.",
+      "hardware_verified": false,
+      "mean_ms": 14.505,
+      "movie_sha256": "47c824e812de9962a3470464fcf07f42751e5574080a4b7736b7f2b09caf703a",
+      "native_limits": [],
+      "note": "Horizontal pointer writeback only, before the row reuse and PCM copy improvements.",
+      "panel_frames": null,
+      "passed": false,
+      "peak_ms": 15.522,
+      "requested_frames": 600,
+      "resizes": 361,
+      "submitted": 360,
+      "zip_sha256": "513875b0d580e1396ed06239376c88e28e34c443131c3e0c5b23957bd2df5ce1"
+    },
+    "optimized-10s": {
+      "captured_sources": 600,
+      "close_status": [
+        0
+      ],
+      "completed": 600,
+      "cpu_budget": 4,
+      "decoded_or_reported_frames": 600,
+      "duration_s": 10.0,
+      "hardware_verified": false,
+      "mean_ms": 13.877,
+      "movie_sha256": "1403f8bb26ddf9818287df80126cf1716bab5f9be627e1d583706934eb2ed848",
+      "native_limits": [],
+      "panel_frames": 600,
+      "passed": true,
+      "peak_ms": 15.179,
+      "requested_frames": 600,
+      "resizes": 601,
+      "submitted": 600,
+      "zip_sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
+    },
+    "optimized-5s": {
+      "captured_sources": 300,
+      "close_status": [
+        0
+      ],
+      "completed": 300,
+      "cpu_budget": 4,
+      "decoded_or_reported_frames": 300,
+      "duration_s": 5.0,
+      "hardware_verified": false,
+      "mean_ms": 13.806,
+      "movie_sha256": "1645aa542e49fbf3ec7e9815f7d6ed01e2f1feb5c219d05c6277de15c29f4dcf",
+      "native_limits": [],
+      "panel_frames": 300,
+      "passed": true,
+      "peak_ms": 15.139,
+      "requested_frames": 300,
+      "resizes": 301,
+      "submitted": 300,
+      "zip_sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
     }
   },
-  "diagnostic_recordings": {
-    "uhd60-10s": {
-      "all_pixels_exact": true,
-      "capture": {
-        "capture_seconds": 10.0,
-        "first_capture_tick": 9942800395,
-        "last_capture_tick": 10481900395,
-        "max_irq_delay_ticks": 141,
-        "max_read_delay_ms": 12.733,
-        "movdc_interrupts": 600,
-        "source_fps": 60.0,
-        "source_hz": 54000000,
-        "source_period_ticks": 900000,
-        "unique_sources": 600
-      },
-      "center_samples_checked": 0,
-      "codec": "h264",
-      "constant_fps": true,
-      "fhd_422": false,
-      "fhd_baseline": false,
-      "first_dma_id": 742,
-      "first_keyframe": true,
-      "first_timecode": 0,
-      "fps": "60",
-      "frames": 600,
-      "height": 2160,
-      "last_dma_id": 1341,
-      "mac": {
-        "avfoundation_frames": 600,
-        "avplayer": {
-          "changed_samples": 599,
-          "duration": 10,
-          "first_pts": 0,
-          "largest_gap": 0.01667,
-          "last_pts": 9.98333,
-          "passed": true,
-          "reached_end": true,
-          "resumed_pts": 5.33333,
-          "sampled_frames": 600,
-          "seek_pts": 5,
-          "seek_resumed": true,
-          "stalls": 0,
-          "wall_seconds": 10.39713
-        },
-        "exact_seeks": 19
-      },
-      "pcm_samples": 480000,
-      "peak_video_bytes": 203716,
-      "pixel_format": "yuv422p10le",
-      "planar_sha256": "1db931f18810651b4390538264e8f1cdeaa85769ef4af57f2744ed4a875538e9",
-      "profile": "High 4:2:2 Intra",
-      "progressive": true,
-      "regular_2997": false,
-      "same_session": {
-        "audio_dma_blocks": 661,
-        "compressed_packets_matched": 600,
-        "cover_frames": 4,
-        "decode_span_s": 10.2063,
-        "display_sha256": "b98fd58d156d2b8191a565dee5128c757de3e8cf3642e2c6e0b2cf4051efdb4a",
-        "distinct_surfaces": 600,
-        "max_decode_gap_ms": 276.466,
-        "max_panel_gap_ms": 33.367,
-        "median_decode_ms": 16.683,
-        "median_panel_ms": 16.683,
-        "panel_frames": 600,
-        "panel_sha256": "cee6ff2db8f77e8c2b63900c20485e4af3c15856b473b4a51548fe9b9eb22079",
-        "panel_span_s": 10.01,
-        "pause_resume": false,
-        "played": 600,
-        "preview_frames": 4,
-        "returned_to_cover": true,
-        "scaler_jobs": 1220,
-        "scaler_matches": 600,
-        "sequence_sha256": "d421ac84cf14531b1a8ed6a999d415e790b0a269fa987b7f64aac486d39e14cb"
-      },
-      "seconds": 10.0,
-      "settings": {
-        "grain": 0,
-        "limit": 160,
-        "manual": false,
-        "policy": "ex",
-        "same_session_delay_ms": 1000,
-        "seconds": 10,
-        "shutter_delay_ms": 1500,
-        "stock": false
-      },
-      "sha256": "61e3731dac13245905832e28a7f9d8ba642c12e83041db56c9c95d2119fe56bd",
-      "signal": {
-        "cpu_budget": 8,
-        "doubled_cpu_budget": true,
-        "input_fps": "60",
-        "max_ms": 7.685,
-        "menu": [
-          0,
-          2,
-          2,
-          0
-        ],
-        "min_ms": 7.249,
-        "native_timing": [
-          56,
-          56,
-          65,
-          62,
-          59,
-          56,
-          56
-        ],
-        "option_settle_ms": 2500,
-        "playback_after_close": true,
-        "rate_rows": [
-          42551980
-        ],
-        "resize_jobs": 600,
-        "runtime_patches": 0,
-        "submitted": 600,
-        "total_scaler_jobs": 1220,
-        "total_vpu_commands": 1288,
-        "vpu_encoded": 0,
-        "windows": [
-          {
-            "draining": 0,
-            "first_resize": 0,
-            "first_submit": 0,
-            "pending_resize": 0,
-            "recorded": 600,
-            "resize_jobs": 600,
-            "submitted": 600
-          }
-        ]
-      },
-      "simulator_chart": {
-        "first_phase": 0,
-        "frames": 600,
-        "height": 32,
-        "left": 96,
-        "samples_checked": 3686400,
-        "top": 16,
-        "width": 96
-      },
-      "slices": {
-        "EX": 600
-      },
-      "source": "known_simulator",
-      "source_samples_checked": 9953280000,
-      "stereo": {
-        "input": "simulated stereo, 400/600 Hz",
-        "leading_zero_samples": 0,
-        "matched_mic_samples": 480000,
-        "mic_phase_mod_983040": 529320,
-        "monitor_silence_samples": 720,
-        "pcm_sha256": "c112c6b1de5562e50a3c604b05fa508be410d5d9b3301533b68c4b449737cb98",
-        "recorded_samples_per_channel": 480000,
-        "speaker_verified": false,
-        "tx_blocks": 660,
-        "tx_minus_first_scan_ms": 1.427,
-        "tx_samples_per_channel": 480000,
-        "tx_sha256": "c112c6b1de5562e50a3c604b05fa508be410d5d9b3301533b68c4b449737cb98"
-      },
-      "target_format": false,
-      "timecodes": 600,
-      "uhd_422": true,
-      "unique_pictures": 600,
-      "video_bps": 96397673,
-      "width": 3840
-    },
-    "uhd60-5s": {
-      "all_pixels_exact": true,
-      "capture": {
-        "capture_seconds": 5.0,
-        "first_capture_tick": 9801724507,
-        "last_capture_tick": 10070824507,
-        "max_irq_delay_ticks": 140,
-        "max_read_delay_ms": 12.537,
-        "movdc_interrupts": 300,
-        "source_fps": 60.0,
-        "source_hz": 54000000,
-        "source_period_ticks": 900000,
-        "unique_sources": 300
-      },
-      "center_samples_checked": 0,
-      "codec": "h264",
-      "constant_fps": true,
-      "fhd_422": false,
-      "fhd_baseline": false,
-      "first_dma_id": 742,
-      "first_keyframe": true,
-      "first_timecode": 0,
-      "fps": "60",
-      "frames": 300,
-      "height": 2160,
-      "last_dma_id": 1041,
-      "mac": {
-        "avfoundation_frames": 300,
-        "avplayer": {
-          "changed_samples": 299,
-          "duration": 5,
-          "first_pts": 0,
-          "largest_gap": 0.01667,
-          "last_pts": 4.98333,
-          "passed": true,
-          "reached_end": true,
-          "resumed_pts": 2.83333,
-          "sampled_frames": 300,
-          "seek_pts": 2.5,
-          "seek_resumed": true,
-          "stalls": 0,
-          "wall_seconds": 5.25899
-        },
-        "exact_seeks": 17
-      },
-      "pcm_samples": 240000,
-      "peak_video_bytes": 202435,
-      "pixel_format": "yuv422p10le",
-      "planar_sha256": "596fac4e436c0a50330ec215103bb5b1afe377779cd59ce2f2d4629f2f5ebb5c",
-      "profile": "High 4:2:2 Intra",
-      "progressive": true,
-      "regular_2997": false,
-      "same_session": {
-        "audio_dma_blocks": 331,
-        "compressed_packets_matched": 300,
-        "cover_frames": 4,
-        "decode_span_s": 5.2589,
-        "display_sha256": "ceeef0d1e63406fd2924e2bbff781475f15f2c30bbb9beecb6bdf56bae5a49a4",
-        "distinct_surfaces": 300,
-        "max_decode_gap_ms": 334.014,
-        "max_panel_gap_ms": 33.367,
-        "median_decode_ms": 16.683,
-        "median_panel_ms": 16.683,
-        "panel_frames": 300,
-        "panel_sha256": "b2fb99653b8858e47783a80f829fc552af8588abcafa5c505d9ce92055e15d4f",
-        "panel_span_s": 5.005,
-        "pause_resume": false,
-        "played": 300,
-        "preview_frames": 4,
-        "returned_to_cover": true,
-        "scaler_jobs": 620,
-        "scaler_matches": 300,
-        "sequence_sha256": "6c9d3ac558cc9cd6675d8ee1c65eddc3aa159345495616310832ac721e58c004"
-      },
-      "seconds": 5.0,
-      "settings": {
-        "grain": 0,
-        "limit": 160,
-        "manual": false,
-        "policy": "ex",
-        "same_session_delay_ms": 1000,
-        "seconds": 5,
-        "shutter_delay_ms": 137,
-        "stock": false
-      },
-      "sha256": "1f9e85f84338bc66d3a9a3ddfd97e2051c5d859635dbf77523a18aee9763efde",
-      "signal": {
-        "cpu_budget": 8,
-        "doubled_cpu_budget": true,
-        "input_fps": "60",
-        "max_ms": 7.743,
-        "menu": [
-          0,
-          2,
-          1,
-          0
-        ],
-        "min_ms": 7.244,
-        "native_timing": [
-          56,
-          56,
-          65,
-          62,
-          59,
-          56,
-          56
-        ],
-        "option_settle_ms": 2500,
-        "playback_after_close": true,
-        "rate_rows": [
-          42551980
-        ],
-        "resize_jobs": 300,
-        "runtime_patches": 0,
-        "submitted": 300,
-        "total_scaler_jobs": 620,
-        "total_vpu_commands": 688,
-        "vpu_encoded": 0,
-        "windows": [
-          {
-            "draining": 0,
-            "first_resize": 0,
-            "first_submit": 0,
-            "pending_resize": 0,
-            "recorded": 300,
-            "resize_jobs": 300,
-            "submitted": 300
-          }
-        ]
-      },
-      "simulator_chart": {
-        "first_phase": 0,
-        "frames": 300,
-        "height": 32,
-        "left": 96,
-        "samples_checked": 1843200,
-        "top": 16,
-        "width": 96
-      },
-      "slices": {
-        "EX": 300
-      },
-      "source": "known_simulator",
-      "source_samples_checked": 4976640000,
-      "stereo": {
-        "input": "simulated stereo, 400/600 Hz",
-        "leading_zero_samples": 0,
-        "matched_mic_samples": 240000,
-        "mic_phase_mod_983040": 403800,
-        "monitor_silence_samples": 720,
-        "pcm_sha256": "1295ecc838d4895eeb59f2809500394c5b7ec0bb399a91c03ec14e988a27bdce",
-        "recorded_samples_per_channel": 240000,
-        "speaker_verified": false,
-        "tx_blocks": 330,
-        "tx_minus_first_scan_ms": 1.42,
-        "tx_samples_per_channel": 240000,
-        "tx_sha256": "1295ecc838d4895eeb59f2809500394c5b7ec0bb399a91c03ec14e988a27bdce"
-      },
-      "target_format": false,
-      "timecodes": 300,
-      "uhd_422": true,
-      "unique_pictures": 300,
-      "video_bps": 96010708,
-      "width": 3840
-    }
-  },
-  "earlier_model": {
-    "emulator": {
-      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-      "executable": "d0954051ff9388d6fc4b7838af4550ed562cd615beacd3aff7ca9fa21cd889d0",
-      "patch": "3aefdb019291b85e944487b7101ec620b4983388e9ecab944b5e8c2eaba5cf81"
-    },
-    "failed_attempts": {
-      "stock-delay-0": {
-        "error": "Unexpected leading silence: 160 samples/channel",
-        "movie_sha256": "2a7f7bd551f708c076f9e082938e37a4c2622f5985441c1cdbdfed14ff4510eb",
-        "passed": false,
-        "shutter_delay_ms": 0,
-        "stereo": {
-          "input": "simulated stereo, 400/600 Hz",
-          "leading_zero_samples": 160,
-          "matched_mic_samples": 95936,
-          "mic_phase_mod_983040": 375160,
-          "monitor_silence_samples": 720,
-          "pcm_sha256": "7e29dc207b6af9df4a37601ba8bd96cfd4843c5492546542287a78224b19dfaf",
-          "recorded_samples_per_channel": 96096,
-          "speaker_verified": false,
-          "tx_blocks": 132,
-          "tx_minus_first_scan_ms": 7.851,
-          "tx_samples_per_channel": 96096,
-          "tx_sha256": "7e29dc207b6af9df4a37601ba8bd96cfd4843c5492546542287a78224b19dfaf"
-        }
-      },
-      "stock-delay-1500": {
-        "error": "Unexpected leading silence: 160 samples/channel",
-        "movie_sha256": "8989aac0b0d295d5f8d0435e9e25e32b0672dff0f8817dc06346922e699450de",
-        "passed": false,
-        "shutter_delay_ms": 1500,
-        "stereo": {
-          "input": "simulated stereo, 400/600 Hz",
-          "leading_zero_samples": 160,
-          "matched_mic_samples": 95936,
-          "mic_phase_mod_983040": 447400,
-          "monitor_silence_samples": 720,
-          "pcm_sha256": "4a3b0c3f9f00ca2fc71b26afb89bcff463ccac0622fad92e4303f8e4844e2279",
-          "recorded_samples_per_channel": 96096,
-          "speaker_verified": false,
-          "tx_blocks": 132,
-          "tx_minus_first_scan_ms": 7.997,
-          "tx_samples_per_channel": 96096,
-          "tx_sha256": "4a3b0c3f9f00ca2fc71b26afb89bcff463ccac0622fad92e4303f8e4844e2279"
-        }
-      },
-      "stock-delay-500": {
-        "error": "Unexpected leading silence: 160 samples/channel",
-        "movie_sha256": "dab17d9dba95e8f80ef5f2c72dfbb66f0eeb2ac94d3a4a036c8f00f2de8cfcda",
-        "passed": false,
-        "shutter_delay_ms": 500,
-        "stereo": {
-          "input": "simulated stereo, 400/600 Hz",
-          "leading_zero_samples": 160,
-          "matched_mic_samples": 95936,
-          "mic_phase_mod_983040": 399400,
-          "monitor_silence_samples": 720,
-          "pcm_sha256": "67c543679b2d61c71c46ce83b3ec356d162796bfc088bac22be3c36921075d40",
-          "recorded_samples_per_channel": 96096,
-          "speaker_verified": false,
-          "tx_blocks": 132,
-          "tx_minus_first_scan_ms": 8.253,
-          "tx_samples_per_channel": 96096,
-          "tx_sha256": "67c543679b2d61c71c46ce83b3ec356d162796bfc088bac22be3c36921075d40"
-        }
-      },
-      "uhd-timing-extra-ok": {
-        "controls": [
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            65
-          ],
-          [
-            1031,
-            62
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            62
-          ],
-          [
-            1031,
-            65
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            62
-          ],
-          [
-            1031,
-            65
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            62
-          ],
-          [
-            1031,
-            65
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            62
-          ]
-        ],
-        "error": "Wrong native timing selection, preview IDs [56, 56, 65, 62, 59, 56, 56, 56, 56, 59, 62, 65, 56, 56, 59, 62, 65, 56, 56, 59, 62, 65, 56, 56, 59, 62], recording rows [42551980]",
-        "interpretation": "An extra OK reopened the timing list in the harness after E0. Retested without that OK.",
-        "passed": false,
-        "shutter_delay_ms": 1500,
-        "stage": "record_events"
-      },
-      "uhd60-10s-menu-wait-0": {
-        "error": "fujimod-emulator: Unsupported XP4 MOVDC output mode/size/address",
-        "option_settle_ms": 0,
-        "passed": false,
-        "seconds": 10,
-        "shutter_delay_ms": 1500
-      },
-      "uhd60-10s-menu-wait-2500": {
-        "error": "fujimod-emulator: Unsupported XP4 MOVDC output mode/size/address",
-        "option_settle_ms": 2500,
-        "passed": false,
-        "seconds": 10,
-        "shutter_delay_ms": 1500
-      },
-      "uhd60-5s-menu-wait-0": {
-        "error": "fujimod-emulator: Unsupported XP4 MOVDC output mode/size/address",
-        "option_settle_ms": 0,
-        "passed": false,
-        "seconds": 5,
-        "shutter_delay_ms": 1500
-      },
-      "uhd60-5s-menu-wait-2500": {
-        "error": "fujimod-emulator: Unsupported XP4 MOVDC output mode/size/address",
-        "option_settle_ms": 2500,
-        "passed": false,
-        "seconds": 5,
-        "shutter_delay_ms": 1500
-      },
-      "uhd60-reopen-3000": {
-        "error": "Panel showed 118 pictures for 120 decoder submissions",
-        "movie_sha256": "f3de77b7635d1848253efdc7a10e083f4a5aa7442b1def240bb5cda1f9bf0da2",
-        "observed": {
-          "compressed_match": true,
-          "cpu_budget": 1,
-          "decoded_for_play": 120,
-          "extra_play_delay_ms": 3000,
-          "missing_scaled_indices": [
-            31,
-            112
-          ],
-          "panel_unique": 118,
-          "preserved_movie_sha256": "f3de77b7635d1848253efdc7a10e083f4a5aa7442b1def240bb5cda1f9bf0da2",
-          "raw_card": true,
-          "screen_sha256": "107eb11bc6082ceec3213d2e4e00c48e882e94ca1fbead2ee1cf5dc9a051b440"
-        },
-        "passed": false,
-        "stage": "raw_card_replay"
-      }
-    },
-    "note": "Identical firmware ZIP. The first emulator demanded UHD even after native close had restored the 1920x1080 ring. Rechecked with per-transfer standby evidence. Earlier simulated FHD control also had 160 leading zero samples under three button timings."
-  },
+  "earlier_zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156",
   "emulator": {
     "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
     "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
     "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
   },
   "failures": {
-    "uhd60-10s": {
+    "early-5994-fhd-137": {
+      "close_status": [
+        1
+      ],
+      "error": "Core 1 MOVDC0 IRQ latency (~0.65 ms) plus 23 intervals of 59.94 drift exceeded the 1 ms window at frame 24, triggering an early E0 with no partial MOV prompt; replay.py sent an extra OK that reopened the movie mode list.",
+      "hardware_verified": false,
+      "passed": false,
+      "stage": "reject_timing_5994",
+      "submitted": 24
+    },
+    "early-5994-menu": {
+      "close_status": [
+        1
+      ],
       "controls": [
         [
           1031,
@@ -895,11 +164,11 @@
         ],
         [
           1031,
-          65
+          56
         ],
         [
           1031,
-          62
+          56
         ],
         [
           1031,
@@ -907,6 +176,14 @@
         ],
         [
           1031,
+          62
+        ],
+        [
+          1031,
+          65
+        ],
+        [
+          1031,
           56
         ],
         [
@@ -914,16 +191,52 @@
           56
         ],
         [
-          2039,
-          0
+          1031,
+          59
         ],
         [
-          2039,
-          1
+          1031,
+          62
         ],
         [
-          2039,
-          2
+          1031,
+          65
+        ],
+        [
+          1031,
+          56
+        ],
+        [
+          1031,
+          56
+        ],
+        [
+          1031,
+          59
+        ],
+        [
+          1031,
+          62
+        ],
+        [
+          1031,
+          65
+        ],
+        [
+          1031,
+          56
+        ],
+        [
+          1031,
+          56
+        ],
+        [
+          1031,
+          59
+        ],
+        [
+          1031,
+          62
         ]
       ],
       "emulator": {
@@ -931,221 +244,54 @@
         "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
         "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
       },
-      "error": "Invalid number of trailing jobs",
+      "error": "Wrong native timing selection, preview IDs [56, 56, 56, 56, 59, 62, 65, 56, 56, 59, 62, 65, 56, 56, 59, 62, 65, 56, 56, 59, 62], recording rows [42551980]",
       "hardware_verified": false,
       "passed": false,
       "recording_rows": 1,
+      "rejected_card": {
+        "error": "Expected 1 distinct MOV file(s) in DCIM",
+        "saved": []
+      },
+      "requested_frames_per_take": 120,
+      "requested_takes": 0,
+      "resizes": 34,
+      "settled": false,
+      "shutter_delay_ms": 1500,
+      "stage": "record_events",
+      "submitted": 34,
+      "zip_sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
+    },
+    "timeout-10s": {
+      "error": "Host ended the combined session before the virtual card was saved. Retested using the configured emulator wall time plus 30 s.",
+      "hardware_verified": false,
+      "host_timeout_s": 630,
+      "passed": false,
       "requested_frames": 600,
-      "requested_seconds": 10,
-      "screen_sha256": "397250cbddcea37a9d307f7c0532323a7536a2a49803a4909789551da57261a8",
-      "settled": true,
-      "shutter_delay_ms": 1500,
-      "stage": "record_events"
+      "stage": "host timeout"
     },
-    "uhd60-10s-isolated": {
-      "controls": [
-        [
-          1031,
-          56
-        ],
-        [
-          1031,
-          56
-        ],
-        [
-          1031,
-          65
-        ],
-        [
-          1031,
-          62
-        ],
-        [
-          1031,
-          59
-        ],
-        [
-          1031,
-          56
-        ],
-        [
-          1031,
-          56
-        ],
-        [
-          2039,
-          0
-        ],
-        [
-          2039,
-          1
-        ],
-        [
-          2039,
-          2
-        ]
-      ],
-      "decoded_frames": 360,
-      "decoded_us": 6000000,
+    "uhd60-10s-1500ms-leading-silence": {
       "emulator": {
         "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
         "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
         "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
       },
-      "error": "Invalid number of trailing jobs",
+      "error": "Unexpected leading silence: 160 samples/channel",
+      "grain": 0,
       "hardware_verified": false,
-      "movie_sha256": "79d618d9bdca943f60e1a349cf184358a100902fee1463923476e87b82a25ff5",
-      "passed": false,
-      "prefix": {
-        "all_pixels_exact": true,
-        "capture": {
-          "capture_seconds": 6.0,
-          "first_capture_tick": 9945058355,
-          "last_capture_tick": 10268158355,
-          "max_irq_delay_ticks": 13934,
-          "max_read_delay_ms": 28.047,
-          "movdc_interrupts": 360,
-          "source_fps": 60.0,
-          "source_hz": 54000000,
-          "source_period_ticks": 900000,
-          "unique_sources": 360
-        },
-        "center_samples_checked": 0,
-        "closing_ops": [
-          0
-        ],
-        "codec": "h264",
-        "constant_fps": true,
-        "fhd_422": false,
-        "fhd_baseline": false,
-        "final_label": [],
-        "first_dma_id": 738,
-        "first_keyframe": true,
-        "first_timecode": 0,
-        "fps": "60",
-        "frames": 360,
-        "height": 2160,
-        "last_dma_id": 1097,
-        "passed": false,
-        "pcm_samples": 288000,
-        "peak_video_bytes": 202435,
-        "pixel_format": "yuv422p10le",
-        "planar_sha256": "75e5ed3ff5a6b6434c128ed4e4fc67a8870c8a1d1dc05e8809d1158dcd064440",
-        "profile": "High 4:2:2 Intra",
-        "progressive": true,
-        "regular_2997": false,
-        "requested_frames": 600,
-        "seconds": 6.0,
-        "sha256": "79d618d9bdca943f60e1a349cf184358a100902fee1463923476e87b82a25ff5",
-        "simulator_chart": {
-          "first_phase": 0,
-          "frames": 360,
-          "height": 32,
-          "left": 96,
-          "samples_checked": 2211840,
-          "top": 16,
-          "width": 96
-        },
-        "slices": {
-          "EX": 360
-        },
-        "source": "known_simulator",
-        "source_samples_checked": 5971968000,
-        "submitted": 363,
-        "target_format": false,
-        "timecodes": 360,
-        "uhd_422": true,
-        "unique_pictures": 360,
-        "unverified_tail_resizes": 4,
-        "video_bps": 96045226,
-        "width": 3840
-      },
-      "recording_rows": 1,
-      "requested_frames": 600,
-      "requested_seconds": 10,
-      "screen_sha256": "07e653fa14e4fa5a73f3c9d92b524a369e422e7becadfd5b6b6a7a824a2f89c8",
-      "settled": true,
-      "shutter_delay_ms": 1500,
-      "stage": "record_events"
-    },
-    "uhd60-5s": {
-      "controls": [
-        [
-          1031,
-          56
-        ],
-        [
-          1031,
-          56
-        ],
-        [
-          1031,
-          65
-        ],
-        [
-          1031,
-          62
-        ],
-        [
-          1031,
-          59
-        ],
-        [
-          1031,
-          56
-        ],
-        [
-          1031,
-          56
-        ],
-        [
-          2039,
-          0
-        ],
-        [
-          2039,
-          1
-        ]
-      ],
-      "emulator": {
-        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-        "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
-        "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
-      },
-      "error": "No playback after recording ended",
-      "hardware_verified": false,
-      "passed": false,
-      "recording_rows": 1,
-      "requested_frames": 300,
-      "requested_seconds": 5,
-      "screen_sha256": "c521435d7d36bd8dd79b9a4367694dc6f89c0bbf151fa9f2bc45a7f17db0bfba",
-      "settled": true,
-      "shutter_delay_ms": 1500,
-      "stage": "record_events"
-    },
-    "uhd60-5s-wait": {
-      "decoded_frames": 300,
-      "decoded_us": 5000000,
-      "emulator": {
-        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-        "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
-        "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
-      },
-      "error": "No playback after recording ended",
-      "hardware_verified": false,
+      "limit": 160,
       "movie": {
         "all_pixels_exact": true,
         "capture": {
-          "capture_seconds": 5.0,
-          "first_capture_tick": 9877544020,
-          "last_capture_tick": 10146644020,
-          "max_irq_delay_ticks": 19635,
-          "max_read_delay_ms": 27.657,
-          "movdc_interrupts": 300,
+          "capture_seconds": 10.0,
+          "first_capture_tick": 9944389344,
+          "last_capture_tick": 10483489344,
+          "max_irq_delay_ticks": 31425,
+          "max_read_delay_ms": 26.395,
+          "movdc_interrupts": 600,
           "source_fps": 60.0,
           "source_hz": 54000000,
           "source_period_ticks": 900000,
-          "unique_sources": 300
+          "unique_sources": 600
         },
         "center_samples_checked": 0,
         "codec": "h264",
@@ -1156,284 +302,150 @@
         "first_keyframe": true,
         "first_timecode": 0,
         "fps": "60",
-        "frames": 300,
+        "frames": 600,
         "height": 2160,
-        "last_dma_id": 1041,
-        "pcm_samples": 240000,
-        "peak_video_bytes": 202435,
+        "last_dma_id": 1341,
+        "pcm_samples": 480000,
+        "peak_video_bytes": 203716,
         "pixel_format": "yuv422p10le",
-        "planar_sha256": "596fac4e436c0a50330ec215103bb5b1afe377779cd59ce2f2d4629f2f5ebb5c",
+        "planar_sha256": "1db931f18810651b4390538264e8f1cdeaa85769ef4af57f2744ed4a875538e9",
         "profile": "High 4:2:2 Intra",
         "progressive": true,
         "regular_2997": false,
-        "seconds": 5.0,
-        "sha256": "1645aa542e49fbf3ec7e9815f7d6ed01e2f1feb5c219d05c6277de15c29f4dcf",
+        "same_session": {
+          "audio_dma_blocks": 661,
+          "compressed_packets_matched": 600,
+          "cover_frames": 4,
+          "decode_span_s": 9.9383,
+          "display_sha256": "b98fd58d156d2b8191a565dee5128c757de3e8cf3642e2c6e0b2cf4051efdb4a",
+          "distinct_surfaces": 600,
+          "max_decode_gap_ms": 18.032,
+          "max_panel_gap_ms": 33.367,
+          "median_decode_ms": 16.683,
+          "median_panel_ms": 16.683,
+          "panel_frames": 600,
+          "panel_sha256": "cee6ff2db8f77e8c2b63900c20485e4af3c15856b473b4a51548fe9b9eb22079",
+          "panel_span_s": 10.01,
+          "pause_resume": false,
+          "played": 600,
+          "preview_frames": 4,
+          "returned_to_cover": true,
+          "scaler_jobs": 1221,
+          "scaler_matches": 600,
+          "sequence_sha256": "d421ac84cf14531b1a8ed6a999d415e790b0a269fa987b7f64aac486d39e14cb"
+        },
+        "seconds": 10.0,
+        "sha256": "80ae4a40407608c6a454d72d65fa934080980faffee5309bd6b06e3b83fbcdc7",
         "simulator_chart": {
           "first_phase": 0,
-          "frames": 300,
+          "frames": 600,
           "height": 32,
           "left": 96,
-          "samples_checked": 1843200,
+          "samples_checked": 3686400,
           "top": 16,
           "width": 96
         },
         "slices": {
-          "EX": 300
+          "EX": 600
         },
         "source": "known_simulator",
-        "source_samples_checked": 4976640000,
+        "source_samples_checked": 9953280000,
         "target_format": false,
-        "timecodes": 300,
+        "timecodes": 600,
         "uhd_422": true,
-        "unique_pictures": 300,
-        "video_bps": 96010708,
+        "unique_pictures": 600,
+        "video_bps": 96397673,
         "width": 3840
       },
-      "movie_sha256": "1645aa542e49fbf3ec7e9815f7d6ed01e2f1feb5c219d05c6277de15c29f4dcf",
-      "observed": {
-        "compressed_match": false,
-        "decoded_for_play": 0,
-        "extra_play_delay_ms": 1000,
-        "missing_scaled_indices": [],
-        "panel_unique": 0,
-        "screen_sha256": "45adcd64bfc2363e49bbd18d65436eae814a374104b64362fbbfbd7d1741b62d",
-        "write_settle_ms": 5000
-      },
       "passed": false,
-      "requested_frames": 300,
-      "requested_seconds": 5,
-      "screen_sha256": "45adcd64bfc2363e49bbd18d65436eae814a374104b64362fbbfbd7d1741b62d",
-      "signal": {
-        "after_close": true,
-        "cpu_budget": 4,
-        "doubled_cpu_budget": false,
-        "first_standby_tick": 10182644020,
-        "input_fps": "60",
-        "last_standby_tick": 11871044020,
-        "max_ms": 16.192,
-        "menu": [
-          0,
-          2,
-          1,
-          0
-        ],
-        "min_ms": 14.636,
-        "native_timing": [
-          56,
-          56,
-          65,
-          62,
-          59,
-          56,
+      "policy": "ex",
+      "seconds": 10,
+      "shutter_delay_ms": 1500,
+      "stereo": {
+        "input": "simulated stereo, 400/600 Hz",
+        "leading_zero_samples": 160,
+        "matched_mic_samples": 479840,
+        "mic_phase_mod_983040": 529480,
+        "monitor_silence_samples": 720,
+        "pcm_sha256": "009d5d0902459ad5add907a95efb7d9dddb6696b8819553e965715d90e056cb1",
+        "recorded_samples_per_channel": 480000,
+        "speaker_verified": false,
+        "tx_blocks": 660,
+        "tx_minus_first_scan_ms": 7.45,
+        "tx_samples_per_channel": 480000,
+        "tx_sha256": "009d5d0902459ad5add907a95efb7d9dddb6696b8819553e965715d90e056cb1"
+      },
+      "zip_sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
+    },
+    "uhd60-pair-take1-e1": {
+      "close_status": [
+        1,
+        0
+      ],
+      "controls": [
+        [
+          1031,
           56
         ],
-        "option_settle_ms": 2500,
-        "playback_after_close": false,
-        "rate_rows": [
-          42551980
+        [
+          1031,
+          56
         ],
-        "resize_jobs": 302,
-        "runtime_patches": 0,
-        "standby_frames": 1877,
-        "submitted": 301,
-        "total_scaler_jobs": 302,
-        "total_vpu_commands": 0,
-        "vpu_encoded": 0,
-        "windows": [
+        [
+          1031,
+          65
+        ],
+        [
+          1031,
+          62
+        ],
+        [
+          1031,
+          59
+        ],
+        [
+          1031,
+          56
+        ],
+        [
+          1031,
+          56
+        ]
+      ],
+      "emulator": {
+        "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
+        "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
+        "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
+      },
+      "error": "Take 1 closed early: 92 submissions, 92 resizes, 120 frames requested. Check the saved MOV for the muxed length.",
+      "hardware_verified": false,
+      "passed": false,
+      "recording_rows": 2,
+      "rejected_card": {
+        "saved": [
           {
-            "draining": 1,
-            "first_resize": 0,
-            "first_submit": 0,
-            "pending_resize": 1,
-            "recorded": 300,
-            "resize_jobs": 302,
-            "submitted": 301
+            "bytes": 17657856,
+            "sha256": "85f139a68e670e1a4c07b0dc1fea327e517bd7544e854e2b623850ac47a2520d"
+          },
+          {
+            "bytes": 30115328,
+            "sha256": "41c4895598f2b525d12bbaa1b790dba5e4bee337ccc49984b888f9877618a29a"
           }
         ]
       },
-      "stage": "same_session"
+      "requested_frames_per_take": 120,
+      "requested_takes": 2,
+      "resizes": 213,
+      "root_cause": "packet.c checks frame[1] != id + 0x128, but 2.12 caller 0x23411bc leaves [fp,#-0x18] (frame[1]) as uninitialized 8-byte alignment padding before u64 src. Take 1 frame 91 held 0x1fe36000 instead of 0x1fe36128, causing a false E1 abort (60 frames saved) while Take 2 saved all 120 frames. Reproduced identically with trace in TB4UPAIR.",
+      "settled": false,
+      "shutter_delay_ms": 1500,
+      "stage": "record_events",
+      "submitted": 212,
+      "zip_sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
     }
   },
   "firmware": "2.12",
   "hardware_verified": false,
-  "intermediate_model": {
-    "emulator": {
-      "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-      "executable": "d91d2710ab745ec3c0f854e3d079951f980a5c9e2ddd2fdc866df0bb8e27610a",
-      "patch": "a115261305a72bdd2caef59f32a5c8531e05b3803efcf512fee84c69ecb958fe"
-    },
-    "failed_attempts": {
-      "return-fhd": {
-        "controls": [
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            65
-          ],
-          [
-            1031,
-            62
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            59
-          ],
-          [
-            1031,
-            62
-          ],
-          [
-            1031,
-            65
-          ],
-          [
-            1031,
-            56
-          ],
-          [
-            1031,
-            56
-          ]
-        ],
-        "emulator": {
-          "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-          "executable": "d91d2710ab745ec3c0f854e3d079951f980a5c9e2ddd2fdc866df0bb8e27610a",
-          "patch": "a115261305a72bdd2caef59f32a5c8531e05b3803efcf512fee84c69ecb958fe"
-        },
-        "error": "Wrong FHD baseline frame count",
-        "hardware_verified": false,
-        "passed": false,
-        "recording_rows": 0,
-        "screen_sha256": "2c55804a8b9b15dd8102cab1b4d0fa584895173867f4f508aee0afca5c4bf9cc",
-        "settled": false,
-        "shutter_delay_ms": 1500,
-        "stage": "record_events"
-      },
-      "uhd24": {
-        "emulator": {
-          "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-          "executable": "d91d2710ab745ec3c0f854e3d079951f980a5c9e2ddd2fdc866df0bb8e27610a",
-          "patch": "a115261305a72bdd2caef59f32a5c8531e05b3803efcf512fee84c69ecb958fe"
-        },
-        "error": "Unexpected leading silence: 160 samples/channel",
-        "grain": 0,
-        "hardware_verified": false,
-        "limit": 160,
-        "movie": {
-          "all_pixels_exact": true,
-          "center_samples_checked": 0,
-          "codec": "h264",
-          "constant_fps": true,
-          "fhd_422": false,
-          "fhd_baseline": false,
-          "first_dma_id": 742,
-          "first_keyframe": true,
-          "first_timecode": 0,
-          "fps": "24",
-          "frames": 48,
-          "height": 2160,
-          "last_dma_id": 789,
-          "pcm_samples": 96000,
-          "peak_video_bytes": 199867,
-          "pixel_format": "yuv422p10le",
-          "planar_sha256": "b3975647a7d61cb1645feab75bd6e2382dd612f3d99b1ab1a7e462d273d0b14e",
-          "profile": "High 4:2:2 Intra",
-          "progressive": true,
-          "regular_2997": false,
-          "same_session": {
-            "audio_dma_blocks": 132,
-            "compressed_packets_matched": 48,
-            "cover_frames": 4,
-            "decode_span_s": 2.1977,
-            "display_sha256": "4ebd775bfc8349acb8aa05f0c8260454f8e3f008293b9bc3f2eed9f694eb0197",
-            "distinct_surfaces": 48,
-            "max_decode_gap_ms": 509.637,
-            "max_panel_gap_ms": 50.05,
-            "median_decode_ms": 33.404,
-            "median_panel_ms": 50.05,
-            "panel_frames": 48,
-            "panel_sha256": "31c3a25e9eafde22b01a118ff94b7d6953f90a7d14088dad97ab5f9813642eff",
-            "panel_span_s": 1.96863,
-            "pause_resume": false,
-            "played": 48,
-            "preview_frames": 4,
-            "returned_to_cover": true,
-            "scaler_jobs": 116,
-            "scaler_matches": 48,
-            "sequence_sha256": "d9e249d14c659e12cc17937eac275a4d1813d619368ec352a0371e99b0bf809b"
-          },
-          "seconds": 2.0,
-          "sha256": "34e46944ca1fc8bee54ee543844b7c5f08589425f55ba9440289928e9de17575",
-          "simulator_chart": {
-            "first_phase": 0,
-            "frames": 48,
-            "height": 32,
-            "left": 96,
-            "samples_checked": 294912,
-            "top": 16,
-            "width": 96
-          },
-          "slices": {
-            "EX": 48
-          },
-          "source": "known_simulator",
-          "source_samples_checked": 796262400,
-          "target_format": false,
-          "timecodes": 48,
-          "uhd_422": true,
-          "unique_pictures": 48,
-          "video_bps": 38112500,
-          "width": 3840
-        },
-        "passed": false,
-        "policy": "ex",
-        "screen_sha256": "668ada87df7d6cc747e3fd2953bcf87a81a2e049c5f5873ae67bc7a1e1d47352",
-        "seconds": 2,
-        "shutter_delay_ms": 1500,
-        "stereo": {
-          "input": "simulated stereo, 400/600 Hz",
-          "leading_zero_samples": 160,
-          "matched_mic_samples": 95840,
-          "mic_phase_mod_983040": 215800,
-          "monitor_silence_samples": 0,
-          "pcm_sha256": "93cb73d1757f5a09f0c05526e2907f97be6425e86dbf30425f396e313d00a00a",
-          "recorded_samples_per_channel": 96000,
-          "speaker_verified": false,
-          "tx_blocks": 132,
-          "tx_minus_first_scan_ms": 2.558,
-          "tx_samples_per_channel": 96000,
-          "tx_sha256": "93cb73d1757f5a09f0c05526e2907f97be6425e86dbf30425f396e313d00a00a"
-        }
-      }
-    }
-  },
   "menu_screens": {
     "active-4k": {
       "choices": [],
@@ -1807,7 +819,7 @@
   },
   "optical_reader": [
     {
-      "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+      "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
       "first_to_last_ms": 1983,
       "frames": 120,
       "hardware_verified": false,
@@ -1828,7 +840,7 @@
       ]
     },
     {
-      "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+      "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
       "first_to_last_ms": 4984,
       "frames": 300,
       "hardware_verified": false,
@@ -1852,7 +864,7 @@
       ]
     },
     {
-      "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+      "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
       "first_to_last_ms": 9984,
       "frames": 600,
       "hardware_verified": false,
@@ -1881,7 +893,7 @@
       ]
     },
     {
-      "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+      "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
       "first_to_last_ms": 1983,
       "frames": 120,
       "hardware_verified": false,
@@ -1902,7 +914,7 @@
       ]
     },
     {
-      "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+      "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
       "first_to_last_ms": 4984,
       "frames": 300,
       "hardware_verified": false,
@@ -1926,7 +938,7 @@
       ]
     },
     {
-      "code_sha256": "3d85cf5fea707dcab62d5cfd7d24fc4403740a166aa2ac731a8a91e84aef7d6d",
+      "code_sha256": "678ccc4bbb09aa32d3ed04d2f53bdd4de09798872b8bea07ee9824e596606934",
       "first_to_last_ms": 9984,
       "frames": 600,
       "hardware_verified": false,
@@ -1956,108 +968,21 @@
     }
   ],
   "other_simulator_sha256": [
-    "03078e82b9a2d117a7ce0f07497e7d2639d2a869cfeced33def986097a337e41",
-    "033cd2ace58197d4dd8281a44d9ac2b325eebc8d2f637ae11f4af8d1ee8ef238",
-    "055de0b399088668cc8f3a6ce647ebead603defbb47d5540ef443994936f8d76",
-    "072ae75d449fc288963f58384e493d0ba8c369250516242d8c18599d0a61ba4b",
-    "07719690ef234a2523b22b0151b9ef3aecd78d6750db1a3d5d396f61afd54f29",
-    "1396b88486812d77501d999545b86f416fecef86a4825ab2eb1a5922012f31fc",
-    "1645aa542e49fbf3ec7e9815f7d6ed01e2f1feb5c219d05c6277de15c29f4dcf",
-    "16cb8808183c03108231fb9d0cb84188bcd3531d64277f44ed66c55a32ae2d25",
-    "179718a35a29957960f45c68330da0a93d9ba52f01ae44361a8ae5e4515a204b",
     "1f9e85f84338bc66d3a9a3ddfd97e2051c5d859635dbf77523a18aee9763efde",
-    "2433dc9f2634216210ded5210290eb8b797fc216a1f6f00e397d9e77531b610d",
-    "2a7f7bd551f708c076f9e082938e37a4c2622f5985441c1cdbdfed14ff4510eb",
-    "2b90e4c022c47a2cd157e8e36df75d35032bf5112fc861f95b5281386970c3ef",
     "2d4d02afc794d2772675df86f8591a89d0d26dd53542aab6783493d90c239877",
     "34e46944ca1fc8bee54ee543844b7c5f08589425f55ba9440289928e9de17575",
-    "3d75b1ec72d0108ff3a274a094ed1ce72f7aedb22f2e598660a0606cb230d74e",
-    "3e2b4ab35c604dbb46f624174df7c280180f7ebfe95b59ce65c16e66f6f9840d",
-    "4072452929df609eabe0a5a554c7636b4edead31bfd5183f00c02c01df8c0b22",
+    "41c4895598f2b525d12bbaa1b790dba5e4bee337ccc49984b888f9877618a29a",
     "46aaefdb6f47531ad8067ded7da5618dee72da78b18f92ec5d3195bace7452a4",
     "47c824e812de9962a3470464fcf07f42751e5574080a4b7736b7f2b09caf703a",
-    "4a9b0c69e42c13b13392b9a11fe4b23e0376514338e736663d8274405c311de1",
-    "4ddf00a66e5644ce4a46636cd8212aa4dbf65bcac2ee7132c3efe9cddd19f5a2",
-    "4f2bc16d8843b1263921c6155c4979d9a93f90862b97f73eb4a34f49565888d4",
-    "53dcb90ff23b2326b13f1e77d6b892d7e0fcb031d4e00f81c2907e1195dc1e01",
-    "5557ec4a7c7e65053fbab3c7911c7cedc3a8fd31148b450eb95f1a42580d7d56",
-    "55874be925c3d768a4574e28ceba81744c4c9f1fe1a462c85d0cd1478887e68c",
-    "586abfea78fee5414955e497a0869cbf3d47ca0a163f4c3fdef3383cdf627b12",
-    "5b53daf8c04748ac540c5cc94d42c186235bf27cd3e3bf549cd4a41a745b6ab9",
-    "5d79703a8c03a1a92803f98cfcc4f669595728b8d366310e8488549544c5c743",
     "61e3731dac13245905832e28a7f9d8ba642c12e83041db56c9c95d2119fe56bd",
-    "65213467ef0ce5cf485060078113dada00b168b48fb341cf2278286db68a4854",
-    "6a15a8103bad625e943dbcf3e013b32059ed56a794662c990228fdd42c626236",
-    "6a5f62ea81e98a95579c947528e0f991228953eae925f6403fa7795bdc47ea6b",
-    "6e1775ae278d1fc80178adb9118bfa54c735c3cb17487d0e1bf800693ad49d21",
-    "6fef53559703ccf87dc46d04d90b0e1beb49fc7b4cac7aa20f485b6f7e215135",
-    "6ff19960af082acfffe0acea927c50bc0938678d454233b111217d4c88aa8e10",
-    "74b4c51edb227b5a0c44d55dce9f303a3d6d4a204957ea984f0b1e5a7ae00fef",
+    "64f26e72c86a2d926c79cf67cc87dc658486d1475817d1526deaa3a3673037bf",
+    "6dc11262561f7d15b077d59df8826271eda4105aec0b870e04c4c3e5aa0304aa",
     "79d618d9bdca943f60e1a349cf184358a100902fee1463923476e87b82a25ff5",
-    "7a334b66f2e63e36fa863bc460562380e551ce096711c7a84dfe819bd07ed051",
-    "7cf479d669d35acd89998a880583f3103b1ec22b7032335930788c9d387e705d",
-    "7df038df5417d48f39d1e8d9c4d711b5e2a6f30ca37cd9f750948d1b2a7a6525",
-    "84c656f6ebfd7d677f6a0cd8365d1cb1d081d65e09b47c38166988aaf1b269bb",
-    "85fedb9887f455eada54d980d2e352afc58c20c216ca068f97ac43227ff35309",
-    "8989aac0b0d295d5f8d0435e9e25e32b0672dff0f8817dc06346922e699450de",
-    "8c447b0126dc44c048d771d658ef65fbe58d584e2cac1e7f0b264c8fd0e386ca",
-    "8e0bedce4ec840e768f8acf7f4f2d10579f206b736cb3dc0d7e0aad1f7118808",
-    "92efc24ccde85d8290b73db0400234b6314bd8c0fc0c5298eadfb56e39f0a36d",
-    "93a86e34b4c98adfd8538f88c392cf779be20d04b147288ef114a068dc027b19",
-    "9681cdea97c24bda948ddae659e7a520e14b096f448748e468650ec8e6f32105",
-    "9764bae77d00e5bdde04cffb5b90142304f1f6d44a2e17fbb85c46a1b5429e61",
-    "980ff76b79d88a7dc4420fabf2ffd79b898a68cbfce31d7d8114c7a3922c22ed",
-    "984ec64ebaf3f07085254a4e169285f703ba539024e9784d7cb9ab00ec1212e7",
-    "9b9f33f9f4b9834b85d3b002bb65c5bd2753a9ddc08fba4113c4a1a52cbc0c3a",
-    "a3dee694db687271f49188b9a722b755d43c7d722034ef2a433529e11e10be9a",
-    "a43a61ad8e79e2b8ae2fec2b316802988df332850ad28e9f288979c94cad696c",
-    "a4ee981ca04bcbe1c962c3e7c59ce60e24c490356a36242d512e4050a1a36c45",
-    "a548b014835e6bcafad5269f92021c3fc2838a5e52655052b6b2bf0f9588fb8b",
-    "a7a130088d8e617c17aeb724dfea2f2093d04d4e40f84e3f853cb29c8d149e03",
-    "a9f7f6eb47a16ddccf61c567cabf05c2eb2d3e48e389a743dfa197b05ce1576e",
-    "adaa716a80782bbe6d4ad1997a368c0e2b53181afee46a77f2113d2bb728d0f8",
-    "b1f1bb9126ac134ba73b32dd9005bec684df1677b39236b81f9c960ca7c251ab",
-    "ba7a1c3a1ed8e4f49cbdaa8b038ecc864259151de9f0a10268c0d764f24d47bf",
-    "ba81becd4e907b6dc6ab472fdc920af911a9864581393b47e82147a804677a7f",
-    "bc78abec8751374b5a2797224bd2872ab5fd0a8678d8b183adc7e8d87cb77cc7",
-    "bd8fef2af11603777ee1794a59a1e9c687871fa8db5a7a10fd0a9ceaf674e545",
-    "c02cf3d26dc0508da9cc200e4dd69c4e791ead290edeea4fc33a9323aa272919",
-    "c1676c4d5f21fc128f3cb8a25e30c25650652be2c49b381223f173e13ca2e6e8",
-    "c16e5d4d11ce0907760a20cad99a79250ee68b75a1de29bfcf91a5f895759b79",
-    "c22d2e9e047d648d28235522168c3dc825078efd5cd16157906b8b2ed69d36e3",
-    "c52216b9751a2f82e5b81c46752914e7bb52d717f06c8d4e0b6d2034f7302b52",
-    "c785996c66dbd6e854be6678c3e360403cadaf37c5d943630f646b0680559bc3",
-    "c8123481d54eabc6242e5248c61f51645bbd76910ce0e7dd10ad31540d8a9dd7",
-    "cb918f037ab4d4d955492e36b77606e57f5bda9b514b1c22cb7fedcc64c89aac",
-    "cfd931322d83fbb97f1fb8070236d25be319b4d5621725d13bd136090ad4c42a",
-    "d0a0be8b691dd61e14c1ce0fc5baf573a85920b5e355afa193328a647f201b4f",
-    "d474c8e537f131942371e778a380b9f46e4f94d71d614708dc491e172d3149f3",
-    "d5f3b9babd20a42835f1de1e4b0a3642c6d282864c258311b08c7dcf4df11b6e",
-    "dab17d9dba95e8f80ef5f2c72dfbb66f0eeb2ac94d3a4a036c8f00f2de8cfcda",
-    "dcbc3c30df7c60069dca4afe4f280f091471b802d36543bed71bd892de8aa6db",
-    "dccca97e8956aea4d079b83e3b36a63897c8ca8ae0bf80d0bee91733d3e4bfd0",
-    "dd015ec2a4a374cfce0a0cbe5ab6467a4486f37da2cd43e44996654fae4b9837",
-    "ddddbe38c457cd4e937e935169e527c9359dfd8b8327951e3a09dbaf3715570a",
-    "dfb0ebf84e939694239f67cf831b281adc79865a3240f8ea1ecace05e1dade80",
-    "e26e7a2c82c9fe0ebe4a507cdbe12dd4191c13c86e67b16f2a5ac0c230bce4ad",
-    "e2754e9064676f39530db0239ec0ccd8f41cdd96abbcc899583015d994559456",
-    "e3a523672b8c5767bfddcf973ac9908c27f0306446ba890a4a7fa54cc8b3adc2",
-    "e590143e29483232826995057aeffd1b419787f42703bfeee5ba7c3c125ca6fd",
-    "e69db571d2294076be5438d28c09bdf090d355cd3f0dcb73456d1fbef53ea9cc",
-    "e7be47cc070ab2b8666f41e1335abf076548ce3ec83025dcf75951b31685edd0",
-    "ecc4a2fd9045518a48376062c8d8af4c1f8d3b136389d64b59596ab38bb92011",
-    "ecfc6b9fc8fb2e5ab5eada881234fb92876690a7374b950634df99df366b68bb",
-    "ed76be289996bbf3ee43ac28bafe52e1ab54f329cfb38e318748e1a5244c52c1",
-    "efbf82c36599f8e0a60394f73a4ab67fd9f142713d5c3bc0c80d1ce98d384020",
-    "f41d9cabb95c22249583fde2f3c3c83f9cb8776fda5052a6ae12c534e1a073ff",
-    "f6c9e94f545c9cf53b08e650d1e2d3074d612bc7cad3fc3fed1fb9255b944975",
-    "f8dd3379c90874ca5a3f6903ac147ad3360eacd9ebbab07da928d69721ff4d7a",
-    "f9ddc219730ece85370879013838224b5b89f6fb4aaa785c7518da2c39757bd6",
-    "fb5d3e365e20fcd246a5142d138ab44c6759f4b1f10125b8308456ed59a53d6b",
-    "fcb0820a748aed79392b0ceb7f682583171be1eb932a1bfcbe812cf37d03f1ed",
-    "ff67a11493e1b4c7b29eee5c8eb10acdb7b9f494b5766a6724de0f42ac2f4c25"
+    "80ae4a40407608c6a454d72d65fa934080980faffee5309bd6b06e3b83fbcdc7",
+    "85f139a68e670e1a4c07b0dc1fea327e517bd7544e854e2b623850ac47a2520d",
+    "f4d674af1f9f29d3d747c72c9a83808f9105dbfad16f3c927c7c8ca6c1ae135e"
   ],
-  "pool_sha256": "3469370a77a55d8f58b0c6ff3544737d3012860d6c531d84779ae88cdccc5887",
+  "pool_sha256": "03a670135a7d0f964a28b9426ee894aebf53bf1de89db06df231f403e1f1738f",
   "recordings": {
     "fhd-control": {
       "codec": "h264",
@@ -2071,19 +996,19 @@
       "mac": {
         "avfoundation_frames": 60,
         "avplayer": {
-          "changed_samples": 58,
+          "changed_samples": 59,
           "duration": 2.002,
           "first_pts": 0,
-          "largest_gap": 0.06673,
+          "largest_gap": 0.03337,
           "last_pts": 1.96863,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 1.33467,
-          "sampled_frames": 59,
+          "sampled_frames": 60,
           "seek_pts": 1.001,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.19154
+          "wall_seconds": 2.22503
         },
         "exact_seeks": 9
       },
@@ -2195,8 +1120,8 @@
         "capture_seconds": 2.0,
         "first_capture_tick": 7243949882,
         "last_capture_tick": 7351049882,
-        "max_irq_delay_ticks": 282,
-        "max_read_delay_ms": 10.892,
+        "max_irq_delay_ticks": 35635,
+        "max_read_delay_ms": 11.527,
         "movdc_interrupts": 120,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -2230,7 +1155,7 @@
           "seek_pts": 1,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.17475
+          "wall_seconds": 2.2428
         },
         "exact_seeks": 12
       },
@@ -2286,12 +1211,12 @@
         "audio_dma_blocks": 133,
         "compressed_packets_matched": 120,
         "cover_frames": 4,
-        "decode_span_s": 2.3423,
+        "decode_span_s": 2.3424,
         "display_sha256": "8f528c8a0cb977e0a05b0f9bdaf169434659a267f43d7467ba1b0a24f501c4ea",
         "distinct_surfaces": 120,
-        "max_decode_gap_ms": 420.489,
+        "max_decode_gap_ms": 420.508,
         "max_panel_gap_ms": 33.367,
-        "median_decode_ms": 16.681,
+        "median_decode_ms": 16.678,
         "median_panel_ms": 16.683,
         "panel_frames": 120,
         "panel_sha256": "88614a916181d6f0a2d8761f29085a9b5b8c2be8a04dbdd2dd70d411b0234548",
@@ -2305,41 +1230,6 @@
         "sequence_sha256": "7a80ec7f3ca62fa326c30683a9d6e0d081155f399a5b22df6b6a4b62c276d875"
       },
       "seconds": 2.0,
-      "separate_card_replay": {
-        "audio_dma_blocks": 133,
-        "compressed_packets_matched": 120,
-        "cover_frames": 4,
-        "cpu_budget": 4,
-        "decode_span_s": 4.0442,
-        "decoder": "host libavcodec",
-        "display_sha256": "8f528c8a0cb977e0a05b0f9bdaf169434659a267f43d7467ba1b0a24f501c4ea",
-        "distinct_surfaces": 120,
-        "emulator": {
-          "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-          "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
-          "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
-        },
-        "fps": "60",
-        "frames": 120,
-        "hardware_verified": false,
-        "max_decode_gap_ms": 1718.348,
-        "max_panel_gap_ms": 1718.383,
-        "median_decode_ms": 16.683,
-        "median_panel_ms": 16.683,
-        "movie_sha256": "ff9103a48d39b5369e50589f0d5649f419b22eab24e34f9d10814b459d2931e1",
-        "panel_frames": 120,
-        "panel_sha256": "88614a916181d6f0a2d8761f29085a9b5b8c2be8a04dbdd2dd70d411b0234548",
-        "panel_span_s": 3.7037,
-        "pause_resume": true,
-        "played": 120,
-        "preview_frames": 4,
-        "returned_to_cover": true,
-        "scaler_jobs": 140,
-        "scaler_matches": 120,
-        "screen_sha256": "de97aef5d1b4391fbc37b3660567efd8f80608dfa0ef5d46a5cd81459280d06d",
-        "sequence_sha256": "7a80ec7f3ca62fa326c30683a9d6e0d081155f399a5b22df6b6a4b62c276d875",
-        "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
-      },
       "settings": {
         "grain": 0,
         "limit": 160,
@@ -2355,19 +1245,20 @@
         "cpu_budget": 4,
         "doubled_cpu_budget": false,
         "input_fps": "60",
-        "max_ms": 7.253,
+        "max_ms": 6.42,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 6.413,
+        "min_ms": 5.622,
         "native_timing": [
           56,
           56
         ],
         "option_settle_ms": 0,
+        "playback_after_close": true,
         "rate_rows": [
           42551980
         ],
@@ -2413,7 +1304,7 @@
         "recorded_samples_per_channel": 96000,
         "speaker_verified": false,
         "tx_blocks": 132,
-        "tx_minus_first_scan_ms": 2.324,
+        "tx_minus_first_scan_ms": 2.319,
         "tx_samples_per_channel": 96000,
         "tx_sha256": "1ab1c6cde42d3b9a072e3e2e5da147299ec47ccf656a51f8439844afb529b25d"
       },
@@ -2430,8 +1321,8 @@
         "capture_seconds": 10.0,
         "first_capture_tick": 9606163655,
         "last_capture_tick": 10145263655,
-        "max_irq_delay_ticks": 282,
-        "max_read_delay_ms": 11.337,
+        "max_irq_delay_ticks": 36309,
+        "max_read_delay_ms": 11.514,
         "movdc_interrupts": 600,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -2453,36 +1344,21 @@
       "mac": {
         "avfoundation_frames": 600,
         "avplayer": {
-          "changed_samples": 595,
+          "changed_samples": 599,
           "duration": 10,
           "first_pts": 0,
-          "largest_gap": 0.05,
+          "largest_gap": 0.01667,
           "last_pts": 9.98333,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 5.33333,
-          "sampled_frames": 596,
+          "sampled_frames": 600,
           "seek_pts": 5,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 10.16735
+          "wall_seconds": 10.19452
         },
-        "exact_seeks": 17,
-        "prior_run": {
-          "changed_samples": 598,
-          "duration": 10,
-          "first_pts": 0,
-          "largest_gap": 0.03333,
-          "last_pts": 9.98333,
-          "passed": true,
-          "reached_end": true,
-          "resumed_pts": 5.33333,
-          "sampled_frames": 599,
-          "seek_pts": 5,
-          "seek_resumed": true,
-          "stalls": 0,
-          "wall_seconds": 10.15366
-        }
+        "exact_seeks": 17
       },
       "pcm_samples": 480000,
       "peak_video_bytes": 160840,
@@ -2495,10 +1371,10 @@
         "audio_dma_blocks": 661,
         "compressed_packets_matched": 600,
         "cover_frames": 4,
-        "decode_span_s": 9.9435,
+        "decode_span_s": 9.9457,
         "display_sha256": "a6a3c1efd3744820c9b0719ad2d43d1e0a2873d744aca2a1d779539b4da9affe",
         "distinct_surfaces": 600,
-        "max_decode_gap_ms": 17.818,
+        "max_decode_gap_ms": 17.823,
         "max_panel_gap_ms": 33.367,
         "median_decode_ms": 16.683,
         "median_panel_ms": 16.683,
@@ -2529,19 +1405,20 @@
         "cpu_budget": 4,
         "doubled_cpu_budget": false,
         "input_fps": "60",
-        "max_ms": 7.297,
+        "max_ms": 6.448,
         "menu": [
           0,
           2,
           2,
           0
         ],
-        "min_ms": 6.408,
+        "min_ms": 5.609,
         "native_timing": [
           56,
           56
         ],
         "option_settle_ms": 2500,
+        "playback_after_close": true,
         "rate_rows": [
           42551980
         ],
@@ -2587,7 +1464,7 @@
         "recorded_samples_per_channel": 480000,
         "speaker_verified": false,
         "tx_blocks": 660,
-        "tx_minus_first_scan_ms": 6.394,
+        "tx_minus_first_scan_ms": 6.312,
         "tx_samples_per_channel": 480000,
         "tx_sha256": "43eb36b77990f3b7923a3e458540dda96e5116f5c533184a73e65f7d89a51a66"
       },
@@ -2604,8 +1481,8 @@
         "capture_seconds": 5.0,
         "first_capture_tick": 9539218045,
         "last_capture_tick": 9808318045,
-        "max_irq_delay_ticks": 282,
-        "max_read_delay_ms": 11.563,
+        "max_irq_delay_ticks": 36453,
+        "max_read_delay_ms": 11.794,
         "movdc_interrupts": 300,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -2639,7 +1516,7 @@
           "seek_pts": 2.5,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 5.17843
+          "wall_seconds": 5.38956
         },
         "exact_seeks": 17
       },
@@ -2657,7 +1534,7 @@
         "decode_span_s": 5.1134,
         "display_sha256": "e6ce02f0f4af224f59f522a5d9a5792e7696dd149f663c08d9fad5c87dfcd581",
         "distinct_surfaces": 300,
-        "max_decode_gap_ms": 188.604,
+        "max_decode_gap_ms": 188.549,
         "max_panel_gap_ms": 33.367,
         "median_decode_ms": 16.683,
         "median_panel_ms": 16.683,
@@ -2688,19 +1565,20 @@
         "cpu_budget": 4,
         "doubled_cpu_budget": false,
         "input_fps": "60",
-        "max_ms": 7.27,
+        "max_ms": 6.437,
         "menu": [
           0,
           2,
           1,
           0
         ],
-        "min_ms": 6.393,
+        "min_ms": 5.602,
         "native_timing": [
           56,
           56
         ],
         "option_settle_ms": 2500,
+        "playback_after_close": true,
         "rate_rows": [
           42551980
         ],
@@ -2746,7 +1624,7 @@
         "recorded_samples_per_channel": 240000,
         "speaker_verified": false,
         "tx_blocks": 330,
-        "tx_minus_first_scan_ms": 2.316,
+        "tx_minus_first_scan_ms": 2.309,
         "tx_samples_per_channel": 240000,
         "tx_sha256": "1799eaeec2e01aa7943b84d705ea317a23313ae6c904305556a30368aa94ca2d"
       },
@@ -2763,8 +1641,8 @@
         "capture_seconds": 2.0,
         "first_capture_tick": 7244498785,
         "last_capture_tick": 7351598785,
-        "max_irq_delay_ticks": 276,
-        "max_read_delay_ms": 11.157,
+        "max_irq_delay_ticks": 35977,
+        "max_read_delay_ms": 11.641,
         "movdc_interrupts": 120,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -2786,19 +1664,19 @@
       "mac": {
         "avfoundation_frames": 120,
         "avplayer": {
-          "changed_samples": 119,
+          "changed_samples": 105,
           "duration": 2,
           "first_pts": 0,
-          "largest_gap": 0.01667,
+          "largest_gap": 0.05,
           "last_pts": 1.98333,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 1.33333,
-          "sampled_frames": 120,
+          "sampled_frames": 106,
           "seek_pts": 1,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.18291
+          "wall_seconds": 2.20967
         },
         "exact_seeks": 12
       },
@@ -2825,14 +1703,14 @@
         "doubled_cpu_budget": false,
         "input_fps": "60",
         "last_take_screen_sha256": "aa2f8da8337df4118d29ea77963b87bb453f03304e26bcce419ad9662b8c0b60",
-        "max_ms": 7.375,
+        "max_ms": 6.512,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 6.379,
+        "min_ms": 5.587,
         "native_timing": [
           56,
           56
@@ -2892,10 +1770,10 @@
       "all_pixels_exact": true,
       "capture": {
         "capture_seconds": 2.0,
-        "first_capture_tick": 7636776418,
-        "last_capture_tick": 7743876418,
-        "max_irq_delay_ticks": 280,
-        "max_read_delay_ms": 11.322,
+        "first_capture_tick": 7636776210,
+        "last_capture_tick": 7743876210,
+        "max_irq_delay_ticks": 281,
+        "max_read_delay_ms": 11.306,
         "movdc_interrupts": 120,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -2917,19 +1795,19 @@
       "mac": {
         "avfoundation_frames": 120,
         "avplayer": {
-          "changed_samples": 119,
+          "changed_samples": 105,
           "duration": 2,
           "first_pts": 0,
-          "largest_gap": 0.01667,
+          "largest_gap": 0.05,
           "last_pts": 1.98333,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 1.33333,
-          "sampled_frames": 120,
+          "sampled_frames": 106,
           "seek_pts": 1,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.16295
+          "wall_seconds": 2.19887
         },
         "exact_seeks": 12
       },
@@ -2956,14 +1834,14 @@
         "doubled_cpu_budget": false,
         "input_fps": "60",
         "last_take_screen_sha256": "aa2f8da8337df4118d29ea77963b87bb453f03304e26bcce419ad9662b8c0b60",
-        "max_ms": 7.375,
+        "max_ms": 6.512,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 6.379,
+        "min_ms": 5.587,
         "native_timing": [
           56,
           56
@@ -3044,7 +1922,7 @@
           "seek_pts": 1.001,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.18153
+          "wall_seconds": 2.19362
         },
         "exact_seeks": 9
       },
@@ -3155,7 +2033,7 @@
           "seek_pts": 0.95929,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.22941
+          "wall_seconds": 2.29224
         },
         "exact_seeks": 9
       },
@@ -3170,12 +2048,12 @@
         "audio_dma_blocks": 133,
         "compressed_packets_matched": 48,
         "cover_frames": 4,
-        "decode_span_s": 2.22,
+        "decode_span_s": 2.2189,
         "display_sha256": "4ebd775bfc8349acb8aa05f0c8260454f8e3f008293b9bc3f2eed9f694eb0197",
         "distinct_surfaces": 48,
-        "max_decode_gap_ms": 515.013,
+        "max_decode_gap_ms": 513.948,
         "max_panel_gap_ms": 50.05,
-        "median_decode_ms": 33.396,
+        "median_decode_ms": 33.405,
         "median_panel_ms": 50.05,
         "panel_frames": 48,
         "panel_sha256": "31c3a25e9eafde22b01a118ff94b7d6953f90a7d14088dad97ab5f9813642eff",
@@ -3202,20 +2080,21 @@
       "sha256": "c4da696125da6db8da82af1dddccba6acf70b7d39c56f50d4017296111b08133",
       "signal": {
         "input_fps": "23.98",
-        "max_ms": 17.944,
+        "max_ms": 16.912,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 16.427,
+        "min_ms": 15.389,
         "native_timing": [
           56,
           56,
           65
         ],
         "option_settle_ms": 0,
+        "playback_after_close": true,
         "rate_rows": [
           42551020
         ],
@@ -3250,7 +2129,7 @@
         "recorded_samples_per_channel": 96096,
         "speaker_verified": false,
         "tx_blocks": 132,
-        "tx_minus_first_scan_ms": 2.281,
+        "tx_minus_first_scan_ms": 2.282,
         "tx_samples_per_channel": 96096,
         "tx_sha256": "9e7a76adda56a0009f40781a2eb55257d4574c645d6316cbb93d938c80c0308b"
       },
@@ -3290,7 +2169,7 @@
           "seek_pts": 1,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.24215
+          "wall_seconds": 2.23027
         },
         "exact_seeks": 9
       },
@@ -3305,12 +2184,12 @@
         "audio_dma_blocks": 132,
         "compressed_packets_matched": 48,
         "cover_frames": 4,
-        "decode_span_s": 2.1906,
+        "decode_span_s": 2.1896,
         "display_sha256": "4ebd775bfc8349acb8aa05f0c8260454f8e3f008293b9bc3f2eed9f694eb0197",
         "distinct_surfaces": 48,
-        "max_decode_gap_ms": 502.211,
+        "max_decode_gap_ms": 501.34,
         "max_panel_gap_ms": 50.05,
-        "median_decode_ms": 33.409,
+        "median_decode_ms": 33.408,
         "median_panel_ms": 50.05,
         "panel_frames": 48,
         "panel_sha256": "31c3a25e9eafde22b01a118ff94b7d6953f90a7d14088dad97ab5f9813642eff",
@@ -3337,14 +2216,14 @@
       "sha256": "ac00390908fe17927127858081d3e938e446b2635f77f6894c6b98e7a333f336",
       "signal": {
         "input_fps": "24",
-        "max_ms": 17.96,
+        "max_ms": 16.9,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 16.41,
+        "min_ms": 15.394,
         "native_timing": [
           56,
           56,
@@ -3352,6 +2231,7 @@
           62
         ],
         "option_settle_ms": 0,
+        "playback_after_close": true,
         "rate_rows": [
           42551212
         ],
@@ -3386,7 +2266,7 @@
         "recorded_samples_per_channel": 96000,
         "speaker_verified": false,
         "tx_blocks": 132,
-        "tx_minus_first_scan_ms": 2.275,
+        "tx_minus_first_scan_ms": 2.28,
         "tx_samples_per_channel": 96000,
         "tx_sha256": "b06d46162c74065d220ad8c26d084bbfe83a01009d112687f5e15e27c2c4db10"
       },
@@ -3414,19 +2294,19 @@
       "mac": {
         "avfoundation_frames": 50,
         "avplayer": {
-          "changed_samples": 48,
+          "changed_samples": 49,
           "duration": 2,
           "first_pts": 0,
-          "largest_gap": 0.08,
+          "largest_gap": 0.04,
           "last_pts": 1.96,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 1.32,
-          "sampled_frames": 49,
+          "sampled_frames": 50,
           "seek_pts": 1,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.25976
+          "wall_seconds": 2.32134
         },
         "exact_seeks": 9
       },
@@ -3441,10 +2321,10 @@
         "audio_dma_blocks": 132,
         "compressed_packets_matched": 50,
         "cover_frames": 4,
-        "decode_span_s": 2.2169,
+        "decode_span_s": 2.217,
         "display_sha256": "07eecf58d028b05ecf37b7e89c79ba6b59989f44e2cc8c6b786e5c9c6f062810",
         "distinct_surfaces": 50,
-        "max_decode_gap_ms": 512.051,
+        "max_decode_gap_ms": 512.115,
         "max_panel_gap_ms": 50.05,
         "median_decode_ms": 33.381,
         "median_panel_ms": 33.367,
@@ -3473,14 +2353,14 @@
       "sha256": "067aba474ec607c2219f9321b0e534cf08285d03e3d067e6b0cc228a4ebb6305",
       "signal": {
         "input_fps": "25",
-        "max_ms": 17.974,
+        "max_ms": 16.902,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 16.386,
+        "min_ms": 15.36,
         "native_timing": [
           56,
           56,
@@ -3489,6 +2369,7 @@
           59
         ],
         "option_settle_ms": 0,
+        "playback_after_close": true,
         "rate_rows": [
           42551404
         ],
@@ -3523,7 +2404,7 @@
         "recorded_samples_per_channel": 96000,
         "speaker_verified": false,
         "tx_blocks": 132,
-        "tx_minus_first_scan_ms": 2.296,
+        "tx_minus_first_scan_ms": 2.295,
         "tx_samples_per_channel": 96000,
         "tx_sha256": "ace46157a8df88bb1d498897f870b266a5dd0ebea233f98c4066449d16d5ba25"
       },
@@ -3563,7 +2444,7 @@
           "seek_pts": 1.001,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.27368
+          "wall_seconds": 2.21939
         },
         "exact_seeks": 9
       },
@@ -3578,10 +2459,10 @@
         "audio_dma_blocks": 133,
         "compressed_packets_matched": 60,
         "cover_frames": 4,
-        "decode_span_s": 2.2691,
+        "decode_span_s": 2.2692,
         "display_sha256": "46cd563a58f3191dc6e17fbd5ce564a572304f611113ec8d3d214bcc1188d247",
         "distinct_surfaces": 60,
-        "max_decode_gap_ms": 497.492,
+        "max_decode_gap_ms": 497.505,
         "max_panel_gap_ms": 50.05,
         "median_decode_ms": 33.367,
         "median_panel_ms": 33.367,
@@ -3610,14 +2491,14 @@
       "sha256": "d3bf82a8e328ef50502a0dd7245637a8e8a96cd1038dec6d6a13a908b301814c",
       "signal": {
         "input_fps": "29.97",
-        "max_ms": 17.965,
+        "max_ms": 16.938,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 16.395,
+        "min_ms": 15.401,
         "native_timing": [
           56,
           56,
@@ -3627,6 +2508,7 @@
           56
         ],
         "option_settle_ms": 0,
+        "playback_after_close": true,
         "rate_rows": [
           42551596
         ],
@@ -3661,7 +2543,7 @@
         "recorded_samples_per_channel": 96096,
         "speaker_verified": false,
         "tx_blocks": 132,
-        "tx_minus_first_scan_ms": 2.245,
+        "tx_minus_first_scan_ms": 2.246,
         "tx_samples_per_channel": 96096,
         "tx_sha256": "494fbb62cc788b297d37ba1eecedd4914492fe98baa97f2c825bed62e8af53eb"
       },
@@ -3678,8 +2560,8 @@
         "capture_seconds": 2.0,
         "first_capture_tick": 7581887689,
         "last_capture_tick": 7688987689,
-        "max_irq_delay_ticks": 1455,
-        "max_read_delay_ms": 27.19,
+        "max_irq_delay_ticks": 33024,
+        "max_read_delay_ms": 25.425,
         "movdc_interrupts": 120,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -3701,19 +2583,19 @@
       "mac": {
         "avfoundation_frames": 120,
         "avplayer": {
-          "changed_samples": 116,
+          "changed_samples": 119,
           "duration": 2,
           "first_pts": 0,
-          "largest_gap": 0.03333,
+          "largest_gap": 0.01667,
           "last_pts": 1.98333,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 1.33333,
-          "sampled_frames": 117,
+          "sampled_frames": 120,
           "seek_pts": 1,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 2.31755
+          "wall_seconds": 2.27673
         },
         "exact_seeks": 12
       },
@@ -3772,7 +2654,7 @@
         "decode_span_s": 2.3039,
         "display_sha256": "3c8a13d352224439905ebac30e4af1ae579664ad7c5ad11e2ce49a299ec1cb9d",
         "distinct_surfaces": 120,
-        "max_decode_gap_ms": 382.042,
+        "max_decode_gap_ms": 382.086,
         "max_panel_gap_ms": 33.367,
         "median_decode_ms": 16.683,
         "median_panel_ms": 16.683,
@@ -3783,7 +2665,7 @@
         "played": 120,
         "preview_frames": 4,
         "returned_to_cover": true,
-        "scaler_jobs": 262,
+        "scaler_jobs": 261,
         "scaler_matches": 120,
         "sequence_sha256": "d459e35e4302943d8800bc13edc5c6aa458a457d86cf78dfa289a927ccbffe06"
       },
@@ -3803,14 +2685,14 @@
         "cpu_budget": 4,
         "doubled_cpu_budget": false,
         "input_fps": "60",
-        "max_ms": 16.164,
+        "max_ms": 15.132,
         "menu": [
           0,
           2,
           0,
           0
         ],
-        "min_ms": 14.641,
+        "min_ms": 13.491,
         "native_timing": [
           56,
           56,
@@ -3821,24 +2703,25 @@
           56
         ],
         "option_settle_ms": 0,
+        "playback_after_close": true,
         "rate_rows": [
           42551980
         ],
-        "resize_jobs": 122,
+        "resize_jobs": 121,
         "runtime_patches": 0,
-        "submitted": 121,
-        "total_scaler_jobs": 262,
+        "submitted": 120,
+        "total_scaler_jobs": 261,
         "total_vpu_commands": 328,
         "vpu_encoded": 0,
         "windows": [
           {
-            "draining": 1,
+            "draining": 0,
             "first_resize": 0,
             "first_submit": 0,
             "pending_resize": 1,
             "recorded": 120,
-            "resize_jobs": 122,
-            "submitted": 121
+            "resize_jobs": 121,
+            "submitted": 120
           }
         ]
       },
@@ -3866,7 +2749,7 @@
         "recorded_samples_per_channel": 96000,
         "speaker_verified": false,
         "tx_blocks": 132,
-        "tx_minus_first_scan_ms": 2.334,
+        "tx_minus_first_scan_ms": 2.33,
         "tx_samples_per_channel": 96000,
         "tx_sha256": "5fbcb305b1f689d6c1cc90e7099eb0be6816acd0830c2d2790f73062c3e887d3"
       },
@@ -3877,14 +2760,179 @@
       "video_bps": 95848512,
       "width": 3840
     },
-    "uhd60-5s-isolated": {
+    "uhd60-10s": {
+      "all_pixels_exact": true,
+      "capture": {
+        "capture_seconds": 10.0,
+        "first_capture_tick": 9871022453,
+        "last_capture_tick": 10410122453,
+        "max_irq_delay_ticks": 30966,
+        "max_read_delay_ms": 26.009,
+        "movdc_interrupts": 600,
+        "source_fps": 60.0,
+        "source_hz": 54000000,
+        "source_period_ticks": 900000,
+        "unique_sources": 600
+      },
+      "center_samples_checked": 0,
+      "codec": "h264",
+      "constant_fps": true,
+      "fhd_422": false,
+      "fhd_baseline": false,
+      "first_dma_id": 742,
+      "first_keyframe": true,
+      "first_timecode": 0,
+      "fps": "60",
+      "frames": 600,
+      "height": 2160,
+      "last_dma_id": 1341,
+      "mac": {
+        "avfoundation_frames": 600,
+        "avplayer": {
+          "changed_samples": 599,
+          "duration": 10,
+          "first_pts": 0,
+          "largest_gap": 0.01667,
+          "last_pts": 9.98333,
+          "passed": true,
+          "reached_end": true,
+          "resumed_pts": 5.33333,
+          "sampled_frames": 600,
+          "seek_pts": 5,
+          "seek_resumed": true,
+          "stalls": 0,
+          "wall_seconds": 10.26035
+        },
+        "exact_seeks": 19
+      },
+      "pcm_samples": 480000,
+      "peak_video_bytes": 203716,
+      "pixel_format": "yuv422p10le",
+      "planar_sha256": "1db931f18810651b4390538264e8f1cdeaa85769ef4af57f2744ed4a875538e9",
+      "profile": "High 4:2:2 Intra",
+      "progressive": true,
+      "regular_2997": false,
+      "same_session": {
+        "audio_dma_blocks": 661,
+        "compressed_packets_matched": 600,
+        "cover_frames": 4,
+        "decode_span_s": 9.9428,
+        "display_sha256": "b98fd58d156d2b8191a565dee5128c757de3e8cf3642e2c6e0b2cf4051efdb4a",
+        "distinct_surfaces": 600,
+        "max_decode_gap_ms": 17.399,
+        "max_panel_gap_ms": 33.367,
+        "median_decode_ms": 16.683,
+        "median_panel_ms": 16.683,
+        "panel_frames": 600,
+        "panel_sha256": "cee6ff2db8f77e8c2b63900c20485e4af3c15856b473b4a51548fe9b9eb22079",
+        "panel_span_s": 10.01,
+        "pause_resume": false,
+        "played": 600,
+        "preview_frames": 4,
+        "returned_to_cover": true,
+        "scaler_jobs": 1221,
+        "scaler_matches": 600,
+        "sequence_sha256": "d421ac84cf14531b1a8ed6a999d415e790b0a269fa987b7f64aac486d39e14cb"
+      },
+      "seconds": 10.0,
+      "settings": {
+        "grain": 0,
+        "limit": 160,
+        "manual": false,
+        "policy": "ex",
+        "same_session_delay_ms": 1000,
+        "seconds": 10,
+        "shutter_delay_ms": 137,
+        "stock": false
+      },
+      "sha256": "1403f8bb26ddf9818287df80126cf1716bab5f9be627e1d583706934eb2ed848",
+      "signal": {
+        "cpu_budget": 4,
+        "doubled_cpu_budget": false,
+        "input_fps": "60",
+        "max_ms": 15.179,
+        "menu": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "min_ms": 13.501,
+        "native_timing": [
+          56,
+          56,
+          65,
+          62,
+          59,
+          56,
+          56
+        ],
+        "option_settle_ms": 2500,
+        "playback_after_close": true,
+        "rate_rows": [
+          42551980
+        ],
+        "resize_jobs": 601,
+        "runtime_patches": 0,
+        "submitted": 600,
+        "total_scaler_jobs": 1221,
+        "total_vpu_commands": 1288,
+        "vpu_encoded": 0,
+        "windows": [
+          {
+            "draining": 0,
+            "first_resize": 0,
+            "first_submit": 0,
+            "pending_resize": 1,
+            "recorded": 600,
+            "resize_jobs": 601,
+            "submitted": 600
+          }
+        ]
+      },
+      "simulator_chart": {
+        "first_phase": 0,
+        "frames": 600,
+        "height": 32,
+        "left": 96,
+        "samples_checked": 3686400,
+        "top": 16,
+        "width": 96
+      },
+      "slices": {
+        "EX": 600
+      },
+      "source": "known_simulator",
+      "source_samples_checked": 9953280000,
+      "stereo": {
+        "input": "simulated stereo, 400/600 Hz",
+        "leading_zero_samples": 0,
+        "matched_mic_samples": 480000,
+        "mic_phase_mod_983040": 464040,
+        "monitor_silence_samples": 720,
+        "pcm_sha256": "8040e578f4c39952748a97e8b81b4336efcd566946c124f506216667caae1c32",
+        "recorded_samples_per_channel": 480000,
+        "speaker_verified": false,
+        "tx_blocks": 660,
+        "tx_minus_first_scan_ms": 8.524,
+        "tx_samples_per_channel": 480000,
+        "tx_sha256": "8040e578f4c39952748a97e8b81b4336efcd566946c124f506216667caae1c32"
+      },
+      "target_format": false,
+      "timecodes": 600,
+      "uhd_422": true,
+      "unique_pictures": 600,
+      "video_bps": 96397673,
+      "width": 3840
+    },
+    "uhd60-5s": {
       "all_pixels_exact": true,
       "capture": {
         "capture_seconds": 5.0,
-        "first_capture_tick": 9877147931,
-        "last_capture_tick": 10146247931,
-        "max_irq_delay_ticks": 540,
-        "max_read_delay_ms": 27.258,
+        "first_capture_tick": 9877544020,
+        "last_capture_tick": 10146644020,
+        "max_irq_delay_ticks": 33976,
+        "max_read_delay_ms": 26.257,
         "movdc_interrupts": 300,
         "source_fps": 60.0,
         "source_hz": 54000000,
@@ -3896,100 +2944,85 @@
       "constant_fps": true,
       "fhd_422": false,
       "fhd_baseline": false,
-      "first_dma_id": 738,
+      "first_dma_id": 742,
       "first_keyframe": true,
       "first_timecode": 0,
       "fps": "60",
       "frames": 300,
       "height": 2160,
-      "last_dma_id": 1037,
+      "last_dma_id": 1041,
       "mac": {
         "avfoundation_frames": 300,
         "avplayer": {
-          "changed_samples": 299,
+          "changed_samples": 298,
           "duration": 5,
           "first_pts": 0,
-          "largest_gap": 0.01667,
+          "largest_gap": 0.03333,
           "last_pts": 4.98333,
           "passed": true,
           "reached_end": true,
           "resumed_pts": 2.83333,
-          "sampled_frames": 300,
+          "sampled_frames": 299,
           "seek_pts": 2.5,
           "seek_resumed": true,
           "stalls": 0,
-          "wall_seconds": 5.4186
+          "wall_seconds": 5.27244
         },
         "exact_seeks": 17
       },
       "pcm_samples": 240000,
       "peak_video_bytes": 202435,
       "pixel_format": "yuv422p10le",
-      "planar_sha256": "834480b1c695008914749049b3b66296529624f48546ab2792001d114bff3d81",
+      "planar_sha256": "596fac4e436c0a50330ec215103bb5b1afe377779cd59ce2f2d4629f2f5ebb5c",
       "profile": "High 4:2:2 Intra",
       "progressive": true,
       "regular_2997": false,
-      "seconds": 5.0,
-      "separate_card_replay": {
+      "same_session": {
         "audio_dma_blocks": 331,
         "compressed_packets_matched": 300,
         "cover_frames": 4,
-        "cpu_budget": 4,
-        "decode_span_s": 4.998,
-        "decoder": "host libavcodec",
-        "display_sha256": "369d6e782f61f5de5efb1c6462db73df34acdd7351b5d955efbdf2d07ec6b19a",
+        "decode_span_s": 4.9951,
+        "display_sha256": "ceeef0d1e63406fd2924e2bbff781475f15f2c30bbb9beecb6bdf56bae5a49a4",
         "distinct_surfaces": 300,
-        "emulator": {
-          "commit": "093d258828ea5d9e388f7f08c9e5d95a998b2b00",
-          "executable": "274903e09a90551dd325507fa7637a716830f0b097ae3d4ab9f62a85aeeedb76",
-          "patch": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88"
-        },
-        "fps": "60",
-        "frames": 300,
-        "hardware_verified": false,
-        "max_decode_gap_ms": 72.729,
+        "max_decode_gap_ms": 70.253,
         "max_panel_gap_ms": 33.367,
         "median_decode_ms": 16.683,
         "median_panel_ms": 16.683,
-        "movie_sha256": "64f26e72c86a2d926c79cf67cc87dc658486d1475817d1526deaa3a3673037bf",
         "panel_frames": 300,
-        "panel_sha256": "b5fdf38f6c53a41f8f97e3c7c74ebf9b115926fc76950455efd0630fafa8e94e",
+        "panel_sha256": "b2fb99653b8858e47783a80f829fc552af8588abcafa5c505d9ce92055e15d4f",
         "panel_span_s": 5.005,
         "pause_resume": false,
         "played": 300,
         "preview_frames": 4,
         "returned_to_cover": true,
-        "scaler_jobs": 320,
+        "scaler_jobs": 621,
         "scaler_matches": 300,
-        "screen_sha256": "cc9342dd8de3df161f01800dd7874768432ea3a98aee83674370843705c69d0f",
-        "sequence_sha256": "00935bb78f33508f6b4197f0bdc7a94089a9a97a9ea4f6d0f1c6a2d42631258c",
-        "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
+        "sequence_sha256": "6c9d3ac558cc9cd6675d8ee1c65eddc3aa159345495616310832ac721e58c004"
       },
+      "seconds": 5.0,
       "settings": {
         "grain": 0,
         "limit": 160,
         "manual": false,
         "policy": "ex",
+        "same_session_delay_ms": 1000,
         "seconds": 5,
         "shutter_delay_ms": 1500,
         "stock": false
       },
-      "sha256": "64f26e72c86a2d926c79cf67cc87dc658486d1475817d1526deaa3a3673037bf",
+      "sha256": "1645aa542e49fbf3ec7e9815f7d6ed01e2f1feb5c219d05c6277de15c29f4dcf",
       "signal": {
-        "after_close": true,
         "cpu_budget": 4,
         "doubled_cpu_budget": false,
-        "first_standby_tick": 10182247931,
         "input_fps": "60",
-        "last_standby_tick": 10918447931,
-        "max_ms": 16.093,
+        "max_ms": 15.139,
         "menu": [
           0,
           2,
           1,
           0
         ],
-        "min_ms": 14.599,
+        "min_ms": 13.527,
         "native_timing": [
           56,
           56,
@@ -4000,23 +3033,25 @@
           56
         ],
         "option_settle_ms": 2500,
+        "playback_after_close": true,
         "rate_rows": [
           42551980
         ],
         "resize_jobs": 301,
         "runtime_patches": 0,
-        "standby_frames": 819,
-        "submitted": 301,
-        "vpu_commands": 0,
+        "submitted": 300,
+        "total_scaler_jobs": 621,
+        "total_vpu_commands": 688,
+        "vpu_encoded": 0,
         "windows": [
           {
-            "draining": 1,
+            "draining": 0,
             "first_resize": 0,
             "first_submit": 0,
-            "pending_resize": 0,
+            "pending_resize": 1,
             "recorded": 300,
             "resize_jobs": 301,
-            "submitted": 301
+            "submitted": 300
           }
         ]
       },
@@ -4034,368 +3069,36 @@
       },
       "source": "known_simulator",
       "source_samples_checked": 4976640000,
+      "stereo": {
+        "input": "simulated stereo, 400/600 Hz",
+        "leading_zero_samples": 0,
+        "matched_mic_samples": 240000,
+        "mic_phase_mod_983040": 469800,
+        "monitor_silence_samples": 720,
+        "pcm_sha256": "906850b8ac61b5023d23f185808b79f28b759dd26b96d294f1356eda6af0e122",
+        "recorded_samples_per_channel": 240000,
+        "speaker_verified": false,
+        "tx_blocks": 330,
+        "tx_minus_first_scan_ms": 2.285,
+        "tx_samples_per_channel": 240000,
+        "tx_sha256": "906850b8ac61b5023d23f185808b79f28b759dd26b96d294f1356eda6af0e122"
+      },
       "target_format": false,
       "timecodes": 300,
       "uhd_422": true,
       "unique_pictures": 300,
-      "video_bps": 95997369,
-      "width": 3840
-    },
-    "uhd60-pair-1": {
-      "all_pixels_exact": true,
-      "capture": {
-        "capture_seconds": 2.0,
-        "first_capture_tick": 7581837093,
-        "last_capture_tick": 7688937093,
-        "max_irq_delay_ticks": 23381,
-        "max_read_delay_ms": 26.545,
-        "movdc_interrupts": 120,
-        "source_fps": 60.0,
-        "source_hz": 54000000,
-        "source_period_ticks": 900000,
-        "unique_sources": 120
-      },
-      "center_samples_checked": 0,
-      "codec": "h264",
-      "constant_fps": true,
-      "fhd_422": false,
-      "fhd_baseline": false,
-      "first_dma_id": 738,
-      "first_keyframe": true,
-      "first_timecode": 0,
-      "fps": "60",
-      "frames": 120,
-      "height": 2160,
-      "last_dma_id": 857,
-      "mac": {
-        "avfoundation_frames": 120,
-        "avplayer": {
-          "changed_samples": 119,
-          "duration": 2,
-          "first_pts": 0,
-          "largest_gap": 0.01667,
-          "last_pts": 1.98333,
-          "passed": true,
-          "reached_end": true,
-          "resumed_pts": 1.33333,
-          "sampled_frames": 120,
-          "seek_pts": 1,
-          "seek_resumed": true,
-          "stalls": 0,
-          "wall_seconds": 2.23871
-        },
-        "exact_seeks": 12
-      },
-      "pcm_samples": 96000,
-      "peak_video_bytes": 201793,
-      "pixel_format": "yuv422p10le",
-      "planar_sha256": "2c799b89a276774f6980d531eea524d86fd33d207ac1abc39508fc78c6acc34f",
-      "profile": "High 4:2:2 Intra",
-      "progressive": true,
-      "regular_2997": false,
-      "seconds": 2.0,
-      "settings": {
-        "grain": 0,
-        "limit": 160,
-        "manual": false,
-        "policy": "ex",
-        "seconds": 2,
-        "shutter_delay_ms": 1500,
-        "stock": false
-      },
-      "sha256": "f4d674af1f9f29d3d747c72c9a83808f9105dbfad16f3c927c7c8ca6c1ae135e",
-      "signal": {
-        "cpu_budget": 4,
-        "doubled_cpu_budget": false,
-        "input_fps": "60",
-        "last_take_screen_sha256": "aa2f8da8337df4118d29ea77963b87bb453f03304e26bcce419ad9662b8c0b60",
-        "max_ms": 16.366,
-        "menu": [
-          0,
-          2,
-          0,
-          0
-        ],
-        "min_ms": 14.628,
-        "native_timing": [
-          56,
-          56,
-          65,
-          62,
-          59,
-          56,
-          56
-        ],
-        "option_settle_ms": 0,
-        "rate_rows": [
-          42551980,
-          42551980
-        ],
-        "resize_jobs": 243,
-        "runtime_patches": 0,
-        "submitted": 242,
-        "vpu_commands": 0,
-        "windows": [
-          {
-            "draining": 1,
-            "first_resize": 0,
-            "first_submit": 0,
-            "pending_resize": 0,
-            "recorded": 120,
-            "resize_jobs": 121,
-            "submitted": 121
-          },
-          {
-            "draining": 1,
-            "first_resize": 121,
-            "first_submit": 121,
-            "pending_resize": 1,
-            "recorded": 120,
-            "resize_jobs": 122,
-            "submitted": 121
-          }
-        ]
-      },
-      "simulator_chart": {
-        "first_phase": 0,
-        "frames": 120,
-        "height": 32,
-        "left": 96,
-        "samples_checked": 737280,
-        "top": 16,
-        "width": 96
-      },
-      "slices": {
-        "EX": 120
-      },
-      "source": "known_simulator",
-      "source_samples_checked": 1990656000,
-      "target_format": false,
-      "timecodes": 120,
-      "uhd_422": true,
-      "unique_pictures": 120,
-      "video_bps": 95804892,
-      "width": 3840
-    },
-    "uhd60-pair-2": {
-      "all_pixels_exact": true,
-      "capture": {
-        "capture_seconds": 2.0,
-        "first_capture_tick": 7975758666,
-        "last_capture_tick": 8082858666,
-        "max_irq_delay_ticks": 28972,
-        "max_read_delay_ms": 27.28,
-        "movdc_interrupts": 120,
-        "source_fps": 60.0,
-        "source_hz": 54000000,
-        "source_period_ticks": 900000,
-        "unique_sources": 120
-      },
-      "center_samples_checked": 0,
-      "codec": "h264",
-      "constant_fps": true,
-      "fhd_422": false,
-      "fhd_baseline": false,
-      "first_dma_id": 862,
-      "first_keyframe": true,
-      "first_timecode": 120,
-      "fps": "60",
-      "frames": 120,
-      "height": 2160,
-      "last_dma_id": 981,
-      "mac": {
-        "avfoundation_frames": 120,
-        "avplayer": {
-          "changed_samples": 118,
-          "duration": 2,
-          "first_pts": 0,
-          "largest_gap": 0.03333,
-          "last_pts": 1.98333,
-          "passed": true,
-          "reached_end": true,
-          "resumed_pts": 1.33333,
-          "sampled_frames": 119,
-          "seek_pts": 1,
-          "seek_resumed": true,
-          "stalls": 0,
-          "wall_seconds": 2.23086
-        },
-        "exact_seeks": 12
-      },
-      "pcm_samples": 96000,
-      "peak_video_bytes": 202435,
-      "pixel_format": "yuv422p10le",
-      "planar_sha256": "d3615627ac75d8fd4eeb41c09080a66cfc01cb5063cb7a9d0cdcf8ed3a53dc43",
-      "profile": "High 4:2:2 Intra",
-      "progressive": true,
-      "regular_2997": false,
-      "seconds": 2.0,
-      "settings": {
-        "grain": 0,
-        "limit": 160,
-        "manual": false,
-        "policy": "ex",
-        "seconds": 2,
-        "shutter_delay_ms": 1500,
-        "stock": false
-      },
-      "sha256": "6dc11262561f7d15b077d59df8826271eda4105aec0b870e04c4c3e5aa0304aa",
-      "signal": {
-        "cpu_budget": 4,
-        "doubled_cpu_budget": false,
-        "input_fps": "60",
-        "last_take_screen_sha256": "aa2f8da8337df4118d29ea77963b87bb453f03304e26bcce419ad9662b8c0b60",
-        "max_ms": 16.366,
-        "menu": [
-          0,
-          2,
-          0,
-          0
-        ],
-        "min_ms": 14.628,
-        "native_timing": [
-          56,
-          56,
-          65,
-          62,
-          59,
-          56,
-          56
-        ],
-        "option_settle_ms": 0,
-        "rate_rows": [
-          42551980,
-          42551980
-        ],
-        "resize_jobs": 243,
-        "runtime_patches": 0,
-        "submitted": 242,
-        "vpu_commands": 0,
-        "windows": [
-          {
-            "draining": 1,
-            "first_resize": 0,
-            "first_submit": 0,
-            "pending_resize": 0,
-            "recorded": 120,
-            "resize_jobs": 121,
-            "submitted": 121
-          },
-          {
-            "draining": 1,
-            "first_resize": 121,
-            "first_submit": 121,
-            "pending_resize": 1,
-            "recorded": 120,
-            "resize_jobs": 122,
-            "submitted": 121
-          }
-        ]
-      },
-      "simulator_chart": {
-        "first_phase": 0,
-        "frames": 120,
-        "height": 32,
-        "left": 96,
-        "samples_checked": 737280,
-        "top": 16,
-        "width": 96
-      },
-      "slices": {
-        "EX": 120
-      },
-      "source": "known_simulator",
-      "source_samples_checked": 1990656000,
-      "status_screen_sha256": "aa2f8da8337df4118d29ea77963b87bb453f03304e26bcce419ad9662b8c0b60",
-      "target_format": false,
-      "timecodes": 120,
-      "uhd_422": true,
-      "unique_pictures": 120,
-      "video_bps": 96200184,
+      "video_bps": 96010708,
       "width": 3840
     }
   },
   "rejections": {
-    "fhd-5994": {
-      "code": "E0",
-      "grain": 0,
-      "limit": 160,
-      "movies": 1,
-      "screen_sha256": "36c19e9a950653677e223beebc6ced39be611ae29ac619217cf930d3aeb17b85",
-      "signal": {
-        "aborted": 1,
-        "cpu_budget": 4,
-        "drift_ticks": 54000,
-        "input_fps": "59.94",
-        "irq_drift_ticks": 54218,
-        "last_take_screen_sha256": "36c19e9a950653677e223beebc6ced39be611ae29ac619217cf930d3aeb17b85",
-        "measured_transfers": 61,
-        "native_timing": [
-          56,
-          56
-        ],
-        "option_settle_ms": 0,
-        "rate_rows": [
-          42551980
-        ],
-        "recovered": 0,
-        "rejected": 1,
-        "resize_jobs": 61,
-        "runtime_patches": 0,
-        "source_period_ticks": 900900,
-        "stopped_movie": {
-          "codec": "h264",
-          "constant_fps": true,
-          "fhd_422": true,
-          "fhd_baseline": false,
-          "first_keyframe": true,
-          "first_timecode": 0,
-          "fps": "60",
-          "frames": 60,
-          "height": 1080,
-          "pcm_samples": 48000,
-          "peak_video_bytes": 152508,
-          "picture_check": {
-            "repeated": [],
-            "unique": 60
-          },
-          "pixel_format": "yuv422p10le",
-          "profile": "High 4:2:2 Intra",
-          "progressive": true,
-          "regular_2997": false,
-          "seconds": 1.0,
-          "sha256": "2d4d02afc794d2772675df86f8591a89d0d26dd53542aab6783493d90c239877",
-          "simulator_chart": {
-            "first_phase": 0,
-            "frames": 60,
-            "height": 32,
-            "left": 96,
-            "samples_checked": 368640,
-            "top": 16,
-            "width": 96
-          },
-          "slices": {
-            "EX": 60
-          },
-          "source": "known_simulator",
-          "target_format": false,
-          "timecodes": 60,
-          "uhd_422": false,
-          "video_bps": 72259920,
-          "width": 1920
-        },
-        "submission_ticks": 54091456,
-        "submitted": 61,
-        "timing_control": "59.94",
-        "vpu_commands": 0
-      }
-    },
     "fhd-overflow": {
       "code": "E2",
       "grain": 1920,
       "limit": 160,
       "movies": 0,
       "screen_sha256": "58ddc89c485a98333ab2bfdb0e173792fbc85de8506efde3628519e4a464d1e1",
+      "shutter_delay_ms": 1500,
       "signal": {
         "aborted": 1,
         "native_timing": [
@@ -4417,6 +3120,7 @@
       "limit": 160,
       "movies": 0,
       "screen_sha256": "83002d0befeb77402632b761120b449bdd236f1ff0b32bf921dff30b1157d8f7",
+      "shutter_delay_ms": 1500,
       "signal": {
         "aborted": 1,
         "cpu_budget": 4,
@@ -4433,7 +3137,7 @@
         "rejected": 1,
         "resize_jobs": 2,
         "runtime_patches": 0,
-        "submission_ticks": 1800540,
+        "submission_ticks": 1800539,
         "submitted": 2,
         "timing_control": "29.97",
         "vpu_commands": 0
@@ -4445,6 +3149,7 @@
       "limit": 160,
       "movies": 0,
       "screen_sha256": "83002d0befeb77402632b761120b449bdd236f1ff0b32bf921dff30b1157d8f7",
+      "shutter_delay_ms": 1500,
       "signal": {
         "aborted": 1,
         "cpu_budget": 4,
@@ -4466,7 +3171,7 @@
         "rejected": 1,
         "resize_jobs": 2,
         "runtime_patches": 0,
-        "submission_ticks": 1766713,
+        "submission_ticks": 1766712,
         "submitted": 2,
         "timing_control": "29.97",
         "vpu_commands": 0
@@ -4478,12 +3183,13 @@
       "limit": 160,
       "movies": 0,
       "screen_sha256": "558a8de400b88c828077dcd8290a396c95a02c8fafef2ef0f5a272f4822c48b1",
+      "shutter_delay_ms": 1500,
       "signal": {
         "aborted": 1,
         "cpu_budget": 4,
         "drift_ticks": 54000,
         "input_fps": "59.94",
-        "irq_drift_ticks": 54151,
+        "irq_drift_ticks": 54131,
         "last_take_screen_sha256": "558a8de400b88c828077dcd8290a396c95a02c8fafef2ef0f5a272f4822c48b1",
         "measured_transfers": 61,
         "native_timing": [
@@ -4501,10 +3207,10 @@
         ],
         "recovered": 0,
         "rejected": 1,
-        "resize_jobs": 61,
+        "resize_jobs": 60,
         "runtime_patches": 0,
         "source_period_ticks": 900900,
-        "submission_ticks": 53957601,
+        "submission_ticks": 53801666,
         "submitted": 60,
         "timing_control": "59.94",
         "vpu_commands": 0
@@ -4516,6 +3222,7 @@
       "limit": 160,
       "movies": 0,
       "screen_sha256": "58ddc89c485a98333ab2bfdb0e173792fbc85de8506efde3628519e4a464d1e1",
+      "shutter_delay_ms": 1500,
       "signal": {
         "aborted": 1,
         "native_timing": [
@@ -4542,6 +3249,7 @@
       "limit": 160,
       "movies": 0,
       "screen_sha256": "83002d0befeb77402632b761120b449bdd236f1ff0b32bf921dff30b1157d8f7",
+      "shutter_delay_ms": 1500,
       "signal": {
         "aborted": 1,
         "cpu_budget": 4,
@@ -4575,8 +3283,8 @@
     "ARM AVC in the guest, native 2.12 muxer, virtual card, FFmpeg full-plane comparison. AVFoundation and AVPlayer on macOS.",
     "Panel evidence uses a 59.94 Hz virtual display and a host decoder. No physical LCD, microphone or speaker.",
     "A paired capture has silent PCM by design. Realtime sampling and exact offline frame counts are separate observations.",
-    "The CPU comparison uses the same ZIP and emulator. The diagnostic recordings double the simulated instruction budget. Do not pool them with normal recordings or use them as evidence of camera throughput."
+    "Separate early V1.4 report: movie-r23-sixty-initial.json. No CPU budget override in this build. Per-file AVPlayer samples may differ from exact offline frame counts."
   ],
-  "version": "R23 Video V1.4",
-  "zip_sha256": "6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156"
+  "version": "R23 Video V1.4.1",
+  "zip_sha256": "c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e"
 }

@@ -51,6 +51,19 @@ class Movie60(unittest.TestCase):
         self.assertEqual(actions[len(previous):], replay.run.buttons('d'*18 + '...', end, 1250))
         self.assertGreater(stop, actions[-1]['at_ms'])
 
+    def test_combined_replay_allows_the_emulator_to_flush_its_card(self):
+        import playback
+        from unittest.mock import patch
+        with patch.object(playback.subprocess, 'Popen') as popen, patch.object(playback.run, 'replay') as guest:
+            worker = popen.return_value.__enter__.return_value
+            worker.wait.return_value = 0
+            for seconds in (600, 1200):
+                cmd = ['boot', '--seconds', '226.1', '--wall-seconds', str(seconds)]
+                playback.run_guest(cmd, None, {}, 'decoder')
+                self.assertEqual(guest.call_args.kwargs['timeout'], seconds + 30)
+                self.assertEqual(guest.call_args.args[0], cmd)
+                self.assertEqual(cmd[2], '226.1')
+
     def test_per_picture_budget_and_declared_cadence(self):
         inspector = base.card.inspect
         self.assertIn(60, inspector.movie.UHD_RATES)
@@ -123,6 +136,29 @@ class FastCodec(unittest.TestCase):
                         struct.pack_into('<H', planes[plane], 2*index, (value >> (10*k)) & 1023)
             self.assertEqual(decoded, b''.join(planes))
 
+    def test_packed_band_stops_on_every_row_and_preserves_arm_state(self):
+        # Place the final group at a guard page boundary. Changing only
+        # the predictor or last row must also break the closed cycle.
+        u, reg = self.uc, base.reg
+        u.mem_map(self.source, 17*4096)
+        start = self.source + 4096 - 3*128
+        kept = [reg.UC_ARM_REG_R4+i for i in range(8)] + [reg.UC_ARM_REG_D8+i for i in range(8)]
+        for i, r in enumerate(kept):
+            u.reg_write(r, 0x12450000+i)
+        for qc in (0, 1 << 27):
+            u.reg_write(reg.UC_ARM_REG_FPSCR, qc)
+            self.assertEqual(self.call('match_bands', start, 4096, 3), 9)
+            for row in range(17):
+                for group in range(3):
+                    for offset in (0, 15, 16, 63, 64, 127):
+                        pos = start + row*4096 + group*128 + offset
+                        u.mem_write(pos, b'\x01')
+                        self.assertEqual(self.call('match_bands', start, 4096, 3), group*3)
+                        u.mem_write(pos, b'\x00')
+                        self.assertEqual(u.reg_read(reg.UC_ARM_REG_FPSCR), qc)
+        for i, r in enumerate(kept):
+            self.assertEqual(u.reg_read(r), 0x12450000+i)
+
     def test_long_predictor_runs_match_scalar(self):
         import unicorn
         instructions = [0]
@@ -135,7 +171,7 @@ class FastCodec(unittest.TestCase):
         raw = self.encode(field, 0, 333333, clock=6, qc=1 << 27)
         self.assertEqual(raw[:4], b'G422')
         self.uc.hook_del(hook)
-        self.assertLess(instructions[0], 2250000)
+        self.assertLess(instructions[0], 2000000)
         for line, word in ((0, 31), (15, 32), (16, 2351), (49, 1599), (1551, 0), (2159, 2559)):
             field[line * 10240 + word * 4 + 1] ^= 0x04
         self.assertTrue(self.encode(field, 0, 250000, clock=6))
@@ -553,7 +589,9 @@ class FieldAcceptance(unittest.TestCase):
 class SimulationProof(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.proof = json.loads(base.check_menu.SIXTY_REFERENCE.read_bytes())
+        ref = base.check_menu.SIXTY_REFERENCE
+        cls.proof = json.loads(ref.read_bytes())
+        cls.initial = json.loads(ref.with_name('movie-r23-sixty-initial.json').read_bytes())
 
     def test_menu_is_bound_to_the_actual_build(self):
         p = self.proof
@@ -610,11 +648,18 @@ class SimulationProof(unittest.TestCase):
             for which in ('same_session', 'reopened_card'):
                 self.assertEqual(clip[which]['panel_frames'], 120)
                 self.assertEqual(clip[which]['compressed_packets_matched'], 120)
-            for i in (1, 2):
-                self.assertEqual(p['recordings'][f'{prefix}60-pair-{i}']['first_timecode'], 120*(i-1))
+        for i in (1, 2):
+            self.assertEqual(p['recordings'][f'fhd60-pair-{i}']['first_timecode'], 120*(i-1))
+        upair = p['failures']['uhd60-pair-take1-e1']
+        self.assertFalse(upair['passed'])
+        self.assertEqual(upair['close_status'], [1, 0])
+        self.assertIn('frame[1]', upair['root_cause'])
+        silent10 = p['failures']['uhd60-10s-1500ms-leading-silence']
+        self.assertFalse(silent10['passed'])
+        self.assertEqual(silent10['stereo']['leading_zero_samples'], 160)
 
     def test_cpu_comparison_keeps_diagnostic_successes_separate(self):
-        p = self.proof
+        p = self.initial
         runs = p['cpu_comparison']
         normal, fast = runs['normal-10s'], runs['fast-10s']
         for trial in (normal, fast):
@@ -645,7 +690,7 @@ class SimulationProof(unittest.TestCase):
             self.assertEqual(item['stereo']['matched_mic_samples'], seconds * 48000)
 
     def test_separate_playback_cannot_hide_a_short_or_unplayable_take(self):
-        p = self.proof
+        p = self.initial
         short = p['failures']['uhd60-10s-isolated']
         self.assertFalse(short['passed'])
         self.assertEqual(short['requested_frames'], 600)
@@ -679,6 +724,6 @@ class SimulationProof(unittest.TestCase):
                 self.assertEqual(control['movies'], 0)
                 self.assertEqual(control['signal']['aborted'], 1)
                 self.assertEqual(control['signal']['submitted'], 2 if code == 'E0' else 1)
-        attempts = p['cold_playback']['uhd60']['attempts']
+        attempts = self.initial['cold_playback']['uhd60']['attempts']
         self.assertTrue(any(a['passed'] for a in attempts))
         self.assertTrue(any(not a['passed'] and a['decoded'] == 120 and a['panel'] < 120 for a in attempts))

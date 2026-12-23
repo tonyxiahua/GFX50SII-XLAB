@@ -293,11 +293,14 @@ def build_decoder(directory):
 
 
 def run_guest(cmd, d, env, decoder):
+    # Combined record + replay jobs set a longer host wall limit than
+    # playback alone. Allow the guest to finish and flush the virtual card.
+    wall_seconds = int(cmd[cmd.index('--wall-seconds') + 1]) if '--wall-seconds' in cmd else 600
     with subprocess.Popen([decoder], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as worker:
         tx, rx = worker.stdin.fileno(), worker.stdout.fileno()
         env.update(GFX50S2_PLAY='1', GFX50S2_PLAY_INPUT=str(tx), GFX50S2_PLAY_OUTPUT=str(rx))
         try:
-            trace = run.replay(cmd, d, env, timeout=630, pass_fds=(tx, rx))
+            trace = run.replay(cmd, d, env, timeout=wall_seconds + 30, pass_fds=(tx, rx))
         finally:
             worker.stdin.close()
             worker.stdout.close()

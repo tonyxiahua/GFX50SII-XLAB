@@ -359,3 +359,95 @@ clock clock_nondrop,0x2343004,0xe5d53ce5,mov r3,#1
 clock clock_label,0x234367c,0xe3a0201e,mov r2,#60
 .ltorg
 #endif
+
+#ifdef XLAB_VIDEO_SIXTY
+ @ Compare 48 pixels across 16 scanlines plus the predictor. Each
+ @ unsigned lane forms a closed cycle. Any strict increase sets QC.
+ @ Alternate halves of the NEON register file to retain each new row.
+.macro next_odd row
+ vldmia \row,{d16-d31}
+ vqsub.u32 q0,q0,q8
+ vqsub.u32 q1,q1,q9
+ vqsub.u32 q2,q2,q10
+ vqsub.u32 q3,q3,q11
+ vqsub.u32 q4,q4,q12
+ vqsub.u32 q5,q5,q13
+ vqsub.u32 q6,q6,q14
+ vqsub.u32 q7,q7,q15
+.endm
+.macro next_even row
+ vldmia \row,{d0-d15}
+ vqsub.u32 q8,q8,q0
+ vqsub.u32 q9,q9,q1
+ vqsub.u32 q10,q10,q2
+ vqsub.u32 q11,q11,q3
+ vqsub.u32 q12,q12,q4
+ vqsub.u32 q13,q13,q5
+ vqsub.u32 q14,q14,q6
+ vqsub.u32 q15,q15,q7
+.endm
+
+ @ r0 predictor, r1 byte pitch, r2 number of complete 48-pixel groups.
+ @ Return the length of the matching prefix in 16-pixel blocks.
+.global match_bands
+match_bands:
+ push {r0,r4-r11,lr}
+ vpush {d8-d15}
+ vmrs r3,fpscr
+ push {r2,r3}
+ bic ip,r3,#0x8000000
+ vmsr fpscr,ip
+ add r11,r0,r2,lsl #7
+ mov ip,r1
+ add r1,r0,ip
+ add r2,r1,ip
+ add r3,r2,ip
+ add r4,r3,ip
+ add r5,r4,ip
+ add r6,r5,ip
+ add r7,r6,ip
+ add r8,r7,ip
+ add r9,r8,ip
+ add r10,r9,ip
+1:
+ @ Eleven streams use load writeback. lr walks the final six rows.
+ vldmia r0,{d0-d15}
+ next_odd r1!
+ next_even r2!
+ next_odd r3!
+ next_even r4!
+ next_odd r5!
+ next_even r6!
+ next_odd r7!
+ next_even r8!
+ next_odd r9!
+ add lr,r10,ip
+ next_even r10!
+ next_odd lr
+ .rept 2
+ add lr,lr,ip
+ next_even lr
+ add lr,lr,ip
+ next_odd lr
+ .endr
+ add lr,lr,ip
+ next_even lr
+ next_odd r0!
+ vmrs lr,fpscr
+ tst lr,#0x8000000
+ bne 2f
+ cmp r0,r11
+ blo 1b
+ b 3f
+2:
+ sub r0,r0,#128
+3:
+ pop {r2,r3}
+ vmsr fpscr,r3
+ vpop {d8-d15}
+ pop {r1,r4-r11,lr}
+ sub r0,r0,r1
+ lsr r0,r0,#7
+ add r0,r0,r0,lsl #1
+ bx lr
+#endif

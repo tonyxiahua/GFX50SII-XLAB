@@ -51,10 +51,10 @@ VIDEO_UHD_FILES = {
 }
 
 
-VIDEO_SIXTY_ZIP_SHA = '6ef3c2e02b9e12e031f787637649e147bd569387bb46c26d9cbce0f7e2a6d156'
+VIDEO_SIXTY_ZIP_SHA = 'c7bb5b674dca96624ef9e716f9bf98e684484e4175292ff459fca9fb603bc82e'
 VIDEO_SIXTY_FILES = {
-    'FFINIT.BIN': (43112, 'eedfc2aee333bf9c47b13c2350c743957a9f0da18d05c7de1dfc102456d74268'),
-    'FFBOOT.BIN': (230400, '979f8ab2062a6fc5e0a2e9b7c544e156e38e0a8c6f8274d156667d501423ac62'),
+    'FFINIT.BIN': (43112, '86373d44c8e6d7f51548aaa49dac80c638fa0fa7fce1468ae93096f69e7b7190'),
+    'FFBOOT.BIN': (230400, 'a10453e392aa4c4197eade37e5ed692a662e8b5c6145e7d2779a717303e7d913'),
     'FFMOD.CFG': FILES['FFMOD.CFG'],
 }
 
@@ -100,7 +100,7 @@ def verify_file(name, data, files=None):
 def check(source, *, video_v1=False, video_v1_1=False, video_v1_2=False, video_fhd=False, video_uhd=False, video_sixty=False):
     need(sum((video_v1, video_v1_1, video_v1_2, video_fhd, video_uhd, video_sixty)) <= 1, 'Choose one R23 Video version')
     if video_sixty:
-        files, label, expected_zip = VIDEO_SIXTY_FILES, 'R23 Video V1.4 (1080/60P and UHD 60P)', VIDEO_SIXTY_ZIP_SHA
+        files, label, expected_zip = VIDEO_SIXTY_FILES, 'R23 Video V1.4.1 (1080/60P and UHD 60P)', VIDEO_SIXTY_ZIP_SHA
     elif video_uhd:
         files, label, expected_zip = VIDEO_UHD_FILES, 'R23 Video V1.3 (3840x2160)', VIDEO_UHD_ZIP_SHA
     elif video_fhd:
@@ -162,7 +162,7 @@ if __name__=='__main__':
     group.add_argument('--video-v1-2', action='store_true', help='Check V1.2 2656x1494 files')
     group.add_argument('--video-fhd', action='store_true', help='Check V1.2F 1920x1080 files')
     group.add_argument('--video-uhd', action='store_true', help='Check V1.3 3840x2160 files')
-    group.add_argument('--video-sixty', action='store_true', help='Check V1.4 60.000 fps files')
+    group.add_argument('--video-sixty', action='store_true', help='Check V1.4.1 60.000 fps files')
     args = parser.parse_args()
     try:
         check(args.path.expanduser(), video_v1=args.video_v1, video_v1_1=args.video_v1_1,
