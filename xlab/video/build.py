@@ -1,4 +1,4 @@
-"""Build a local, experimental GFX50S II 2.12 R23 Video V1.1 card ZIP.
+"""Build a local, experimental GFX50S II 2.12 R23 Video card ZIP.
 
 Uses the pin-checked R23 application as input. Reuses the original loader,
 settings and package format. No device I/O. See docs/R23-VIDEO.md.
@@ -106,7 +106,7 @@ def utility(name):
     raise ValueError('Cannot find ' + name + '. Install Clang, LLVM and LLD.')
 
 
-def compile_code(directory, menu=False):
+def compile_code(directory, menu=False, *, fhd=False, playback=False):
     """Link only freestanding ARM sources, with no host transport or C library."""
     clang = utility('clang')
     flags = ['--target=armv7-none-eabi', '-mcpu=cortex-a7', '-marm']
@@ -114,11 +114,17 @@ def compile_code(directory, menu=False):
               '-fno-jump-tables', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
               '-mfpu=neon', '-mfloat-abi=softfp', '-fno-vectorize', '-fno-slp-vectorize',
               '-munaligned-access', '-Wall', '-Werror']
+    if fhd:
+        flags.append('-DXLAB_VIDEO_FHD')
+    if fhd or playback:
+        flags.append('-DXLAB_VIDEO_SINGLE')
     inputs = ['menu.S', 'display.c'] if menu else ['hooks.S', 'session.c', 'packet.c', 'codec.c']
+    if playback and not menu:
+        inputs.append('playback.S')
     objects = []
     for name in inputs:
         obj = directory / (name + '.o')
-        options = [] if name == 'menu.S' else [*cflags, '-O3' if name == 'codec.c' else '-Os']
+        options = [] if name.endswith('.S') else [*cflags, '-O3' if name == 'codec.c' else '-Os']
         subprocess.run([clang, *flags, *options, '-c', HERE / name, '-o', obj], check=True)
         objects.append(obj)
     dest = directory / ('menu.elf' if menu else 'video.elf')
@@ -172,7 +178,7 @@ class Application:
         self.changes.append((address, data))
 
 
-def menu_records(app):
+def menu_records(app, *, fhd=False):
     """Extend the two original tables. Keep the R23 text indices 0..39."""
     buf, alias = bytearray(), bytearray(app.read(0x891000, 80))
     tables = {a: bytearray(app.read(a, 40 * 8)) for a in (0x8910d0, 0x891260, 0x8913f0)}
@@ -216,7 +222,11 @@ def menu_records(app):
     # (0x8008f) accepts key presses here but can present an empty dialog.
     style = app.word(app.word(0x1518b68))
     require(style == 0x65, 'Unknown 2.12 movie list layout')
-    for i, (label, choices) in enumerate(ROW_LABELS):
+    rows = list(ROW_LABELS)
+    if fhd:
+        rows[0] = (('MOVIE 1920×1080', '视频内录 1920×1080', '短片內錄 1920×1080'),
+                   [None, ('29.97P', '1920×1080  29.97P')])
+    for i, (label, choices) in enumerate(rows):
         captions.extend(words(0x359, text(label, True), 0) + bytes(36))
         opts = bytearray()
         for choice in choices:
@@ -262,7 +272,7 @@ def menu_records(app):
     app.add(LAST, '-- 000F\0'.encode('utf-16le'))
 
 
-def frame_tables(app):
+def frame_tables(app, *, fhd=False):
     base = 0x026faf38
     patched = bytearray(app.read(base, 0x210))
     for group, start, stride in ((28, 0x77863000, 0x440000), (29, 0x705a3000, 0x72c000)):
@@ -275,11 +285,57 @@ def frame_tables(app):
                 require(app.word(slot + 4) == start + i * stride and app.word(slot + 24) == stride,
                         'Unrecognized frame pool')
             patched[offset:offset+8] = words(8, POOLS + len(patched))
-        start, stride = (0x75823000, 0xb50000) if group == 28 else (0x705a3000, 0xa50000)
+        if fhd:
+            # Preserve both original bases and the stock input stride.
+            if group == 28:
+                stride *= 2
+            pitch, lines = 6144, 1088
+        else:
+            start, stride = (0x75823000, 0xb50000) if group == 28 else (0x705a3000, 0xa50000)
+            pitch, lines = 7168, 1504
         for k in range(start, start + 8 * stride, stride):
-            patched.extend(words(3, k, k, 0, k, 0, stride, 7168, 7168, 1504, 0, 0))
+            patched.extend(words(3, k, k, 0, k, 0, stride, pitch, pitch, lines, 0, 0))
     require(POOLS + len(patched) <= UI, 'Descriptor overflow')
     app.add(POOLS, bytes(patched))
+
+
+def player_tables(app, resz):
+    """Register a distinct 2656x1494 size for movie parsing and reverse lookup.
+
+    Do not change the separate OSD icon table. It has no 2.6K icon and its
+    original unknown-size path leaves the badge blank. The decoder checks,
+    SPS, MOV dimensions and all existing table entries remain intact.
+    """
+    source, dest = 0x040bcbc0, DISPLAY + 3*128
+    raw = app.read(source, 8*6)
+    require(sha(raw) == 'fd9af2fcdf67a5d5b83e89e2082130b920fb2f28686bb2eb6a2ff86dc2fd1beb',
+            'Unexpected 2.12 player size table')
+    extra = struct.pack('<HHH', 2656, 1494, 11)
+    require(dest + len(raw) + len(extra) <= 0x870000, 'Player table overflow')
+    app.add(dest, raw[:-6]+extra+raw[-6:])
+
+    def pair(address, reg, ne):
+        base = (0x10000000 if ne else 0xe0000000) | reg << 12
+
+        def load(code, value):
+            return base | code | ((value & 0xf000) << 4) | (value & 0xfff)
+
+        for offset, op, shift in ((0, 0x3000000, 0), (4, 0x3400000, 16)):
+            app.add(address+offset, words(load(op, dest >> shift)), load(op, source >> shift))
+
+    pair(0x03f1815c, 2, False)
+    pair(0x03f1819c, 3, False)
+    pair(0x03f18c64, 3, True)
+    pair(0x03f18c94, 3, False)
+    # Thumbnail and full player prepare separate decoder surfaces. Keep
+    # ceil(width/32)*32 except for 2656, which needs 2688 (VPU alignment).
+    for address, reg in ((0x03f1f8e0, 2), (0x03f4699c, 0)):
+        old = (0xe210301f | reg << 16, 0x13a03001, 0xe08332a0 | reg, 0xe1a03283)
+        new = (0xe280301f | reg << 16, 0xe3c3301f, 0xe3500ea6 | reg << 16, 0x03a03ea8)
+        for i, (before, after) in enumerate(zip(old, new)):
+            app.add(address+4*i, words(after), before)
+    site, before = 0x01293138, 0xebfd9fd9
+    app.add(site, branch(site, resz, before), before)
 
 
 def overlay(records, additions):
@@ -300,20 +356,31 @@ def overlay(records, additions):
     return [(a, bytes(v)) for a, v in result]
 
 
-def assemble(original, app, directory):
-    video, symbols = compile_code(directory)
+# Leave the original MOVDC dimensions, the 11-bit width field and the two
+# native FHD pitch calculations alone. Only the new packed output needs space.
+LARGE_FRAME_HOOKS = frozenset(('wd', 'ht', 'height', 'bit_width', 'in_w', 'in_h',
+                               'dma_pitch', 'resz_pitch'))
+
+
+def assemble(original, app, directory, *, fhd=False, playback=False):
+    require(not (fhd and playback), 'Choose one geometry')
+    video, symbols = compile_code(directory, fhd=fhd, playback=playback)
     menu, prefs = compile_code(directory, menu=True)
     symbols.update(prefs)
     app.add(CODE, video)
     app.add(UI, menu)
     app.add(STATE, bytes(72))
     for address, (old, name) in HOOKS.items():
+        if fhd and name in LARGE_FRAME_HOOKS:
+            continue
         # Only branch out of R23 for its top private preference ID and
         # above. Ordinary menu reads retain their original fast path.
         condition = 2 if name in ('get_pref', 'set_pref') else None
         app.add(address, branch(address, symbols[name], old, condition), old)
-    menu_records(app)
-    frame_tables(app)
+    if playback:
+        player_tables(app, symbols['playback_pitch'])
+    menu_records(app, fhd=fhd)
+    frame_tables(app, fhd=fhd)
     records = overlay(original.records, app.changes)
     # The record pool is larger than RC1's tested size. Keep pack.py's
     # default guard in place for other builds. No loader or file size changes.
@@ -333,7 +400,7 @@ def assemble(original, app, directory):
                        symbols={name: hex(addr) for name, addr in symbols.items()})
 
 
-def build(dat, base, tree, destination):
+def build(dat, base, tree, destination, *, fhd=False, playback=False):
     destination = pack.local_path(destination)
     require(destination.suffix.lower() == '.zip' and not destination.exists(), 'Choose a new ZIP path')
     require(not Path(base).is_symlink() and not Path(dat).is_symlink(), 'Use regular local inputs')
@@ -348,7 +415,8 @@ def build(dat, base, tree, destination):
         original = pack.Package.load(copy)
         # Full DAT, catalog and original RAM validation, including menu preimages.
         images.prepare(dat, copy, tree, scratch)
-        files, receipt = assemble(original, Application(scratch), scratch)
+        files, receipt = assemble(original, Application(scratch), scratch,
+                                  fhd=fhd, playback=playback)
         data = pack.make_zip(files)
         trial = scratch / 'trial.zip'
         trial.write_bytes(data)
@@ -369,9 +437,13 @@ def main():
     parser.add_argument('--base', type=Path, default=R23)
     parser.add_argument('--build', type=Path, default=BUILD)
     parser.add_argument('--out', required=True, type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--playback', action='store_true', help='Build the 2656x1494 V1.2 trial')
+    modes.add_argument('--fhd', action='store_true', help='Build the separate 1920x1080 trial')
     args = parser.parse_args()
     require(not args.out.is_symlink(), 'Choose a new local path')
-    print(json.dumps(build(args.dat, args.base, args.build / 'src', args.out),
+    print(json.dumps(build(args.dat, args.base, args.build / 'src', args.out,
+                           fhd=args.fhd, playback=args.playback),
                      indent=2, sort_keys=True))
 
 

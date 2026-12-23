@@ -41,6 +41,7 @@ INLINE Sink align_begin(u8 *ptr) {
         bits = bits << 8 | start[i];
     return (Sink){(u32 *)start, bits, leading * 8};
 }
+#ifndef XLAB_VIDEO_SINGLE
 INLINE void strip(Sink *b, unsigned first, unsigned seq) {
     unsigned n = 31 - __builtin_clz(first + 1);
     append(b, 2 * n + 1, first + 1);
@@ -48,13 +49,14 @@ INLINE void strip(Sink *b, unsigned first, unsigned seq) {
     append(b, (seq & 1) ? 5 : 3, (seq & 1) ? 8 : 4);
     append(b, 14, 32 * 8 + 8 + 2);
 }
+#endif
 typedef struct {
     u32 sample, n;
 } Entry;
 _Static_assert(sizeof(Entry) * 4096 == 32768, "Lookup memory");
 /* Per DC macroblock 9 header bits + 35 Y + 36 Cb + 36 Cr at most.
  * Charge PCM as extra, allowing > 50% for emulation prevention.
- * 94 original bands plus at most 40 splits, including NAL prefix,
+ * At most 94 original bands plus at most 40 splits, including NAL prefix,
  * slice header and trailing bits. Include the final word padding. */
 enum { DC_MAX = 128 + (COLS * BANDS * 116 + 7) / 8 + (BANDS + 40) * 20 + 3 };
 _Static_assert(DC_MAX + 100 * 976 <= 333666 && DC_MAX + 256 * 976 <= 500500 &&
@@ -107,6 +109,7 @@ typedef struct {
 } Workspace;
 _Static_assert(sizeof(Workspace) <= 40960, "Workspace overflow");
 
+#ifndef XLAB_VIDEO_SINGLE
 /* Low-frequency luma slopes are two more I16x16 DC coefficients. Levels
  * are even, avoid trailing ones, and do not create a long zero suffix at
  * the next level prefix. The last level is followed by TotalZeros=0. */
@@ -190,6 +193,7 @@ static __attribute__((noinline)) void row_dc(Sink *b, const u32 *p, const Worksp
         emit(b, e[v + 3071], 1);
     }
 }
+#endif
 INLINE void nal_size(u8 *start, u8 *end) {
 
     volatile u8 *dest = start;
@@ -200,6 +204,9 @@ INLINE void nal_size(u8 *start, u8 *end) {
     dest[3] = size;
 }
 #include "pcm_neon.h"
+#ifdef XLAB_VIDEO_SINGLE
+#include "single.h"
+#else
 static u32 bounded(const u32 *src, u32 *packet, u32 cap, u32 seq, Workspace *work) {
     if (cap < 333666) return 0;
     u8 *base = (u8 *)packet, *head = base + 32;
@@ -267,6 +274,7 @@ static u32 bounded(const u32 *src, u32 *packet, u32 cap, u32 seq, Workspace *wor
     packet[0] = 0x32323447;
     return (u32)(b.p - base);
 }
+#endif
 /* A cheap rejection test for scenes unlikely to fit the exact encoder.
  * A negative result still requires a complete pixel and capacity check. */
 static int dense(const u32 *src, u32 cap) {

@@ -1,0 +1,528 @@
+--- a/crates/emulator-cli/src/bin/fujimod-emulator.rs
++++ b/crates/emulator-cli/src/bin/fujimod-emulator.rs
+@@ -1670,15 +1670,28 @@
+ }
+
+ #[cfg(unix)]
+-fn run_intra_422(boot: Boot) -> Result<Outcome, String> {
++fn run_movie_worker(boot: Boot, play: bool, after_record: bool) -> Result<Outcome, String> {
+     use std::os::unix::fs::FileTypeExt;
+     if boot.resolved.reference.body.id != "gfx50s2"
+         || boot.snapshot.is_some()
+         || boot.run.save_snapshot.is_some()
+         || std::env::var("GFX50S2_RECORD").as_deref() != Ok("1")
+-        || std::env::var("GFX50S2_FRAME_ID").as_deref() != Ok("1")
++        || (!play && std::env::var("GFX50S2_FRAME_ID").as_deref() != Ok("1"))
++        || (play && (boot.run.patch.is_some() || boot.gui))
++        || (play && !after_record
++            && [
++                "GFX50S2_422",
++                "GFX50S2_ARM422",
++                "GFX50S2_FRAME_ID",
++                "GFX50S2_MOVIE_SIZE",
++                "GFX50S2_PACKED422",
++                "GFX50S2_GRAIN_SIDE",
++                "GFX50S2_FHD422",
++            ]
++            .iter()
++            .any(|v| std::env::var_os(v).is_some()))
+     {
+-        return Err("4:2:2 requires a cold GFX50S II recording with frame IDs".into());
++        return Err("Expected an isolated GFX50S II movie session".into());
+     }
+     // Validate both inherited pipes before the guest starts. Only the CLI
+     // reads the environment. The video model receives owned handles.
+@@ -1687,12 +1700,15 @@
+             .ok()
+             .and_then(|s| s.parse::<i32>().ok())
+             .filter(|n| *n > 2)
+-            .ok_or("Missing x264 worker pipe")
++            .ok_or("Missing video worker pipe")
+     };
+-    let tx = descriptor("GFX50S2_X264_INPUT")?;
+-    let rx = descriptor("GFX50S2_X264_OUTPUT")?;
++    let (tx, rx) = if play {
++        (descriptor("GFX50S2_PLAY_INPUT")?,descriptor("GFX50S2_PLAY_OUTPUT")?)
++    } else {
++        (descriptor("GFX50S2_X264_INPUT")?,descriptor("GFX50S2_X264_OUTPUT")?)
++    };
+     if tx == rx {
+-        return Err("Expected two different x264 pipes".into());
++        return Err("Expected two different video pipes".into());
+     }
+     let open = |fd: i32, write: bool| -> Result<std::fs::File, String> {
+         let path = format!("/dev/fd/{fd}");
+@@ -1700,28 +1716,44 @@
+             .read(!write)
+             .write(write)
+             .open(path)
+-            .map_err(|e| format!("x264 descriptor: {e}"))?;
++            .map_err(|e| format!("video descriptor: {e}"))?;
+         if !f.metadata().is_ok_and(|m| m.file_type().is_fifo()) {
+-            return Err("Expected an inherited x264 pipe".into());
++            return Err("Expected an inherited video pipe".into());
+         }
+         Ok(f)
+     };
+-    boot::with_422(open(tx, true)?, open(rx, false)?, || run_application(boot))
++    if play {
++        boot::with_playback(open(tx, true)?, open(rx, false)?, || {
++            if after_record {
++                boot::with_guest422(false, || run_application(boot))
++            } else {
++                run_application(boot)
++            }
++        })
++    } else {
++        boot::with_422(open(tx, true)?, open(rx, false)?, || run_application(boot))
++    }
+ }
+
+ fn run_boot(arguments: &Arguments) -> Result<Outcome, String> {
+     let boot = resolve_boot(arguments)?;
+     let path = boot::startup_path(&boot.resolved)?;
+     if std::env::var("GFX50S2_ARM422").as_deref() == Ok("1") {
++        let after_record = std::env::var("GFX50S2_PLAY").as_deref() == Ok("1");
+         if !matches!(path, StartupPath::Application)
+             || boot.resolved.reference.body.id != "gfx50s2"
+             || boot.gui
+-            || boot.run.patch.is_none()
++            || boot.run.patch.is_none() != after_record
+             || boot.snapshot.is_some()
+             || boot.run.save_snapshot.is_some()
+             || std::env::var("GFX50S2_RECORD").as_deref() != Ok("1")
+             || std::env::var("GFX50S2_FRAME_ID").as_deref() != Ok("1")
+-            || std::env::var("GFX50S2_MOVIE_SIZE").as_deref() != Ok("2656x1494")
++            || !matches!(
++                (std::env::var("GFX50S2_MOVIE_SIZE").as_deref(),
++                 std::env::var("GFX50S2_FHD422").as_deref()),
++                (Ok("2656x1494"), Err(std::env::VarError::NotPresent)) |
++                (Err(std::env::VarError::NotPresent), Ok("1"))
++            )
+             || [
+                 "GFX50S2_422",
+                 "GFX50S2_X264_INPUT",
+@@ -1734,11 +1766,18 @@
+             .iter()
+             .any(|v| std::env::var_os(v).is_some())
+         {
+-            return Err("ARM422 needs an isolated, numbered 2656x1494 cold recording".into());
++            return Err("ARM422 needs an isolated numbered FHD or 2656x1494 cold recording".into());
+         }
+         let sweep = std::env::var("GFX50S2_ARM_SWEEP").as_deref() == Ok("1");
+         if sweep && std::env::var_os("GFX50S2_GRAIN_SIDE").is_some() {
+             return Err("Select either ARM precision sweep or ARM texture".into());
++        }
++        #[cfg(unix)]
++        if after_record && !sweep {
++            return run_movie_worker(boot, true, true);
++        }
++        if after_record {
++            return Err("Expected a Unix player session without a sweep".into());
+         }
+         return boot::with_guest422(sweep, || run_application(boot));
+     }
+@@ -1749,8 +1788,12 @@
+         StartupPath::Exr2 => run_exr2(boot),
+         StartupPath::Xp5 => run_xp5(boot),
+         #[cfg(unix)]
++        StartupPath::Application if std::env::var("GFX50S2_PLAY").as_deref() == Ok("1") => {
++            run_movie_worker(boot, true, false)
++        }
++        #[cfg(unix)]
+         StartupPath::Application if std::env::var("GFX50S2_422").as_deref() == Ok("1") => {
+-            run_intra_422(boot)
++            run_movie_worker(boot, false, false)
+         }
+         StartupPath::Application => run_application(boot),
+     }
+--- a/crates/emulator-xp4-board/src/catalog.rs
++++ b/crates/emulator-xp4-board/src/catalog.rs
+@@ -7,7 +7,7 @@
+ use fujimod_catalog::reference::ResolvedSelection;
+ use fujimod_catalog_resolution::ResolvedConfiguration;
+ use fujimod_emulator_xp4_io::lens_link;
+-pub use fujimod_emulator_xp4_video::mali_v61::{with_422, with_guest422};
++pub use fujimod_emulator_xp4_video::mali_v61::{with_422, with_guest422, with_playback};
+ use serde_json::{Map, Value, json};
+
+ /// One processor block with the device the selected body leaves in place.
+@@ -633,6 +633,9 @@
+                         "queues": 0x10079000, "go_state_change": true, "stop_state_change": true
+                     }),
+                 );
++                if record && fujimod_emulator_xp4_video::mali_v61::playing() {
++                    out.get_mut("mali_v61").unwrap()["decode"] = json!(true);
++                }
+                 if record {
+                     out.get_mut("mali_v61").unwrap()["h264"] =
+                         json!({"width":1920,"height":1080,"level":40,"y0l2":true});
+@@ -705,7 +708,7 @@
+                         out.insert("gfx_frame_id".into(), json!(true));
+                     }
+                     if let Some(s) = std::env::var_os("GFX50S2_GRAIN_SIDE") {
+-                        if chart.is_none() || !out.contains_key("gfx_frame_id") {
++                        if (chart.is_none() && !fujimod_emulator_xp4_video::mali_v61::guest422_active()) || !out.contains_key("gfx_frame_id") {
+                             return Err("Grain requires a numbered GFX chart".into());
+                         }
+                         let side = s
+@@ -743,6 +746,11 @@
+                 json!({"channels": audio["channels"], "bytes_per_second": audio["bytes_per_second"],
+                 "ticks_per_second": hz, "irq_at_end": audio["irq_at_end"]}),
+             );
++        }
++        if self.gfx_recording() && fujimod_emulator_xp4_video::mali_v61::playing() {
++            // In addition to the receive and monitor rings, 2.12 starts DMA
++            // channel 7 to the serial audio transmit FIFO at 0xfff4f004.
++            out.get_mut("storage_dma_audio").ok_or("Missing GFX audio")?["channels"] = json!([4,7,8]);
+         }
+         let timing = &board["xp4_sensor_frame_timing"];
+         if timing.is_object() {
+@@ -948,6 +956,15 @@
+             .filter(|b| b.device.get("pixel_clock_ticks").is_some())
+             .map(|b| {
+                 let mut row = vec![json!(b.base()), b.device["pixel_clock_ticks"].clone()];
++                // The 2.12 FHD player advances once every two rear panel
++                // refreshes. At 1155 x 780 total pixels this makes the 54 MHz
++                // model 60000/1001 Hz, instead of half-speed movie playback.
++                if b.id() == "lcdc1" && self.gfx_recording()
++                    && fujimod_emulator_xp4_video::mali_v61::playing()
++                    && std::env::var("GFX50S2_SLOW_PANEL").as_deref() != Ok("1")
++                {
++                    row[1] = json!(1);
++                }
+                 row.extend(b.lines().into_iter().map(Value::from));
+                 row.push(
+                     b.device
+--- a/crates/emulator-xp4-board/src/still.rs
++++ b/crates/emulator-xp4-board/src/still.rs
+@@ -1599,6 +1599,11 @@
+             eprintln!("LAB RESZ simulated_YC_input={sw}x{sh}/{spitch} format={format:x} src={source:x} dst={output:x} size={ow}x{oh}/{opitch} xy={hx}/{hy} ticks={}",cx.now());
+             source_rows
+         } else {cx.ram_bytes(source, spitch * (rows - 1) + sline)?};
++        if format == 0x103 && fujimod_emulator_xp4_video::mali_v61::playing() {
++            fujimod_emulator_xp4_video::mali_v61::observe_playback_scaler(
++                cx.now(), sw, sh, spitch, &pixels,
++            )?;
++        }
+         // 10-bit Y, Cb and Cr of a source pixel; a packed pixel takes its
+         // pair's chroma.
+         let sample = |x: usize, y: usize| match input {
+@@ -1672,6 +1677,12 @@
+                 output + (row * opitch) as u64,
+                 &yc_row(layout_out, &line(y), &lower),
+             )?;
++        }
++        if format == 0x103 && fujimod_emulator_xp4_video::mali_v61::playing()
++            && (ow, oh, opitch) == (1024, 576, 2048)
++        {
++            let out = cx.ram_bytes(output, oh * opitch)?;
++            fujimod_emulator_xp4_video::mali_v61::observe_scaled_frame(cx.now(), output, &out);
+         }
+         if keep_422 && !packed_422 {
+             fujimod_emulator_xp4_video::mali_v61::stage_422(output, ow, sh, odd)?;
+--- a/crates/emulator-xp4-video/src/mali_v61.rs
++++ b/crates/emulator-xp4-video/src/mali_v61.rs
+@@ -341,6 +341,101 @@
+     static GUEST422: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+ }
+
++// Opt-in playback probe. Only consumes the GFX application's access units.
++// A received frame is supplied by the local decoder, never by a test chart.
++struct Playback {
++    input: std::fs::File,
++    output: std::fs::File,
++    pending: Vec<u8>,
++    pictures: VecDeque<Vec<u8>>,
++}
++
++thread_local! {
++    static PLAYER: std::cell::RefCell<Option<Playback>> = const { std::cell::RefCell::new(None) };
++}
++
++pub fn playing() -> bool {
++    PLAYER.with_borrow(|p| p.is_some())
++}
++
++pub fn with_playback<T>(
++    input: std::fs::File, output: std::fs::File, job: impl FnOnce() -> Result<T, String>,
++) -> Result<T, String> {
++    if playing() || wants_422() {
++        return Err("Unexpected simultaneous video workers".into());
++    }
++    struct Guard;
++    impl Drop for Guard {
++        fn drop(&mut self) {
++            PLAYER.with_borrow_mut(|p| { p.take(); });
++        }
++    }
++    let _guard = Guard;
++    PLAYER.with_borrow_mut(|p| {
++        *p = Some(Playback { input, output, pending: Vec::new(), pictures: VecDeque::new() });
++    });
++    job()
++}
++
++impl Playback {
++    fn reset(&mut self) {
++        self.pending.clear();
++        self.pictures.clear();
++    }
++
++    fn push(&mut self, bytes: &[u8], slice: bool) -> Result<(), String> {
++        if self.pending.len() + bytes.len() > SCAN_MAX || self.pictures.len() >= 32 {
++            return Err("Exceeded GFX playback queue".into());
++        }
++        self.pending.extend_from_slice(bytes);
++        if slice {
++            self.pictures.push_back(std::mem::take(&mut self.pending));
++        }
++        Ok(())
++    }
++
++    fn picture(&mut self, tick: u64, width: u32, height: u32, stride: u32) -> Result<Vec<u8>, String> {
++        use std::io::{Read, Write};
++        use sha2::{Digest, Sha256};
++        let bytes = self.pictures.pop_front().ok_or("No GFX playback slice")?;
++        let pixels = (stride * (height / 2)) as usize;
++        let mut header = [0_u8; 16];
++        for (out, v) in header.chunks_exact_mut(4).zip([bytes.len() as u32, width, height, stride]) {
++            out.copy_from_slice(&v.to_le_bytes());
++        }
++        let mut data = vec![0u8; pixels];
++        self.input.write_all(&header)
++            .and_then(|_| self.input.write_all(&bytes))
++            .and_then(|_| self.output.read_exact(&mut data))
++            .map_err(|e| format!("Playback decoder: {e}"))?;
++        eprintln!("GFX DISPLAY {tick} {} {:x} {:x}",bytes.len(),Sha256::digest(&bytes),Sha256::digest(&data));
++        Ok(data)
++    }
++}
++
++/// Hash packed screen pixels written by the guest's scaler.
++pub fn observe_scaled_frame(tick: u64, address: u64, pixels: &[u8]) {
++    use sha2::{Digest, Sha256};
++    eprintln!("GFX SCALED {tick} {address:x} {:x}", Sha256::digest(pixels));
++}
++
++/// Observe the bytes actually read by RESZ. Do not change the pixels
++/// or the pitch: a misprogrammed display must fail the playback test.
++pub fn observe_playback_scaler(
++    tick: u64, w: usize, h: usize, pitch: usize, pixels: &[u8],
++) -> Result<(), String> {
++    use sha2::{Digest, Sha256};
++    let bytes = match (w, h, pitch) {
++        (1920, 1080, 7680) => 7680 * 540,
++        // The last two rows are outside the visible picture.
++        (2656, 1496, 10752) => 10752 * 747,
++        _ => return Err(format!("Unexpected player scaler {w}x{h} stride {pitch}")),
++    };
++    let data = pixels.get(..bytes).ok_or("Short playback scaler read")?;
++    eprintln!("GFX SCALER {tick} {w} {h} {pitch} {:x}", Sha256::digest(data));
++    Ok(())
++}
++
+ /// Hash only the visible Y, Cb and Cr samples at the RESZ input in planar
+ /// LE order. This witness is not used by the codec or by the output queues.
+ pub fn packed422_sha(pixels: &[u8], pitch: usize, w: usize, h: usize) -> Result<String, String> {
+@@ -357,10 +452,14 @@
+         return Err("Incomplete packed 4:2:2 source".into());
+     }
+     let mut hash = Sha256::new();
++    // Derive independent references from the visible RESZ source before
++    // the recorder can modify or consume any of the output buffers.
++    let mut centers = [Sha256::new(), Sha256::new(), Sha256::new()];
++    let witnessed = guest422_active() && matches!((w, h), (1920, 1080) | (2656, 1494));
+     let mut plane = vec![0u8; 2 * w];
+     for (first, step) in [(1, 2), (0, 4), (2, 4)] {
+         let line = &mut plane[..4 * w / step];
+-        for row in pixels.chunks(pitch).take(h) {
++        for (y, row) in pixels.chunks(pitch).take(h).enumerate() {
+             for (i, out) in line.chunks_exact_mut(2).enumerate() {
+                 let k = first + step * i;
+                 let pos = k / 3 * 4;
+@@ -368,7 +467,20 @@
+                 out.copy_from_slice(&(((word >> (10 * (k % 3))) & 1023) as u16).to_le_bytes());
+             }
+             hash.update(&*line);
+-        }
++            if witnessed {
++                for (digest, side) in centers.iter_mut().zip([160, 256, 320]) {
++                    let top = h.div_ceil(16) * 8 - side / 2;
++                    if (top..top + side).contains(&y) {
++                        let left = 2 * (w - side) / step;
++                        digest.update(&line[left..left + 4 * side / step]);
++                    }
++                }
++            }
++        }
++    }
++    if witnessed {
++        let [a, b, c] = centers;
++        eprintln!("GFX CENTER422 {:x} {:x} {:x}", a.finalize(), b.finalize(), c.finalize());
+     }
+     Ok(format!("{:x}", hash.finalize()))
+ }
+@@ -1054,6 +1166,20 @@
+     fn picture(&mut self, cx: &mut Cx<'_>, lsid: u32, mut frame: Vec<u32>) -> Result<(), String> {
+         let rows = u64::from(frame[6] & 0xffff);
+         let one_plane = frame[7] & 0xffff == ONE_PLANE;
++        if playing() {
++            let (w, h, pitch) = (frame[6] >> 16, frame[6] & 0xffff, frame[14]);
++            if !one_plane || !matches!((w, h, pitch), (1920, 1080, 7680) | (2656, 1494, 10752))
++                || frame[8] == 0 || frame[9] != 0 || frame[15] != 0
++            {
++                return Err("Unexpected GFX playback layout".into());
++            }
++            let data = PLAYER.with_borrow_mut(|p| p.as_mut().unwrap().picture(cx.now(), w, h, pitch))?;
++            self.write_va(cx, lsid, frame[8].into(), &data)?;
++            frame[5] = PICTURE;
++            self.state.decoded += 1;
++            self.send(cx, lsid, 1, OUTPUT, Vec::new())?;
++            return self.send(cx, lsid, 5, FRAME, frame[1..].to_vec());
++        }
+         let (chroma, grey): (u32, &[u8]) = if one_plane {
+             (0, &Y0L2_GREY)
+         } else {
+@@ -1084,6 +1210,9 @@
+     /// With `decode`, a JOB: the driver starts a session over, whose mode is
+     /// not known yet.
+     fn new_session(&mut self) {
++        PLAYER.with_borrow_mut(|p| {
++            if let Some(ref mut worker) = *p { worker.reset(); }
++        });
+         let s = &mut self.state;
+         s.bitstreams.clear();
+         s.outputs.clear();
+@@ -1171,6 +1300,13 @@
+         while self.state.sequence_sent && !self.state.bitstreams.is_empty() {
+             let b = self.state.bitstreams.remove(0);
+             let (slice, probe) = self.has_slice(cx, lsid, &b);
++            if playing() && b[8] != 0 {
++                if b[9] == 0 || b[8] as usize > SCAN_MAX {
++                    return Err("Invalid GFX playback packet".into());
++                }
++                let data = self.read_va(cx, lsid, u64::from(b[9]) + u64::from(b[7]), b[8] as usize)?;
++                PLAYER.with_borrow_mut(|p| p.as_mut().unwrap().push(&data, slice))?;
++            }
+             let s = &mut self.state;
+             if s.probes.len() < PROBES {
+                 s.probes.push(probe);
+--- a/crates/emulator-xp4-board/src/devices.rs
++++ b/crates/emulator-xp4-board/src/devices.rs
+@@ -1129,10 +1129,10 @@
+                 if let Some(ticks) = gfx_movie_ticks {
+                     model = model.with_movie_bars(ticks, numbered)?
+                         .with_chroma_target(fujimod_emulator_xp4_video::mali_v61::wants_422());
+-                    if base == 0xfff72000
+-                        && let Some(size) = chart_size
+-                    {
+-                        model = model.with_chart_size(size)?;
++                    if base == 0xfff72000 {
++                        if let Some(size) = chart_size {
++                            model = model.with_chart_size(size)?;
++                        }
+                         model = if grain_side != 0
+                             && fujimod_emulator_xp4_video::mali_v61::guest422_active()
+                         {
+--- a/crates/emulator-xp4-display/src/movdc.rs
++++ b/crates/emulator-xp4-display/src/movdc.rs
+@@ -290,8 +290,15 @@
+         }
+         let mut seed = Self::grain_seed(self.state.frames);
+         let chroma = self.numbered && self.chroma_target;
+-        let arm_grain = self.chart_size == Some([2656, 1494]) && self.grain_side > 0;
+-        let grain_top = if arm_grain { 192 } else { h / 4 };
++        let arm_grain = (self.chart_size == Some([2656, 1494]) && self.grain_side > 0)
++            || (self.chart_size.is_none() && matches!(self.grain_side, 48 | 96 | 144 | 192 | 240 | 1920));
++        let grain_top = if self.grain_side == w {
++            0
++        } else if arm_grain {
++            192
++        } else {
++            h / 4
++        };
+         let color_grain = arm_grain || matches!(self.grain_side, 180 | 264 | 384);
+         for y in 0..h {
+             // Render one additional clean row after the square. Otherwise
+@@ -482,12 +489,13 @@
+     /// Test a bounded, frame-numbered texture on the ARM input path.
+     /// The host encoder profiles use with_grain and their own clocks.
+     pub fn with_arm_grain(mut self, side: usize) -> Result<Self, String> {
+-        if self.chart_size != Some([2656, 1494])
++        if !matches!(self.chart_size, None | Some([2656, 1494]))
+             || self.movie_ticks != Some(1_801_800)
+             || !self.numbered
+             || !self.chroma_target
+             || self.sweep
+-            || !matches!(side, 48 | 96 | 144 | 192 | 240)
++            || !(matches!(side, 48 | 96 | 144 | 192 | 240) || (self.chart_size.is_none() && side == 1920)
++                || (self.chart_size == Some([2656, 1494]) && side == 2656))
+         {
+             return Err("Expected a supported ARM422 texture".into());
+         }
+@@ -515,12 +523,12 @@
+         };
+         // Keep the ARM patch on both macroblock and packing boundaries.
+         // The larger charts center their squares as before.
+-        let off = if w == 2656 {
++        let off = if w == 2656 && side != w {
+             1440 / 6 * 16
+         } else {
+             (w - side) / 12 * 16
+         };
+-        for dst in line[off..off + side / 6 * 16].chunks_exact_mut(16) {
++        for dst in line[off..off + side.div_ceil(6) * 16].chunks_exact_mut(16) {
+             let [a, b, c, d] = pair();
+             let [e, f, g, h] = pair();
+             let [i, j, k, l] = pair();
+--- a/crates/emulator-boot/src/lib.rs
++++ b/crates/emulator-boot/src/lib.rs
+@@ -5,7 +5,7 @@
+ #[cfg(all(feature = "xp5-startup", not(target_arch = "wasm32")))]
+ pub mod application;
+ #[cfg(all(feature = "xp5-startup", not(target_arch = "wasm32")))]
+-pub use fujimod_emulator_xp4_board::catalog::{with_422, with_guest422};
++pub use fujimod_emulator_xp4_board::catalog::{with_422, with_guest422, with_playback};
+ pub mod firmware_file;
+ mod first_start;
+ pub mod host;
+--- a/crates/emulator-xp4-display/src/lcdc.rs
++++ b/crates/emulator-xp4-display/src/lcdc.rs
+@@ -164,7 +164,35 @@
+         };
+         let captured = planes
+             .iter()
+-            .map(|plane| raster::capture_into(|a, out| cx.ram_read(a, out), *plane, width, height))
++            .map(|plane| {
++                // Read-only observation of bytes already fetched by the active
++                // panel phase. Do not count buffer fills as displayed frames.
++                let observe = (width, height) == (1024, 768)
++                    && plane.order == PixelOrder::YyCbCr
++                    && std::env::var("GFX50S2_PLAY").as_deref() == Ok("1");
++                raster::capture_into(
++                    |address, out| {
++                        cx.ram_read(address, out)?;
++                        if observe && out.len() >= 1024 * 576 * 2 {
++                            use sha2::{Digest, Sha256};
++                            // Letterboxed 576-line image starts at panel y=96.
++                            // The video plane itself begins there. The filmstrip
++                            // plane starts at the top of the 768-line panel.
++                            let offset = 96_u32.saturating_sub(plane.work_y) as usize * 2048;
++                            if let Some(picture) = out.get(offset..offset + 1024 * 576 * 2) {
++                                eprintln!(
++                                    "GFX PANEL {} {address:x} {} {:x}",
++                                    cx.now(), plane.work_y, Sha256::digest(picture)
++                                );
++                            }
++                        }
++                        Ok(())
++                    },
++                    *plane,
++                    width,
++                    height,
++                )
++            })
+             .collect::<Result<Vec<_>, _>>()?;
+         // Rotating scanout buffers often hold the same rows.
+         let unchanged = self.input.as_ref().is_some_and(|(w, h, rows)| {

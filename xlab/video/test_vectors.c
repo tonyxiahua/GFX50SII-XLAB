@@ -79,6 +79,22 @@ static int codebooks(void) {
             CHECK(pattern((u8 *)output, (b.p - output) * 4 + (b.n + 7) / 8));
         }
     }
+#ifdef XLAB_VIDEO_SINGLE
+    /* Test the fixed six-bit token at the edge of the I_PCM rectangle.
+     * At worst the next level starts with 15 zero bits, for a run of 21. */
+    for (int delta = -1023; delta <= 1023; delta++)
+        for (unsigned off = 0; off < 32; off++) {
+            Sink b = {output, (1u << off) - 1, off};
+            append(&b, 9, 103);
+            border_token(&b, scratch.work.table[delta + 1023]);
+            emit(&b, scratch.work.table[2048], 1);
+            finish_bits(&b);
+            const u8 *bytes = (const u8 *)output;
+            unsigned n = (b.p - output) * 4 + (b.n + 7) / 8;
+            for (unsigned j = 2; j < n; j++)
+                CHECK(bytes[j-2] || bytes[j-1] || bytes[j] > 3);
+        }
+#else
     /* Every gradient combination, Y prediction delta and byte boundary.
      * Follow the slope by a long chroma token so a zero suffix is tested
      * across coefficient boundaries as well. */
@@ -117,6 +133,7 @@ static int codebooks(void) {
                 CHECK(pattern((u8 *)output, (b.p - output) * 4 + (b.n + 7) / 8));
             }
         }
+#endif
     return 0;
 }
 
@@ -157,7 +174,11 @@ int main(int argc, char **argv) {
         pos += 4 + size;
     }
     unsigned dc = output[7] >> 31;
+#ifdef XLAB_VIDEO_SINGLE
+    CHECK(count == 1);
+#else
     CHECK(count == (dc ? BANDS + 4 * half : 1));
+#endif
     if (mode == 1 || !strcmp(argv[4], "flat")) CHECK(!dc || mode == 2);
     if (mode == 2 || !strcmp(argv[4], "random")) CHECK(dc);
     CHECK(fwrite(output + 8, 1, n - 32, stdout) == n - 32);

@@ -128,7 +128,10 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
         lines = result.stderr.decode('utf-8', errors='replace').splitlines()
         for line in lines:
             if env.get('GFX50S2_ARM422') == '1' and line.startswith(
-                    ('GFX SOURCE422 ', 'GFX ARM422 ', 'FUJIMOD patch: 0x')):
+                    ('GFX SOURCE422 ', 'GFX ARM422 ', 'GFX CENTER422 ', 'FUJIMOD patch: 0x')):
+                continue
+            if env.get('GFX50S2_PLAY') == '1' and line.startswith(
+                    ('GFX DISPLAY ', 'GFX SCALER ', 'GFX SCALED ', 'GFX PANEL ', 'GFX PCMTX ')):
                 continue
             if not line.startswith(('LAB STILL xp4-still-reszl ticks=', 'LAB STILL xp4-still-resz ticks=')):
                 print(line, file=sys.stderr)
@@ -139,6 +142,15 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
         if env.get('GFX50S2_ARM422') == '1':
             result['arm_lines'] = [s for s in lines if s.startswith(('GFX SOURCE422 ', 'GFX ARM422 '))]
             result['arm_writes'] = [s for s in lines if s.startswith('FUJIMOD patch: 0x')]
+            result['centers'] = [s.split()[2:] for s in lines if s.startswith('GFX CENTER422 ')]
+        if env.get('GFX50S2_PLAY') == '1':
+            result['display'] = [s.split()[2:] for s in lines if s.startswith('GFX DISPLAY ')]
+            result['scaler'] = [s.split()[2:] for s in lines if s.startswith('GFX SCALER ')]
+            result['scaled'] = [s.split()[2:] for s in lines if s.startswith('GFX SCALED ')]
+            result['panel'] = [s.split()[2:] for s in lines if s.startswith('GFX PANEL ')]
+            if env.get('GFX50S2_PCM') == '1':
+                result['audio_tx'] = [s.split()[2:] for s in lines if s.startswith('GFX PCMTX ')]
+            result['play_writes'] = [s for s in lines if s.startswith('FUJIMOD patch: 0x')]
         if env.get('GFX50S2_PACKED422') == '1':
             result['packed_lines'] = [s for s in lines if s.startswith('GFX PACKED422 ')]
         return result
@@ -185,7 +197,9 @@ def check_build(build, scene):
     meta=json.loads((build/'build.json').read_bytes())
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
-    current = meta['patch'] == spec['patch_sha256']
+    sound = meta['patch'] == spec['sound_patch_sha256']
+    playback = sound or meta['patch'] == spec['playback_patch_sha256']
+    current = playback or meta['patch'] == spec['patch_sha256']
     sweep = current or meta['patch'] == spec['sweep_patch_sha256']
     arm = sweep or meta['patch'] == spec['arm_patch_sha256']
     packed = arm or meta['patch'] == spec['packed_patch_sha256']
@@ -200,6 +214,8 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
+    need(scene != 'sound' or sound, 'Rebuild with --sound for the stereo test.')
+    need(scene != 'playback' or playback, 'Rebuild with --playback for the GFX playback model.')
     need(scene != 'armgrain' or current, 'Rebuild for the ARM422 texture chart.')
     need(scene != 'sweep422' or sweep, 'Rebuild for the ARM422 precision sweep.')
     need(scene != 'arm422' or arm, 'Rebuild for the guest ARM422 transport.')

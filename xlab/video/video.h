@@ -18,14 +18,27 @@ _Static_assert(offsetof(Session, active) == 64 && offsetof(Session, frame_limit)
                "Check the offsets used by hooks.S");
 enum {
     INPUT = 0x705a3000,
+    SLOTS = 8,
+#ifdef XLAB_VIDEO_FHD
+    /* Stock 1920-pixel MOVDC. Use the first 8 input slots and pair
+     * adjacent 0x440000 output slots to retain all packed scanlines. */
+    IN_STEP = 0x72c000,
+    RESIZED = 0x77863000,
+    OUT_STEP = 0x880000,
+    PITCH_BYTES = 6144,
+    LINES = 1080,
+    ALIGNED_LINES = 1088,
+    EDGE_WORD = 1278,
+#else
     IN_STEP = 0xa50000,
     OUT_STEP = 0xb50000,
-    SLOTS = 8,
     RESIZED = INPUT + SLOTS * IN_STEP,
-    RING_END = 0x7bc63000,
     PITCH_BYTES = 7168,
     LINES = 1494,
     ALIGNED_LINES = 1504,
+    EDGE_WORD = 1768,
+#endif
+    RING_END = 0x7bc63000,
     FIRST_HANDLE = 0x1fc26000,
     HANDLES = 58,
     STREAM = 0x43160000,
@@ -36,7 +49,8 @@ enum {
     CAP120 = 500500,
     CAP160 = 667333
 };
-_Static_assert(PITCH_BYTES *ALIGNED_LINES <= IN_STEP && IN_STEP <= OUT_STEP &&
+_Static_assert(PITCH_BYTES * ALIGNED_LINES <= IN_STEP && IN_STEP <= OUT_STEP &&
+                   INPUT + SLOTS * IN_STEP <= RESIZED &&
                    RESIZED + SLOTS * OUT_STEP <= RING_END,
                "Exceeds stock frame pool");
 _Static_assert(HANDLES *SLOT_BYTES <= STREAM_LEN && CAP160 <= WORKSPACE &&
@@ -48,13 +62,13 @@ static inline void clean(u32 a) { __asm__ volatile("mcr p15,0,%0,c7,c10,1" ::"r"
 static inline void invalidate(u32 a) {
     __asm__ volatile("mcr p15,0,%0,c7,c6,1" ::"r"(a) : "memory");
 }
-/* Words 1768 and 1769 are entirely within the last four active pixels.
+/* Two packed words entirely within the last four active pixels.
  * Only in the two verified frame pools, before starting the capture. */
 static inline int edge(u32 base, int mark) {
     const u32 offsets[] = {0, PITCH_BYTES, 743 * PITCH_BYTES, (LINES - 2) * PITCH_BYTES,
                            (LINES - 1) * PITCH_BYTES};
     for (unsigned k = 0; k < 5; k++) {
-        u32 a = base + offsets[k] + 1768 * 4;
+        u32 a = base + offsets[k] + EDGE_WORD * 4;
         if (mark) {
             WORD(a) = WORD(a + 4) = 0xffffffff;
             clean(a);

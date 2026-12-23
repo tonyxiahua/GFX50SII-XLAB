@@ -13,6 +13,8 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 PIN = json.loads((HERE / 'pin.json').read_bytes())
 PATCH = HERE / 'patches/gfx50s2-212.patch'
+PLAY = HERE / 'patches/gfx50s2-playback.patch'
+SOUND = HERE / 'patches/gfx50s2-sound.patch'
 REV = '093d258828ea5d9e388f7f08c9e5d95a998b2b00'
 URL = 'https://github.com/justjake/fujimod.git'
 
@@ -55,7 +57,10 @@ def main():
     parser.add_argument('--offline',action='store_true',help='reuse Git & Cargo caches, no downloads')
     parser.add_argument('--jobs',type=int,default=6)
     parser.add_argument('--prepare-only',action='store_true',help='verify source and patch only')
+    parser.add_argument('--playback',action='store_true',help='add the optional GFX playback model')
+    parser.add_argument('--sound', action='store_true', help='include playback plus the optional test microphone')
     args=parser.parse_args()
+    args.playback = args.playback or args.sound
     need(platform.system()=='Darwin' and platform.machine()=='arm64','Use an Apple Silicon Mac with native tools.')
     need(PIN['commit']==REV and PIN['upstream']==URL and sha(PATCH)==PIN['patch_sha256'],'Patch checksum mismatch')
     need(not args.offline or args.source,'--offline requires --source and a populated Cargo cache')
@@ -87,6 +92,20 @@ def main():
     run(apply+[PATCH],tree,env)
     for f,expected in PIN['files'].items():
         need(sha(tree/f)==expected,'Source mismatch '+f)
+    if args.playback:
+        need(sha(PLAY) == PIN['playback_patch_sha256'], 'Playback patch checksum mismatch')
+        run(apply+['--check',PLAY],tree,env)
+        run(apply+[PLAY],tree,env)
+        for f,expected in PIN['playback_files'].items():
+            need(sha(tree/f)==expected, 'Playback source mismatch '+f)
+        print('Optional playback patch verified.',flush=True)
+    if args.sound:
+        need(sha(SOUND) == PIN['sound_patch_sha256'], 'Sound patch checksum mismatch')
+        run(apply+['--check',SOUND],tree,env)
+        run(apply+[SOUND],tree,env)
+        for f,expected in PIN['sound_files'].items():
+            need(sha(tree/f)==expected, 'Sound source mismatch '+f)
+        print('Optional test microphone verified.',flush=True)
     print('Pinned FujiMod sources, submodules and',len(PIN['files']),'changed files verified.',flush=True)
     if args.prepare_only:
         return
@@ -103,10 +122,10 @@ def main():
     if args.offline:
         cmd.append('--offline')
     run(cmd,tree,env)
-    finish(out,tree,env)
+    finish(out,tree,env,playback=args.playback,sound=args.sound)
 
 
-def finish(out,tree,env):
+def finish(out,tree,env,*,playback=False,sound=False):
     exe=out/'target/release/fujimod-emulator'
     result=subprocess.run([exe,'--help'],cwd=tree,env=env,capture_output=True,text=True,check=True)
     need('--camera' in result.stdout and '--screenshot' in result.stdout,'Unexpected command line')
@@ -114,7 +133,7 @@ def finish(out,tree,env):
     need(not output.exists() and not output.is_symlink(),'Refusing to replace an existing executable')
     shutil.copyfile(exe,output)
     output.chmod(0o755)
-    (out/'build.json').write_text(json.dumps(dict(commit=REV,patch=sha(PATCH),executable=sha(output)),indent=2)+'\n')
+    (out/'build.json').write_text(json.dumps(dict(commit=REV,patch=sha(SOUND if sound else PLAY if playback else PATCH),executable=sha(output)),indent=2)+'\n')
     print('CLI ready:',output)
 
 

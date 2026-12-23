@@ -59,5 +59,21 @@
   "color_patch_sha256": "9bcba9d6b19bcf810f80b89a02f758187e41ee936811b259f97b4a9c0e3ee8e9",
   "arm_patch_sha256": "6bbd9478be04890ed4a03b1f542dee8472f08d685ab462f7c1528f245d6a1fff",
   "sweep_patch_sha256": "511a9d987d31cb857335627e74eca4800eb68374bd82fdf9ae2e86670756cae6",
-  "packed_patch_sha256": "3b11eb48c45ca6f714e0a1b7cb341df89a5ba4df8856d94ae81fb8b0d3beb709"
+  "packed_patch_sha256": "3b11eb48c45ca6f714e0a1b7cb341df89a5ba4df8856d94ae81fb8b0d3beb709",
+  "playback_patch_sha256": "c8f95144281a994e6edaa6bacebf233087c28d686d9f6b6f867b6565383490dd",
+  "playback_files": {
+    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "ff6a8c3ba37f99d3194e19d45e97fa1ab4686f3c796b0896bc6582282a65c18d",
+    "crates/emulator-xp4-board/src/catalog.rs": "567129b7b8adb61a86f5be65e5fad019b13817ce50075ab7a95084c46548426e",
+    "crates/emulator-xp4-board/src/still.rs": "807deb29162e1addf9fd5d2372b0f30711296edf50fcdad5d944498ae6b687e6",
+    "crates/emulator-xp4-video/src/mali_v61.rs": "ab422dcdb6f3905de251f52c8a66aaa3449a55286f1a282df26f189ab9b354f7",
+    "crates/emulator-xp4-board/src/devices.rs": "4b7e7bb8770d5adf690828a8efcde25f2e311f1442e5bfdf7cf19dee203f355c",
+    "crates/emulator-xp4-display/src/movdc.rs": "2aaf797777d1ae1af4c26523126031659a216cdf12a6644ed5c308baa9545bb2",
+    "crates/emulator-boot/src/lib.rs": "e24658fe61e6daca8cd3f55aad5ead6cedb0d2148244980106f623f1cab8bde2",
+    "crates/emulator-xp4-display/src/lcdc.rs": "af7d9dd3dc7ce8bf4daf988d21d92eaf7ddccc061a5d797305119df4a1f4d483"
+  },
+  "sound_patch_sha256": "51d42199bf6eaabeac93b4b2d3614064417d15f30e5eb78d98374d9eed7c5621",
+  "sound_files": {
+    "crates/emulator-xp4-storage/src/storage.rs": "23d3c8f0b0a99431cbd766ef44730a3057a50309c112e78551aa34658dc9963b",
+    "crates/emulator-xp4-storage/src/dotlcd.rs": "15409aab10b6422d7fdbaee5f117a8de84806a6b244fe4645254c3e7a507cb3c"
+  }
 }

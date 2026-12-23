@@ -4,6 +4,8 @@
 
 本目录是 [FujiMod](https://github.com/justjake/fujimod) 的 GFX50S II 适配源码、补丁和本地启动器。四核 XP4 使用 Dynarmic 运行。脚本按时间发送摇杆和按键事件，最后保存一张 PNG 和一份运行记录。**当前为脚本回放，未提供可以实时点击相机的图形界面。**
 
+**R23 试录的录制、整卡重启与屏幕复核**　请按[两份包的构建步骤](../xlab/README.md#r23-video-v12f-与-v12)选择模型。默认构建维持原行为。`--playback` 启用 2.12 播放路径的测量，`--sound` 还可逐采样核对合成麦克风与播放端输出。[录制与回放报告](examples/movie-r23-playback.json)区分即录即放、换卡交叉读取、重启及失败例。完整解码像素由主机提供，未验证实体机的解码器或扬声器。
+
 [视频开发日记](../docs/VIDEO-DEVELOPMENT.md) · [2656×1494 模拟 ARM 内录](#模拟-arm-内录) · [主机编码](#录制可播放的-mov) · [主机 4:2:2 实测](examples/movie-422.json)
 
 [R23 Video V1.1 的菜单复查与录像回放](../xlab/README.md)使用同一个板级模型，但菜单和编码程序来自本地新生成的应用包。以下 `record.py` 的历史参数不会自动写进 SD 启动包。

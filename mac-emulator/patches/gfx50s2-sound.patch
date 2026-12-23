@@ -1,0 +1,110 @@
+--- a/crates/emulator-xp4-storage/src/storage.rs
++++ b/crates/emulator-xp4-storage/src/storage.rs
+@@ -2183,6 +2183,13 @@
+         // descriptor repeats its source).
+         let head =
+             listed && c.regs[0x24 / 4] & 1 != 0 && size < 1usize << ((c.regs[0x1c / 4] >> 16) & 3);
++        // Opt-in test source. Feed the receive FIFO only, never a MOV buffer.
++        // 24 significant bits in 32, left aligned. A -24 dB triangle in
++        // each channel, 400/600 Hz. The low bytes carry a stereo frame ID.
++        let movie_sound = || {
++            ["GFX50S2_PLAY", "GFX50S2_PCM", "GFX50S2_RECORD"]
++                .iter().all(|key| std::env::var(key).as_deref() == Ok("1"))
++        };
+         let data = if head {
+             Vec::new()
+         } else if (FLASH..FLASH + FLASH_SIZE).contains(&src) {
+@@ -2207,6 +2214,23 @@
+             }
+             if let Some(data) = microphone {
+                 data
++            } else if silence && n == 4 && src == 0xfff4f000 && movie_sound() {
++                if !size.is_multiple_of(8) || width != 4 {
++                    return Err("Unexpected stereo receive geometry".into());
++                }
++                let mut incoming = Vec::with_capacity(size);
++                for i in 0..size / 8 {
++                    let id = self.microphone_frames + i as u64;
++                    for (channel, period) in [120, 80].into_iter().enumerate() {
++                        let phase = (id % period) as i32;
++                        let triangle = (phase - period as i32 / 2).abs() - period as i32 / 4;
++                        let value = triangle * (if channel == 0 { 16384 } else { 24576 });
++                        let mark = (id as u32 >> (channel * 8)) & 255;
++                        incoming.extend_from_slice(&(((value as u32) | mark) << 8).to_le_bytes());
++                    }
++                }
++                self.microphone_frames += (size / 8) as u64;
++                incoming
+             } else if silence {
+                 vec![0; size]
+             } else {
+@@ -2221,6 +2245,16 @@
+         if let Some(panel) = panel {
+             panel.lock().unwrap().accept(&data, src, completed_at)?;
+         } else if sink {
++            if n == 7 && matches!(dst, 0xfff4f004 | 0xfff78004) && movie_sound() {
++                // Only the diagnostics process receives these synthetic slots.
++                // No changes to transfer length, content, scheduling or IRQs.
++                use std::fmt::Write;
++                let mut slots = String::with_capacity(data.len() * 2);
++                for byte in &data {
++                    write!(&mut slots, "{byte:02x}").unwrap();
++                }
++                eprintln!("GFX PCMTX {completed_at} {dst:08x} {slots}");
++            }
+             // The samples leave the chip.
+         } else if !program && c.regs[0x20 / 4] & 4 != 0 {
+             if c.regs[0x1c / 4] != 0x20000 || c.regs[0x20 / 4] != 0x20004 || !size.is_multiple_of(4)
+@@ -4298,7 +4332,10 @@
+         host.now = dma.channels[0].due.unwrap();
+         let mut cx = Cx::new(&mut host, 0, 0, 1);
+         dma.event(&mut cx, 0);
+-        assert_eq!(cx.refusal(), Some("Unsupported dot-LCD DMA geometry"));
++        assert_eq!(
++            cx.refusal(),
++            Some("Unsupported dot-LCD DMA geometry (size=512 src=0x1000 r1c=0x20000 r20=0x20004)")
++        );
+         assert_eq!(panel.save()["bytes"], 0);
+     }
+
+--- a/crates/emulator-xp4-storage/src/dotlcd.rs
++++ b/crates/emulator-xp4-storage/src/dotlcd.rs
+@@ -300,6 +300,25 @@
+         c.refusal().map(str::to_owned)
+     }
+     #[test]
++    fn gfx_short_aligned_transfers_keep_the_actual_length() {
++        for bytes in [4, 8, 128, 252] {
++            let cfg = Config {
++                transfer_bytes: 256,
++                delay_ticks: 64,
++                never_complete: false,
++                force_error: false,
++            };
++            let mut d = DotLcd::new(cfg.clone()).unwrap();
++            let mut h = H::default();
++            assert!(w(&mut d, &mut h, 0xfff30020, 0).is_none());
++            d.shared.lock().unwrap().accept(&vec![3; bytes], 0x1000, 0).unwrap();
++            assert_eq!(d.save()["bytes"], bytes);
++            let mut restored = DotLcd::new(cfg).unwrap();
++            restored.restore(&d.save()).unwrap();
++            assert_eq!(restored.save(), d.save());
++        }
++    }
++    #[test]
+     fn stalled_mask_error_and_checkpoint_controls() {
+         for (stuck, error, mask) in [(true, false, 64), (false, false, 0), (false, true, 64)] {
+             let cfg = Config {
+@@ -312,7 +331,11 @@
+             let mut h = H::default();
+             assert!(w(&mut d, &mut h, 0xfff300a0, mask).is_none());
+             assert!(w(&mut d, &mut h, 0xfff30020, 0).is_none());
+-            assert!(d.shared.lock().unwrap().accept(&[0; 4], 0x1000, 0).is_err());
++            // The GFX model uses transfer_bytes as an upper bound.
++            for n in [0, 1, 3, 5, 255, 257, 260] {
++                assert!(d.shared.lock().unwrap().accept(&vec![0; n], 0x1000, 0).is_err());
++                assert!(d.shared.lock().unwrap().armed);
++            }
+             assert!(d.shared.lock().unwrap().armed);
+             d.shared
+                 .lock()

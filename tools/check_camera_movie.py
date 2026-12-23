@@ -14,7 +14,7 @@ FIELDS = ('stream=index,codec_name,width,height,pix_fmt,field_order,time_base,av
           'duration_ts,nb_frames,bits_per_raw_sample,bit_rate:'
           'frame=stream_index,key_frame,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
 RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422',
-           'movie-r23-video', 'movie-r23-menu')
+           'movie-r23-video', 'movie-r23-menu', 'movie-r23-playback')
 
 
 def need(ok, message):
@@ -33,6 +33,11 @@ def simulator_hashes():
         report = json.loads(path.read_bytes())
         if name == 'movie-r23-video':
             known.add(report['overflow']['recovery']['movie']['sha256'])
+        if name == 'movie-r23-playback':
+            known.update(item['sha256'] for item in report.get('stress', {}).values())
+            known.update(item['movie_sha256'] for item in report['high_frame_rate_controls'].values())
+            for trial in report.get('split_takes', {}).values():
+                known.update(item['sha256'] for item in trial['recordings'])
         for item in report['recordings'].values():
             known.add(item['movie_sha256'] if name == 'hfr-checks' else item['sha256'])
     return known
@@ -90,15 +95,17 @@ def analyze(text):
     duration = int(stream['duration_ts'])*base
     need(base > 0 and duration > 0 and avg > 0, '时间信息异常。')
     progressive &= stream.get('field_order') == 'progressive'
-    cadence = uniform and frames > 1 and avg == RATE and duration == frames/RATE and step*base == 1/RATE
+    constant = (uniform and frames > 1 and duration == frames/avg and step*base == 1/avg)
+    cadence = constant and avg == RATE
     valid = cadence and progressive and stream['codec_name'] == 'h264'
     bitrate = stream.get('bit_rate')
     return dict(source='unverified', width=width, height=height, frames=frames, fps=str(avg),
                 video_bps=int(bitrate) if bitrate and bitrate.isdigit() else None,
                 first_keyframe={'1': True, '0': False}.get(first.get('key_frame')),
                 seconds=round(float(duration), 6), codec=stream['codec_name'], pixel_format=fmt,
-                progressive=progressive, regular_2997=cadence,
+                progressive=progressive, constant_fps=constant, regular_2997=cadence,
                 fhd_baseline=valid and (width, height) == (1920, 1080) and fmt in ('yuv420p', 'yuvj420p'),
+                fhd_422=valid and (width, height, fmt) == (1920, 1080, 'yuv422p10le'),
                 target_format=valid and (width, height, fmt) == (2656, 1494, 'yuv422p10le'))
 
 
@@ -148,6 +155,8 @@ def summary(item):
               else '来源未核实。请保留未转码的原机文件。')
     if item['target_format']:
         label = '文件格式符合 2656×1494 29.97p 10-bit 4:2:2。'
+    elif item.get('fhd_422'):
+        label = '文件格式符合 1920×1080 29.97p 10-bit 4:2:2。'
     elif item['fhd_baseline']:
         label = '符合 FHD 29.97p 8-bit 4:2:0 对照规格。没有达到 4:2:2 内录目标。'
     else:

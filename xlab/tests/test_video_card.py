@@ -1,4 +1,4 @@
-"""Card V1 and V1.1 layout and ARM checks. These need neither a DAT nor R23 binaries."""
+"""Card V1 through V1.2F layout and ARM checks. These need neither a DAT nor R23 binaries."""
 from importlib.util import module_from_spec, spec_from_file_location
 import hashlib
 import io
@@ -634,7 +634,7 @@ class SessionMachine(unittest.TestCase):
         self.uc.mem_map(dst, 0xb0000)
         for kind in ('random', 'zeros', 'ramps'):
             data = subprocess.check_output([self.ref, '80', '2', '0', kind, 'packed'])
-            self.assertEqual(len(data), 7168*1494)
+            self.assertEqual(len(data), getattr(self, 'frame_bytes', 7168*1494))
             self.uc.mem_write(src, data)
             for rate in ((80, 120, 160) if kind == 'random' else (160,)):
                 with self.subTest(pattern=kind, limit=rate):
@@ -651,3 +651,116 @@ class SessionMachine(unittest.TestCase):
                     self.assertEqual(pos, n)
                     reference = subprocess.check_output([self.ref, str(rate), '2', '1', kind])
                     self.assertTrue(data[32:] == reference, 'ARM and scalar bitstreams differ')
+
+
+class PlayerTable(unittest.TestCase):
+    def setUp(self):
+        self.raw = b''.join(struct.pack('<HHH', *x) for x in
+                           ((640, 480, 0), (320, 240, 1), (1280, 720, 6), (1920, 1080, 7),
+                            (2048, 1080, 8), (3840, 2160, 9), (4096, 2160, 10), (65535, 65535, 255)))
+        self.address = 0x040bcbc0
+        self.dest = video.DISPLAY + 3 * 128
+
+    def test_distinct_size_with_bidirectional_lookup_and_checked_instructions(self):
+        # Verify actual preimages, including the conditional MOVW/MOVT, independently.
+        app = video.Application.__new__(video.Application)
+        app.blocks = {self.address: self.raw, self.dest: bytes(54),
+                      0x03f1815c: video.words(0xe30c2bc0, 0xe340240b),
+                      0x03f1819c: video.words(0xe30c3bc0, 0xe340340b),
+                      0x03f18c64: video.words(0x130c3bc0, 0x1340340b),
+                      0x03f18c94: video.words(0xe30c3bc0, 0xe340340b),
+                      0x03f1f8e0: video.words(0xe212301f, 0x13a03001, 0xe08332a2, 0xe1a03283),
+                      0x03f4699c: video.words(0xe210301f, 0x13a03001, 0xe08332a0, 0xe1a03283),
+                      0x01293138: video.words(0xebfd9fd9)}
+        originals = app.blocks.copy()
+        app.changes = []
+        video.player_tables(app, video.CODE)
+        modified = dict(app.changes)
+        self.assertEqual(len(modified), 18)
+        self.assertEqual(modified[self.dest], self.raw[:-6] + struct.pack('<HHH', 2656, 1494, 11)
+                         + self.raw[-6:])
+        self.assertEqual(modified[0x03f18c64][-1] >> 4, 1)
+        self.assertEqual(modified[0x03f18c68][-1] >> 4, 1)
+        for key, orig in originals.items():
+            with self.subTest(address=hex(key)), self.assertRaises(ValueError):
+                app.changes = []
+                app.blocks = dict(originals)
+                app.blocks[key] = orig[:-1] + bytes([orig[-1] ^ 1])
+                video.player_tables(app, video.CODE)
+
+
+class SingleSlice:
+    setUp = SessionMachine.setUp
+    call = SessionMachine.call
+    write = SessionMachine.write
+    read = SessionMachine.read
+    test_neon_and_scalar_bitstreams = SessionMachine.test_neon_and_scalar_bitstreams
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        cls.code, cls.symbols = video.compile_code(folder, fhd=cls.fhd, playback=not cls.fhd)
+        cls.ui, _ = video.compile_code(folder, True, fhd=cls.fhd)
+        cls.ref = folder/'host'
+        flags = ['-DXLAB_VIDEO_SINGLE']
+        if cls.fhd:
+            flags.append('-DXLAB_VIDEO_FHD')
+        subprocess.run([video.utility('clang'), '-O3', '-std=c11', *flags,
+                        ROOT/'xlab/video/test_vectors.c', '-o', cls.ref], check=True)
+
+
+@unittest.skipUnless(Uc, 'needs Unicorn, Clang, LLD and LLVM')
+class FHDMachine(SingleSlice, unittest.TestCase):
+    fhd = True
+    frame_bytes = 6144 * 1080
+
+    def test_no_large_picture_readback(self):
+        self.assertNotIn('playback_pitch', self.symbols)
+
+
+@unittest.skipUnless(Uc, 'needs Unicorn, Clang, LLD and LLVM')
+class V12Machine(SingleSlice, unittest.TestCase):
+    fhd = False
+
+    def test_pitch_guard(self):
+        address = 0x885000
+        descriptor = [3, 2655, 1495, 10624]
+        for replace in (None, 0, 1, 2, 3):
+            with self.subTest(replace=replace):
+                values = descriptor.copy()
+                if replace is not None:
+                    values[replace] += 1
+                self.write(address + 0x10, *values[:3])
+                self.write(address + 0xf0, values[3])
+                old = self.uc.mem_read(address, 0x100)
+                self.assertEqual(self.call('playback_pitch', address, stop=0x011fb0a4), address)
+                if replace is None:
+                    old[0xf0:0xf4] = video.words(10752)
+                self.assertEqual(self.uc.mem_read(address, 0x100), old)
+
+    def test_pitch_in_both_decoded_surfaces(self):
+        # Isolate the two four-instruction width calculations in Unicorn.
+        class Collect:
+            def __init__(self):
+                self.words = {}
+
+            def add(self, address, blob, previous=None):
+                self.words[address] = blob
+
+            def read(self, address, size):
+                return table.raw
+        table = PlayerTable()
+        table.setUp()
+        edits = Collect()
+        video.player_tables(edits, video.CODE)
+        for site, source in ((0x03f1f8e0, reg.UC_ARM_REG_R2), (0x03f4699c, reg.UC_ARM_REG_R0)):
+            self.uc.mem_map(site & ~4095, 4096)
+            self.uc.mem_write(site, b''.join(edits.words[site + n*4] for n in range(4)))
+            for width in (320, 640, 1280, 1920, 2048, 2655, 2656, 2657, 3840, 4096):
+                with self.subTest(site=hex(site), width=width):
+                    self.uc.reg_write(source, width)
+                    self.uc.emu_start(site, site+16)
+                    pitch = 2688 if width == 2656 else (width+31) & ~31
+                    self.assertEqual(self.uc.reg_read(reg.UC_ARM_REG_R3), pitch)

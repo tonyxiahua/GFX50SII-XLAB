@@ -1,6 +1,7 @@
-"""Cold simulation from an actual R23 Video V1 or V1.1 ZIP. No physical card is used."""
+"""Cold simulation from an actual R23 Video V1, V1.1 or V1.2 ZIP. No physical card is used."""
 import argparse
 from collections import Counter
+from fractions import Fraction
 import hashlib
 import json
 from pathlib import Path
@@ -28,7 +29,8 @@ SECONDS = (2, 5, 10)
 POLICIES = ('auto', 'ex', 'dc')
 
 
-def schedule(limit, seconds, policy, stock, pair, manual):
+def schedule(limit, seconds, policy, stock, pair, manual, delay=0):
+    need(0 <= delay <= 2000, "Use 0 to 2000 ms of shutter delay")
     actions, end = run.movie_ready()
     if not stock:
         values = [1, LIMITS.index(limit), SECONDS.index(seconds), POLICIES.index(policy)]
@@ -43,7 +45,7 @@ def schedule(limit, seconds, policy, stock, pair, manual):
         keys += '..s'
         actions.extend(run.buttons(keys, end+700, 1250))
         end += len(keys)*1250+7400
-    first = end+700
+    first = end+700+delay
     for i in range(2 if pair else 1):
         stop = first + (2000 if manual else seconds * 1000)
         actions.extend(run.shutter(first))
@@ -70,7 +72,8 @@ def check_events(trace, opts, count):
              previous.get('encoded', 0) == previous.get('frames_seen', 0) ==
              (expected if opts.pair else 0), 'Wrong FHD baseline frame count')
         return dict(stock_frames=count), []
-    need(not trace.get('arm_writes') and not vpu.get('received') and not vpu.get('encoded'),
+    warm = opts.same_session
+    need(not trace.get('arm_writes') and (warm or not vpu.get('received')) and not vpu.get('encoded'),
          'Unexpected runtime patch, accelerator command or emulator codec')
     negative = opts.reject_overflow or opts.recover_overflow
     if negative:
@@ -98,7 +101,9 @@ def check_events(trace, opts, count):
     need([int(x.split()[2]) for x in lines] == list(range(count)), 'Non-contiguous RESZ inputs')
     hashes = [x.split()[-1] for x in lines]
     scaler = devices['xp4-still-resz']
-    need(scaler['jobs'] == count, 'Incorrect number of resizes')
+    # In a same-boot PLAY run the scaler has also read the decoder surfaces
+    # by the time registers are captured. SOURCE422 counts only record jobs.
+    need(scaler['jobs'] == count or (warm and scaler['jobs'] > count), 'Incorrect number of resizes')
 
     def register(device, offset):
         data = device.get('regs', device.get('words'))
@@ -106,8 +111,12 @@ def check_events(trace, opts, count):
 
     geometry = [register(devices['xp4-movdc0'], off) for off in (0x18, 0xd0)]
     geometry += [register(scaler, off) for off in (8, 0x14, 0x18, 0xe4)]
-    need(geometry == [0x05d50a7f, 7168, 0x111, 0x05d50a5f, 0x05d50a61, 7168],
-         'Wrong DMA or resize geometry')
+    expected = ([0x0437077f, 6144, 0x111, 0x0437077f, 0x0437077f, 6144] if opts.fhd else
+                [0x05d50a7f, 7168, 0x111, 0x05d50a5f, 0x05d50a61, 7168])
+    if warm:
+        need(geometry[:2] == expected[:2], 'Wrong MOVDC geometry')
+    else:
+        need(geometry == expected, 'Wrong DMA or resize geometry')
     events = sorted(trace['watch_pcs'], key=lambda row: row['tick'])
     select = lambda pc: [x for x in events if x['pc'] == pc]
     submitted, completed = select(0x2341254), select(0x2341258)
@@ -125,16 +134,25 @@ def check_events(trace, opts, count):
          'Button sequence did not select the requested menu values')
     times = [(b['tick'] - a['tick']) / 54000 for a, b in zip(submitted, completed)]
     need(min(times) > 0, 'Overlapping submission clocks')
-    return (dict(submitted=len(times), min_ms=round(min(times), 3), max_ms=round(max(times), 3),
-                 resize_jobs=scaler['jobs'], runtime_patches=0, vpu_commands=0, menu=actual), hashes)
+    signal = dict(submitted=len(times), min_ms=round(min(times), 3), max_ms=round(max(times), 3),
+                  resize_jobs=count, runtime_patches=0, menu=actual)
+    if warm:
+        finish = select(0x233e0a4)[-1]['tick']
+        need(vpu.get('decoded') and int(trace['display'][0][0]) > finish,
+             'No playback after recording ended')
+        signal.update(total_scaler_jobs=scaler['jobs'], total_vpu_commands=vpu['received'],
+                      vpu_encoded=vpu.get('encoded', 0))
+    else:
+        signal.update(vpu_commands=0)
+    return signal, hashes
 
 
-def chart_numbers(path, frames):
+def chart_numbers(path, frames, w=2656, h=1494):
     # The simulated MOVDC starts counting while the picture is still in
     # standby. Its sequence can also advance while the muxer is closed.
     digits = subprocess.check_output([
         'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-map', '0:v:0',
-        '-vf', 'crop=320:80:2248:1350,extractplanes=y,scale=20:5:flags=area',
+        '-vf', f'crop=320:80:{w-408}:{h-144},extractplanes=y,scale=20:5:flags=area',
         '-fps_mode', 'passthrough', '-pix_fmt', 'gray', '-c:v', 'rawvideo', '-threads', '1',
         '-f', 'rawvideo', '-'])
     return movie_checks.check_frame_ids(digits, frames)
@@ -161,16 +179,79 @@ def decoded_hashes(path, frames):
     return whole.hexdigest(), len(seen)
 
 
-def decode(path, report, hashes, opts):
+def center_digest(data, width, height, side):
+    """Planar yuv422p10le. The coded macroblock rectangle includes bottom padding."""
+    need(len(data) == width*height*4 and side in (160, 256, 320), 'Invalid decoded geometry')
+    h = hashlib.sha256()
+    view = memoryview(data)
+    start_y = ((height+15)//16)*8-side//2
+    plane = width*height
+    for offset, stride, length in ((0, width*2, side*2), (2*plane, width, side),
+                                   (3*plane, width, side)):
+        pos = offset + stride*start_y + (stride-length)//2
+        for _ in range(side):
+            h.update(view[pos:pos+length])
+            pos += stride
+    return h.hexdigest()
+
+
+def retained(path, report, hashes, refs, modes):
+    """Check the declared region of each picture against the actual RESZ input."""
+    w, h = report['width'], report['height']
+    need(len(refs) == len(hashes) == len(modes) == report['frames'], 'Missing input references')
+    expected = Counter(modes)
+    need(expected == Counter(report['slices']), 'Slice/region mismatch')
+    data = bytearray(w*h*4)
+    aggregate = hashlib.sha256()
+    distinct = set()
+    full, center = 0, 0
+    command = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-err_detect', 'explode',
+               '-i', path, '-map', '0:v:0', '-pix_fmt', '+yuv422p10le', '-fps_mode', 'passthrough',
+               '-c:v', 'rawvideo', '-threads', '1', '-f', 'rawvideo', '-']
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
+        try:
+            for i, (source, targets, mode) in enumerate(zip(hashes, refs, modes)):
+                need(decoder.stdout.readinto(data) == len(data), f'Incomplete decode at {i}')
+                digest = hashlib.sha256(data).hexdigest()
+                distinct.add(digest)
+                aggregate.update(data)
+                if mode == 'EX':
+                    need(digest == source, f'Full frame differs at {i}')
+                    full += 2*w*h
+                else:
+                    side = int(mode[2:])
+                    need(len(targets) == 3 and
+                         center_digest(data, w, h, side) == targets[(160, 256, 320).index(side)],
+                         f'Retained {side}x{side} center differs at {i}')
+                    center += 2*side*side
+            need(not decoder.stdout.read(1), 'Unexpected decoded picture')
+        except BaseException:
+            decoder.kill()
+            raise
+        need(not decoder.wait(), 'Strict decode failed')
+    need(len(distinct) == report['frames'], 'Chart did not advance every frame')
+    report.update(planar_sha256=aggregate.hexdigest(), unique_pictures=len(distinct),
+                  source_samples_checked=full, center_samples_checked=center,
+                  all_pixels_exact=not center)
+
+
+def decode(path, report, hashes, opts, refs, modes):
     if opts.stock:
         need(report['fhd_baseline'], 'Stock setting is not the 8-bit FHD reference')
         return
-    need(report['target_format'] and report['first_keyframe'], 'Recording does not match the target')
+    need(report['fhd_422' if opts.fhd else 'target_format'] and report['first_keyframe'],
+         'Recording does not match the target')
     counts = Counter(report['slices'])
     if opts.policy == 'ex':
         need(set(counts) == {'EX'}, 'Strict EX enabled a preview')
     if opts.policy == 'dc':
         need('EX' not in counts, 'Forced center preview was ignored')
+    if refs or opts.fhd or opts.grain >= 1920:
+        retained(path, report, hashes, refs, modes)
+        if 'EX' in counts and len(counts) == 1:
+            first, last = chart_numbers(path, report['frames'], report['width'], report['height'])
+            report.update(first_dma_id=first, last_dma_id=last)
+        return
     if set(counts) == {'EX'}:
         units = [dict(source_sha256=h, pcm=0, vertical=0, horizontal=0) for h in hashes]
         first, last = chart_numbers(path, report['frames'])
@@ -189,13 +270,27 @@ def decode(path, report, hashes, opts):
 def replay(opts):
     build, out, zipfile = map(pack.local_path, (opts.build, opts.out, opts.package))
     need(not out.exists() and not opts.out.is_symlink(), 'Use a new output directory')
-    exe, receipt = run.check_build(build, 'armgrain')
+    modern = opts.fhd or opts.grain >= 1920 or opts.same_session or opts.reboot
+    exe, receipt = run.check_build(build, 'sound' if opts.sound else 'playback' if modern else 'armgrain')
     pkg = pack.Package.load(zipfile)
     need(zipfile.is_file(), 'Use the actual ZIP')
     digest = pack.sha(zipfile.read_bytes())
     initial = 'ex' if opts.recover_overflow else opts.policy
-    actions, at, length = schedule(opts.limit, opts.seconds, initial, opts.stock, opts.pair, opts.manual)
+    actions, at, length = schedule(opts.limit, opts.seconds, initial, opts.stock,
+                                   opts.pair, opts.manual, opts.shutter_delay_ms)
     takes, expected = 1+int(opts.pair), 60 if opts.manual else opts.seconds*30
+    if opts.same_session:
+        import playback
+        # Skip the post-take menu visit. Press PLAY on the just-written
+        # virtual card, without reloading the application or importing files.
+        if opts.stock:
+            # No post-take menu. Preserve the full manual stop sequence.
+            opening = length+1050
+        else:
+            opening = length-9800
+            actions = [a for a in actions if a['at_ms'] < length-11250]
+        more, start, length = playback.buttons(opts.seconds, False, False, play=opening)
+        actions.extend(more)
     if opts.reject_overflow or opts.recover_overflow:
         # The first OK dismisses the native write-error prompt. Ask for
         # the actual menu again so that E2/000F can be checked visually.
@@ -212,6 +307,8 @@ def replay(opts):
             takes = 0
     env = run.session_env('record')
     env.update(GFX50S2_RECORD='1', XT5_WATCH_ALL='1')
+    if opts.sound:
+        env['GFX50S2_PCM'] = '1'
     out.mkdir(mode=0o700, parents=True)
     need(shutil.disk_usage(out).free > 450_000_000, 'Insufficient local space for simulation')
     with TemporaryDirectory(dir=out) as tmp:
@@ -227,27 +324,41 @@ def replay(opts):
                '--seconds', str(length/1000), '--wall-seconds', '1200', '--screenshot',
                out / 'screen.png', '--save-card', card, '--actions', json.dumps(actions)]
         if not opts.stock:
-            # The current board model requires a patch argument in its 4:2:2
-            # test environment. The list MUST stay empty. Verify the trace too.
-            empty = d / 'no-edits.toml'
-            empty.write_text('patch = []\n', encoding='ascii')
-            cli += ['--patch', empty, '--watch-pcs',
+            if not opts.same_session:
+                # The isolated recording fixture requires an empty edit list.
+                empty = d / 'no-edits.toml'
+                empty.write_text('patch = []\n', encoding='ascii')
+                cli += ['--patch', empty]
+            cli += ['--watch-pcs',
                     '0x2341040,0x2341254,0x2341258,0x233df78,0x233e0a4,0x88c098']
-            env.update(GFX50S2_MOVIE_SIZE='2656x1494', GFX50S2_FRAME_ID='1',
-                       GFX50S2_MOVIE_AT_MS=str(at), GFX50S2_ARM422='1')
+            env.update(GFX50S2_FRAME_ID='1', GFX50S2_MOVIE_AT_MS=str(at), GFX50S2_ARM422='1')
+            if opts.fhd:
+                env.update(GFX50S2_FHD422='1')
+            else:
+                env.update(GFX50S2_MOVIE_SIZE='2656x1494')
             if opts.grain:
                 env.update(GFX50S2_GRAIN_SIDE=str(opts.grain))
         print('Starting cold simulation', digest[:12], 'guest ms', length, flush=True)
-        trace = run.replay(cli, d, env, timeout=1250)
+        if opts.same_session:
+            trace = playback.run_guest(cli, d, env, playback.build_decoder(d))
+        else:
+            trace = run.replay(cli, d, env, timeout=1250)
         signals, hashes = check_events(trace, opts, takes*expected)
-        results = []
+        refs = trace.get('centers', [])
+        pins = json.loads((ROOT/'mac-emulator/pin.json').read_bytes())
+        if not opts.stock and receipt['patch'] in (pins['playback_patch_sha256'], pins['sound_patch_sha256']):
+            need(len(refs) == signals['resize_jobs'], 'Missing input center proofs')
+            if opts.recover_overflow:
+                refs = refs[1:]
+        results, entries = [], []
         with card.open('rb') as src:
             for take, (name, data) in enumerate(movie_card.movies_from_card(src, takes, True)):
                 path = out / Path(name).name
                 with path.open('xb') as target:
                     target.write(data)
                 del data
-                report = inspect.inspect(path, set(), opts.limit)
+                modes = []
+                report = inspect.inspect(path, set(), opts.limit, modes=modes)
                 report['source'] = 'known_simulator'
                 need(report['frames'] == expected, 'Truncated recording')
                 if not opts.stock:
@@ -259,17 +370,74 @@ def replay(opts):
                     first_label = take*expected + int(opts.recover_overflow)
                     need(report['first_timecode'] == first_label,
                          f'Expected starting timecode {first_label}, got {report["first_timecode"]}')
-                decode(path, report, hashes[take*expected:(take+1)*expected], opts)
+                span = slice(take*expected, (take+1)*expected)
+                decode(path, report, hashes[span], opts, refs[span], modes)
+                entries.append((name, report))
+                if opts.sound and opts.stock:
+                    pcm = playback.mac.pcm_track(path, report)
+                    need(pcm['channels'] == 2 and pcm['depth'] == 24,
+                         'Expected a stereo 24-bit OFF control')
+                    report['pcm_samples'] = pcm['samples_per_channel']
+                if opts.same_session and take == takes-1:
+                    units = playback.sequence(path, report['frames'])
+                    neighbor = None
+                    if opts.pair:
+                        sibling, other = entries[0]
+                        neighbor = playback.sequence(out/Path(sibling).name, other['frames'])[0]
+                    report['same_session'] = playback.check(trace, units, start, Fraction(report['fps']),
+                                                           adjacent=neighbor)
+                    if opts.sound:
+                        try:
+                            report['stereo'] = playback.stereo(
+                                path, trace, report['pcm_samples'], report['same_session']['preview_frames'])
+                        except ValueError as err:
+                            if opts.pair and isinstance(err, playback.StartupSilence):
+                                report['stereo'] = err.proof
+                            else:
+                                failure = dict(hardware_verified=False, passed=False, error=str(err),
+                                               emulator=receipt, zip_sha256=digest, movie=report,
+                                               seconds=opts.seconds, grain=opts.grain, policy=opts.policy,
+                                               limit=opts.limit, shutter_delay_ms=opts.shutter_delay_ms)
+                                if isinstance(err, playback.StartupSilence):
+                                    failure['stereo'] = err.proof
+                                (out/'failure.json').write_text(json.dumps(failure, indent=2, sort_keys=True)+'\n')
+                                raise
                 if take and 'first_dma_id' in report and 'last_dma_id' in results[-1]:
                     need(report['first_dma_id'] > results[-1]['last_dma_id'],
                          'Chart sequence did not advance between takes')
                 print(path.name, report['frames'], report['pixel_format'], flush=True)
                 results.append(report)
+        if opts.reboot:
+            import playback
+            for index, (_, report) in enumerate(entries):
+                try:
+                    report['reopened_card'] = playback.reopen(exe, d, out, entries, index, opts.sound)
+                except ValueError as err:
+                    failure = dict(hardware_verified=False, passed=False, error=str(err),
+                                   stage='raw_card_replay', emulator=receipt,
+                                   zip_sha256=digest, movie=report)
+                    if isinstance(err, playback.ReplayRejected):
+                        failure['observed'] = err.details
+                    (out/'failure.json').write_text(json.dumps(failure, indent=2, sort_keys=True)+'\n')
+                    raise
         need(len(results) == takes and pack.sha(zipfile.read_bytes()) == digest,
              'Missing take or package changed')
         evidence = dict(zip_sha256=digest, hardware_verified=False, emulator=receipt, signal=signals,
                         grain=opts.grain, limit=opts.limit, policy=opts.policy, seconds=opts.seconds,
-                        manual=opts.manual, stock=opts.stock, recordings=results)
+                        manual=opts.manual, stock=opts.stock, recordings=results,
+                        shutter_delay_ms=opts.shutter_delay_ms)
+        if opts.sound and opts.pair:
+            muted = []
+            for i, movie in enumerate(results, 1):
+                cold = movie['reopened_card']['stereo']
+                need(cold['pcm_sha256'] == cold['tx_sha256'], 'Second playback sound differs')
+                if cold['leading_zero_samples']:
+                    muted.append(i)
+            if muted:
+                error = 'Unexpected leading silence in take(s) '+str(muted)
+                evidence.update(passed=False, stage='microphone', error=error)
+                (out/'failure.json').write_text(json.dumps(evidence, indent=2, sort_keys=True)+'\n')
+                raise ValueError(error)
         (out/'report.json').write_text(json.dumps(evidence, indent=2, sort_keys=True)+'\n')
     return evidence
 
@@ -283,9 +451,18 @@ def main():
     parser.add_argument('--limit', type=int, choices=LIMITS, default=80)
     parser.add_argument('--seconds', type=int, choices=SECONDS, default=2)
     parser.add_argument('--policy', choices=POLICIES, default='auto')
-    parser.add_argument('--grain', type=int, choices=(0, 48, 96, 144, 192, 240), default=0)
+    parser.add_argument('--fhd', action='store_true', help='Use the FHD V1.2F package')
+    parser.add_argument('--grain', type=int, choices=(0, 48, 96, 144, 192, 240, 1920, 2656), default=0)
     parser.add_argument('--stock', action='store_true', help='Leave the new setting OFF')
+    parser.add_argument('--sound', action='store_true',
+                        help='Verify stereo test input during same-session playback')
+    parser.add_argument('--same-session', action='store_true',
+                        help='Open the new recording immediately on the same virtual card')
+    parser.add_argument('--reboot', action='store_true',
+                        help='Cold-start 2.12 from the saved FAT image and verify playback and file bytes')
     parser.add_argument('--pair', action='store_true')
+    parser.add_argument('--shutter-delay-ms', type=int, default=0,
+                        help='Vary the first shutter time without moving the menu or source start (0..2000)')
     parser.add_argument('--manual', action='store_true', help='Press stop after 2 s with a longer limit')
     overflow = parser.add_mutually_exclusive_group()
     overflow.add_argument('--reject-overflow', action='store_true',
@@ -293,6 +470,15 @@ def main():
     overflow.add_argument('--recover-overflow', action='store_true',
                           help='Reject EX, use the menu to select AUTO and record in the same boot')
     opts = parser.parse_args()
+    need(not opts.reboot or not (opts.reject_overflow or opts.recover_overflow),
+         'Use ordinary completed takes for raw card replay')
+    need(not opts.sound or opts.same_session, 'Use --sound with --same-session')
+    need(not opts.same_session or not opts.pair or opts.reboot,
+         'Use --reboot to check both titles after same-session playback of the latest')
+    need(not opts.same_session or not (opts.manual or
+                                       opts.reject_overflow or opts.recover_overflow),
+         'Use automatic stops or the OFF control for same-session playback')
+    need(opts.grain < 1920 or opts.grain == (1920 if opts.fhd else 2656), 'Wrong full texture width')
     if opts.reject_overflow or opts.recover_overflow:
         need(not opts.stock and not opts.manual and not opts.pair and opts.limit == 80
              and opts.seconds == 2 and opts.grain in (0, 240) and opts.policy in ('auto', 'ex'),

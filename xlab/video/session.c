@@ -72,7 +72,11 @@ u32 prepare(u32 mode, u32 rate, u32 unused, u32 row) {
     pools(SLOTS);
     SESSION->active = 1;
     sync_dma();
+#ifdef XLAB_VIDEO_FHD
+    return width;
+#else
     return 2656;
+#endif
 }
 
 u32 height(u32 mode, u32 rate) {

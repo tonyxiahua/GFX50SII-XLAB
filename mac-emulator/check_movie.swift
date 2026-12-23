@@ -129,13 +129,18 @@ func checkSource(_ track: AVAssetTrack, size: (Int, Int), rate: Int32, ticks: In
           p[4] == 0xb6, p[5] & 0xc0 == 0xc0 else {
         throw CheckError.invalid("missing 10-bit High 4:2:2 Intra SPS")
     }
-    try require(p[3] == expected, "unexpected 4:2:2 SPS level")
     guard let atoms = CMFormatDescriptionGetExtension(
               format, extensionKey: kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms
           ) as? [String: Any], let avcc = atoms["avcC"] as? Data, avcc.count >= 8,
           avcc.prefix(6) == Data([1, p[1], p[2], p[3], 255, 225]) else {
         throw CheckError.invalid("AVC configuration and SPS disagree")
     }
+    // The separate R23 1080p recording package uses level 4.1 at all three
+    // ceilings. Recognize that exact avcC only, leave legacy charts strict.
+    let r23 = size == (1920, 1080) && rate == 30000 && ticks == 1001 &&
+        SHA256.hash(data: avcc).map { String(format: "%02x", $0) }.joined() ==
+        "2b8f07f373fe37d8dbb75c81b5b5ba408fbe7fded318e622b0376593f357adde"
+    try require(p[3] == (r23 ? 41 : expected), "unexpected 4:2:2 SPS level")
 }
 
 // Normalize v210 groups to the same order as native yuv422p10le crops:
@@ -412,10 +417,10 @@ do {
     }
     var dcDecodeHash: String?
     if paths.first == "--dc-decoded-sha256" {
-        guard fullFrame, size == (2656, 1494), rate == 30000, paths.count == 3,
+        guard fullFrame, (size == (2656, 1494) || size == (1920, 1080)), rate == 30000, paths.count == 3,
               let digest = paths.dropFirst().first, digest.utf8.count == 64,
               digest.allSatisfy({ "0123456789abcdef".contains($0) }) else {
-            throw CheckError.invalid("DC preview needs --full-frame, one digest and one 2656x1494 clip")
+            throw CheckError.invalid("DC preview needs --full-frame, one digest and one 2656x1494 or 1920x1080 clip")
         }
         dcDecodeHash = digest
         paths = paths.dropFirst(2)

@@ -1,4 +1,4 @@
-"""Read-only R23 RC1 or explicit Video V1 / V1.1 verification for the exact ZIP or its extracted root."""
+"""Read-only R23 RC1 or explicit R23 Video verification for the exact ZIP or its extracted root."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -25,6 +25,20 @@ VIDEO_11_ZIP_SHA = '59aaf0195f8dece48073a27a63d89e6d4667e80d044e42518419a4a573d2
 VIDEO_11_FILES = {
     'FFINIT.BIN': (43112, '05dd6c51de6af6524f2e8926b71bcd873558680e6469ad25527372a00b1af771'),
     'FFBOOT.BIN': (230400, '6990aa05e5130eda889831c253ce508722ff7903fd310511faf27c6c9881ed3a'),
+    'FFMOD.CFG': FILES['FFMOD.CFG'],
+}
+
+VIDEO_12_ZIP_SHA = 'c90bf178b75a4f257819b2bafb90f69ed62ebac97e17cab9da224678258e3000'
+VIDEO_12_FILES = {
+    'FFINIT.BIN': (43112, '11edbcb25f3f58b096ee616d1b06cc69265f27972a5ae389751429d78a88493e'),
+    'FFBOOT.BIN': (230400, '947b12690c37119e63b2a7e8525e443a3f62f5ce795ece210c6c106a47b4fe92'),
+    'FFMOD.CFG': FILES['FFMOD.CFG'],
+}
+
+VIDEO_FHD_ZIP_SHA = 'f9bf20b6bb789da9bb50176eb9a1e77f943131bad55a9942ef3784de74e328b7'
+VIDEO_FHD_FILES = {
+    'FFINIT.BIN': (43112, '469d5b5a20345a8e05f8d8aaadfe18eb671c0efbf420115a3e45b43b5f56a724'),
+    'FFBOOT.BIN': (230400, '2bc99a085d765f874879687ab8f5445187e6f6cd3f55d392ab52afa93b63adf8'),
     'FFMOD.CFG': FILES['FFMOD.CFG'],
 }
 
@@ -67,9 +81,13 @@ def verify_file(name, data, files=None):
     return found
 
 
-def check(source, *, video_v1=False, video_v1_1=False):
-    need(not (video_v1 and video_v1_1), 'Choose one R23 Video version')
-    if video_v1_1:
+def check(source, *, video_v1=False, video_v1_1=False, video_v1_2=False, video_fhd=False):
+    need(sum((video_v1, video_v1_1, video_v1_2, video_fhd)) <= 1, 'Choose one R23 Video version')
+    if video_fhd:
+        files, label, expected_zip = VIDEO_FHD_FILES, 'R23 Video V1.2F (1920x1080)', VIDEO_FHD_ZIP_SHA
+    elif video_v1_2:
+        files, label, expected_zip = VIDEO_12_FILES, 'R23 Video V1.2 (2656x1494)', VIDEO_12_ZIP_SHA
+    elif video_v1_1:
         files, label, expected_zip = VIDEO_11_FILES, 'R23 Video V1.1', VIDEO_11_ZIP_SHA
     elif video_v1:
         files, label, expected_zip = VIDEO_FILES, 'R23 Video V1', VIDEO_ZIP_SHA
@@ -121,8 +139,11 @@ if __name__=='__main__':
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--video-v1', action='store_true', help='Check the original Video V1 files')
     group.add_argument('--video-v1-1', action='store_true', help='Check the Video V1.1 menu revision')
+    group.add_argument('--video-v1-2', action='store_true', help='Check V1.2 2656x1494 files')
+    group.add_argument('--video-fhd', action='store_true', help='Check V1.2F 1920x1080 files')
     args = parser.parse_args()
     try:
-        check(args.path.expanduser(), video_v1=args.video_v1, video_v1_1=args.video_v1_1)
+        check(args.path.expanduser(), video_v1=args.video_v1, video_v1_1=args.video_v1_1,
+              video_v1_2=args.video_v1_2, video_fhd=args.video_fhd)
     except (OSError,ValueError,zipfile.BadZipFile) as exc:
         sys.exit('FAIL  '+str(exc))

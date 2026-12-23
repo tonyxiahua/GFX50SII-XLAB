@@ -1,4 +1,4 @@
-"""Read-only R23 Video V1 / V1.1 MOV check. Use a local, unmodified copy."""
+"""Read-only R23 Video V1 through V1.2F MOV check. Use a local, unmodified copy."""
 import argparse
 from collections import Counter
 from fractions import Fraction
@@ -12,9 +12,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import check_camera_movie as movie
 
-# One IDR slice in EX. DC has 94 row slices plus two splits for every
+# V1.2 uses one IDR per picture. The high bits of idr_pic_id identify
+# EX or the retained center size. V1 and V1.1 DC had two extra splits for every
 # 16-line band in the center. These identify the layout, not provenance.
 SHAPES = {1: 'EX', 114: 'DC160', 126: 'DC256', 134: 'DC320'}
+FHD_SHAPES = {1: 'EX', 88: 'DC160', 100: 'DC256', 108: 'DC320'}
+FHD_AVCC_HASH = 'SHA256:2b8f07f373fe37d8dbb75c81b5b5ba408fbe7fded318e622b0376593f357adde'
 DETAIL = {'EX': '全画面', 'DC160': '中心预览 160×160', 'DC256': '中心预览 256×256',
           'DC320': '中心预览 320×320'}
 # All V1 presets share a single AVCDecoderConfigurationRecord. Its SPS
@@ -23,32 +26,39 @@ AVCC_HASH = 'SHA256:781d83317497c76b962994b1d20a51785d580b53769de7424167281355ff
 PACKET_OVERHEAD = 32 + (4 + 23) + (4 + 4)
 
 
+def packet_overhead(item):
+    # The FHD sequence header is one byte shorter.
+    return PACKET_OVERHEAD - int(item.get('fhd_422', False))
+
+
 def exp_golomb(n):
     bits = bin(n+1)[2:]
     return '0'*(len(bits)-1) + bits
 
 
-@lru_cache(maxsize=8)
-def slice_prefixes(count, parity):
+@lru_cache(maxsize=32)
+def slice_prefixes(count, parity, fhd=False, detail=0):
     """Check every V1 first_mb_in_slice, IDR field, PPS, QP delta and filter flag."""
-    movie.need(count in SHAPES, '切片数量与内录编码方式不符。')
+    shapes = FHD_SHAPES if fhd else SHAPES
+    rows, cols = (68, 120) if fhd else (94, 166)
+    movie.need(count in shapes, '切片数量与内录编码方式不符。')
     starts = [0]
     if count != 1:
-        half = (count-94)//4
+        half = (count-rows)//4
         starts.clear()
-        for row in range(94):
-            base = row*166
+        for row in range(rows):
+            base = row*cols
             starts.append(base)
-            if 47-half <= row < 47+half:
-                starts.extend((base+83-half, base+83+half))
-    fixed = exp_golomb(7) + exp_golomb(0) + '0000' + exp_golomb(parity) + '00'
-    fixed += exp_golomb(0 if count == 1 else 32) + exp_golomb(1)
+            if rows//2-half <= row < rows//2+half:
+                starts.extend((base+cols//2-half, base+cols//2+half))
+    fixed = exp_golomb(7) + exp_golomb(0) + '0000' + exp_golomb(detail*2 + parity) + '00'
+    fixed += exp_golomb(0 if count == 1 and not detail else 32) + exp_golomb(1)
     # These short prefixes never need emulation prevention before the last bit.
     return tuple((len(prefix), int(prefix, 2))
                  for prefix in (exp_golomb(start)+fixed for start in starts))
 
 
-def packet_type(data, index):
+def packet_type(data, index, fhd=False):
     pos, slices = 0, []
     while pos < len(data):
         movie.need(pos + 5 <= len(data), '样本结尾的 NAL 长度不完整。')
@@ -57,16 +67,25 @@ def packet_type(data, index):
         movie.need(data[pos+4] == 0x65 and len(slices) < 134, '视频帧的数据类型或数量异常。')
         slices.append((pos+5, size-1))
         pos += 4 + size
-    expected = slice_prefixes(len(slices), index & 1)
+    if len(slices) == 1:
+        for detail, label in enumerate(('EX', 'DC160', 'DC256', 'DC320')):
+            (bits, value), = slice_prefixes(1, index & 1, fhd, detail)
+            offset, available = slices[0]
+            size = (bits+7)//8
+            if (available*8 > bits and
+                    int.from_bytes(data[offset:offset+size], 'big') >> (8*size-bits) == value):
+                return label
+        raise ValueError(f'第 {index+1} 帧的切片位置或头部不符合内录格式。')
+    expected = slice_prefixes(len(slices), index & 1, fhd)
     for (offset, available), (bits, value) in zip(slices, expected):
         size = (bits+7)//8
         movie.need(available*8 > bits and
                    int.from_bytes(data[offset:offset+size], 'big') >> (8*size-bits) == value,
                    f'第 {index+1} 帧的切片位置或头部不符合内录格式。')
-    return SHAPES[len(slices)]
+    return (FHD_SHAPES if fhd else SHAPES)[len(slices)]
 
 
-def analyze_packets(path, report, limit=None):
+def analyze_packets(path, report, limit=None, *, modes=None):
     command = ['ffprobe', '-v', 'error', '-protocol_whitelist', 'file', '-f', 'mov',
                '-enable_drefs', '0', '-show_data_hash', 'sha256', '-show_entries',
                'packet=stream_index,pos,size,pts,dts,duration:stream=index,codec_name,codec_type,'
@@ -84,7 +103,9 @@ def analyze_packets(path, report, limit=None):
                audio[0].get('bits_per_sample') == 24, '内录文件需要三条轨道且 PCM 为 24 位双声道。')
     movie.need(video[0].get('codec_tag_string') == 'avc1' and video[0].get('nal_length_size') == '4',
                '视频轨不是预期的 AVC 长度格式。')
-    movie.need(video[0].get('extradata_hash') == AVCC_HASH, '视频参数集与内录格式不符。')
+    fhd = report.get('fhd_422', False)
+    avcc = FHD_AVCC_HASH if fhd else AVCC_HASH
+    movie.need(video[0].get('extradata_hash') == avcc, '视频参数集与内录格式不符。')
     duration = report['frames'] / movie.RATE
     movie.need(all(int(t['duration_ts'])*Fraction(t['time_base']) == duration
                    for t in (video[0], audio[0], tc[0])), '音视频和时间码时长不一致。')
@@ -115,8 +136,11 @@ def analyze_packets(path, report, limit=None):
                 movie.need(length == 4, '时间码长度不符。')
                 timecodes.append(int.from_bytes(data, 'big'))
             else:
-                movie.need(length + PACKET_OVERHEAD <= cap, '加上参数集和帧头后超出单帧预算。')
-                histogram[packet_type(data, video_index)] += 1
+                movie.need(length + packet_overhead(report) <= cap, '加上参数集和帧头后超出单帧预算。')
+                layout = packet_type(data, video_index, fhd)
+                histogram[layout] += 1
+                if modes is not None:
+                    modes.append(layout)
                 video_index += 1
                 peak = max(peak, length)
     movie.need(all(elapsed[t['index']] == int(t['duration_ts']) for t in tracks),
@@ -160,7 +184,7 @@ def measure_center(path, frames):
     # '+' refuses a decoder-side depth or subsampling conversion.
     command = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-err_detect', 'explode',
                '-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-i', path,
-               '-map', '0:v:0', '-vf', 'crop=160:160:1248:672', '-pix_fmt', '+yuv422p10le',
+               '-map', '0:v:0', '-vf', 'crop=160:160:(iw-160)/2:ceil(ih/16)*8-80', '-pix_fmt', '+yuv422p10le',
                '-fps_mode', 'passthrough', '-c:v', 'rawvideo', '-threads', '1', '-f', 'rawvideo', '-']
     with subprocess.Popen(command, stdout=subprocess.PIPE) as decoder:
         try:
@@ -186,13 +210,13 @@ def center_summary(signal):
     return ''.join(notes)
 
 
-def inspect(path, known, limit=None, signal=False):
+def inspect(path, known, limit=None, signal=False, *, modes=None):
     path = movie.local_path(path)
     before = movie.stamp(path)
     item = movie.inspect(path, known)
-    if item['target_format']:
+    if item['target_format'] or item.get('fhd_422'):
         movie.need(item['first_keyframe'], '首帧不是关键帧。')
-        item.update(analyze_packets(path, item, limit))
+        item.update(analyze_packets(path, item, limit, modes=modes))
         if signal:
             item['center'] = measure_center(path, item['frames'])
     movie.need(movie.stamp(path) == before, '检查期间文件发生变化。')
@@ -216,30 +240,32 @@ def summary(item):
     return result
 
 
-def first_trial(items):
+def first_trial(items, *, fhd=False):
     """Evaluate OFF then 80M / two seconds. Files cannot establish menu state or device origin."""
-    movie.need(len(items) == 2, '先选关闭时的 FHD，再选 2656×1494 内录的原始 MOV。')
+    movie.need(len(items) == 2, '先选关闭时的 FHD，再选开启内录后的原始 MOV。')
     baseline, take = items
     notes = []
     if baseline['sha256'] == take['sha256']:
-        notes.append('两段文件完全相同，请分开选择 FHD 和 2656×1494 原片。')
+        notes.append('两段文件完全相同，请分开选择关闭和开启内录时的原片。')
     if not baseline['fhd_baseline']:
         notes.append('第一段不符合普通 FHD 29.97P 对照规格，请检查顺序和原机视频设置。')
-    if not take['target_format']:
-        notes.append('第二段仍是 FHD，请核对「视频内录」及原机设置。' if take['fhd_baseline'] else
-                     '第二段未达到 2656×1494 29.97p 10-bit 4:2:2。')
+    size = '1920×1080' if fhd else '2656×1494'
+    if not take.get('fhd_422' if fhd else 'target_format'):
+        notes.append('第二段仍是 8-bit 4:2:0 的 FHD，请核对「视频内录」及原机设置。' if take['fhd_baseline'] else
+                     f'第二段未达到 {size} 29.97p 10-bit 4:2:2。')
     else:
         if take['frames'] != 60:
             notes.append(f"第二段有 {take['frames']} 帧，2 秒自动停录应有 60 帧。请记录是否手动停录。")
-        if set(take['slices']) - {'EX', 'DC160'} or take['peak_video_bytes'] + PACKET_OVERHEAD > 333666:
+        if set(take['slices']) - {'EX', 'DC160'} or take['peak_video_bytes'] + packet_overhead(take) > 333666:
             notes.append('第二段超出 80 Mbps 档的尺寸或帧预算，请确认机内上限。')
     return dict(off=baseline, video=take, files_match=not notes, findings=notes,
                 contains_known_simulator=any(x['source'] == 'known_simulator' for x in items))
 
 
 def trial_summary(trial):
+    label = '1920×1080' if trial['video'].get('fhd_422') else '2656×1494'
     lines = ['第一段 · 关闭时的 FHD 对照', movie.summary(trial['off']), '',
-             '第二段 · 2656×1494 内录', summary(trial['video']), '']
+             f'第二段 · {label} 内录', summary(trial['video']), '']
     if trial['files_match']:
         lines.append('这两段符合首轮文件要求。第二段共 60 帧，符合 80 Mbps 档上限。')
     else:
@@ -259,18 +285,19 @@ def main():
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--first-trial', action='store_true',
                         help='Compare the OFF control and the first 80M 2s trial, in that order')
+    parser.add_argument('--fhd', action='store_true', help='Expect an R23 FHD 10-bit 4:2:2 file')
     args = parser.parse_args()
     if args.first_trial and (len(args.files) != 2 or args.limit not in (None, 80)):
         parser.error('首轮检查只接受 FHD 和 80 Mbps / 2 秒 两段原片。')
     known = movie.simulator_hashes()
     results = [inspect(path, known, args.limit, args.signal) for path in args.files]
     if args.first_trial:
-        trial = first_trial(results)
+        trial = first_trial(results, fhd=args.fhd)
         print(json.dumps(trial, ensure_ascii=False, indent=2) if args.json else trial_summary(trial))
         return 0 if trial['files_match'] else 2
     print(json.dumps(results, ensure_ascii=False, indent=2) if args.json else
           '\n\n'.join(map(summary, results)))
-    return 0 if all(x['target_format'] for x in results) else 2
+    return 0 if all(x['fhd_422' if args.fhd else 'target_format'] for x in results) else 2
 
 
 if __name__ == '__main__':

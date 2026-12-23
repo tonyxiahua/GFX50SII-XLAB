@@ -64,6 +64,46 @@ python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --package out/some-build.zip --
 
 没有验证过：`FFINIT.BIN` 的行为（内存初始化、读卡、CRC）、真机冷启动、任何改过的包在真机上的表现。模拟器从已装入的程序开始，不执行加载器。
 
+## R23 Video V1.2F 与 V1.2
+
+先读[使用范围和失败样例](../docs/R23-PLAYBACK.md)。两份 ZIP 只能各自完整使用。构建前准备 2.12 DAT、RC1、LLVM 和 Python 的 Unicorn，输入位置与下方 V1.1 相同。保留原来的 `out/movie-arm` 构建。虚拟相机即时及冷启动回放另需 `pkg-config`、libavcodec、libavutil、ffmpeg、ffprobe。命令从源码根目录执行，所有输出须选择内置盘上的新路径。
+
+```sh
+base=input/r23/GFX50SII-2.12-R23-800T-RC1.zip
+fhd=out/GFX50SII-212-R23-Video-V1.2F-1080.zip
+wide=out/GFX50SII-212-R23-Video-V1.2-2656.zip
+python3 -IB xlab/video/build.py --build out/movie-arm --out "$fhd" --fhd
+python3 -IB xlab/video/build.py --build out/movie-arm --out "$wide" --playback
+python3 -IB tools/check_card.py --video-fhd "$fhd"
+python3 -IB tools/check_card.py --video-v1-2 "$wide"
+.venv/bin/python -IB xlab/loader_check.py "$fhd" --against "$base"
+.venv/bin/python -IB xlab/loader_check.py "$wide" --against "$base"
+```
+
+不选 `--fhd` 或 `--playback` 时，构建工具继续生成 V1.1。首次准备模拟器可按下节构建 `out/movie-arm`。模型可在有上游缓存时附加 `--offline --source mac-emulator/build/reference`。下列 `--sound` 包含 `--playback` 模型，录制来自合成信号，解码像素由 Mac 上的 libavcodec 提供。不要把模拟器放进启动包。
+
+```sh
+model=out/movie-stereo
+python3 -IB mac-emulator/build.py --sound --out "$model"
+.venv/bin/python -IB xlab/video/replay.py --build "$model" --package "$fhd" \
+  --out out/test-off --fhd --stock --same-session --sound --reboot
+.venv/bin/python -IB xlab/video/replay.py --build "$model" --package "$fhd" \
+  --out out/test-fhd --fhd --same-session --sound --reboot
+.venv/bin/python -IB xlab/video/replay.py --build "$model" --package "$wide" \
+  --out out/test-2656 --same-session --sound --reboot
+.venv/bin/python -IB xlab/video/playback.py --build "$model" --package "$wide" \
+  --movie out/test-2656/DSCF0001.MOV --out out/pause-2656 --pause
+tools/check_playback.command --require-422 --require-audio \
+  out/test-fhd/DSCF0001.MOV out/test-2656/DSCF0001.MOV
+```
+
+- `--same-session` 在同一次开机里按回放键。`--sound` 将 400 和 600 Hz 的测试波形及采样编号送到模拟麦克风输入。逐个比对 PCM 和播放器的串行输出。对合成信号，片头连续补零会使该项失败。片头偏移和剩余样本数保存在失败报告中。
+- `--reboot` 将同一虚拟卡镜像作为唯一介质，启动另一进程。第二次播放后重新遍历 FAT 链，要求 DCIM 中的原文件名和内容摘要均未改变。对同次回放过的录制，还要比对解码图像、屏幕显示顺序及启用时的声音样本。原生读取和播放代码运行在 2.12 应用中，未模拟完整上电流程、实物 SD 信号、扬声器和硬件解码性能。
+- 在 `--same-session --sound --reboot` 后再加 `--pair --seconds 5 --limit 160 --grain 240 --policy ex`，录两段独立短片。录完在原启动里播放最新一段，分别从同一份卡镜像冷启动选回前一段和最新一段。缩略图预读会同时遇到两个文件的封面，正片逐帧比对只允许命中选定的文件。任何一段缺少开头的测试音都会保留失败报告。
+- 独立的 `playback.py` 将已知模拟 MOV 放进新建的虚拟卡，适合换包交叉读片。仅 `--pause` 检查暂停恢复，`--partial` 抓播放中画面。默认冷启动每个参考时钟允许执行一条指令。`--record-budget` 仅供定位问题，把虚拟 CPU 调到试录时的四倍预算。该结果单独记录。
+- 压力复现时将 `--seconds 10 --limit 160 --policy ex --grain 240` 传给 `replay.py`，先只加 `--same-session --sound`，再单独冷读。用 `--shutter-delay-ms 50` 只移动模拟快门，不移动菜单及输入源。两秒的 2656 默认档也可另加该偏移作负例。切勿据此推测真人应在某个毫秒点按键。
+- 结果在 `report.json`。单独的 `failure.json` 只用于诊断。不要用失败或半途截屏的报告证明全片通过。对比[汇总证据](../mac-emulator/examples/movie-r23-playback.json)时先核对模型版本、ZIP 和 MOV 摘要。
+
 ## R23 Video V1.1 的构建和回放
 
 这是供机主在本机编译、核对的实验分支。先读[试录条件和已知限制](../docs/R23-VIDEO.md)。原来的 `pack.py` 默认仍拒绝超过 RC1 的记录池。V1.1 在固定原包和所有改动地址的内容都通过检查后，才允许有限增加。构建时不访问设备。

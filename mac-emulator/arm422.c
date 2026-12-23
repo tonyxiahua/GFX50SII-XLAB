@@ -8,7 +8,11 @@
 
 typedef uint32_t u32;
 typedef uint8_t u8;
+#ifdef XLAB_VIDEO_FHD
+enum { W = 1920, H = 1080, PITCH = 6144 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
+#else
 enum { W = 2656, H = 1494, PITCH = 7168 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
+#endif
 #define INLINE static inline __attribute__((always_inline))
 
 /* The card build also uses PCM in the independent detail slices. Keep
@@ -67,7 +71,7 @@ SHARED void sps(Bits *b) {
     start(b, 0x67);
     put(b, 8, 122); /* High 4:2:2 */
     put(b, 8, 16);  /* constraint_set3_flag, intra only */
-    put(b, 8, 51);
+    put(b, 8, W == 1920 ? 41 : 51);
     ue(b, 0);
     ue(b, 2);
     ue(b, 2);
@@ -143,7 +147,7 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
      * OR-reduce all XOR lanes. Unaligned transfers are unnecessary. */
     __asm__ volatile("vldmia %[p], {d16-d31}\n"
                      "veor q7, q7, q7\n"
-                     "add %[p], %[p], #7168\n"
+                     "add %[p], %[p], %[pitch]\n"
                      "1:\n"
                      ".rept 2\n"
                      "vldmia %[p]!, {d0-d7}\n"
@@ -171,7 +175,7 @@ INLINE int same48(const u32 *src, unsigned col, unsigned y) {
                      "vorr d14, d14, d15\n"
                      "vmov %[p], %[n], d14\n"
                      : [p] "+&r"(p), [n] "+&r"(n)
-                     : [stride] "r"(7168 - 64)
+                     : [stride] "r"(PITCH * 4 - 64), [pitch] "I"(PITCH * 4)
                      : "cc", "memory", "q0", "q1", "q2", "q3", "q7", "q8", "q9", "q10", "q11", "q12",
                        "q13", "q14", "q15");
     return !(p | n);
