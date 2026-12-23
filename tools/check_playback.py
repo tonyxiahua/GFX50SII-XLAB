@@ -107,7 +107,7 @@ def read_media(path, known):
                                         '-select_streams', 'V', '-show_data_hash', 'sha256',
                                         '-show_entries', 'stream=extradata_hash', '-of', 'json', path])
         digest = json.loads(avcc)['streams'][0].get('extradata_hash')
-        if digest in (r23.AVCC_HASH, r23.FHD_AVCC_HASH, *r23.UHD_AVCC.values()):
+        if digest in (r23.AVCC_HASH, r23.FHD_AVCC_HASH, r23.FHD60_AVCC_HASH, *r23.UHD_AVCC.values()):
             item.update(r23.analyze_packets(path, item))
             r23.identify_uhd_chart(path, item)
     item['camera_playback'] = 'unverified'
@@ -186,13 +186,13 @@ def dual_pair(items):
                 master_minus_sd_ms=round(1000*(master['seconds']-sd['seconds']), 3))
 
 
-def field_pair(items, fhd, uhd=False):
+def field_pair(items, fhd, uhd=False, *, sixty=False):
     """A first field trial needs a real control, complete full-detail frames and PCM."""
     need(len(items) == 2, '首轮验收需要两段原片。')
     take = items[1]
     if take.get('uhd_422' if uhd else 'fhd_422' if fhd else 'target_format'):
         need(take.get('slices') and 'peak_video_bytes' in take, '第二段不符合 R23 的编码头和画面布局。')
-    trial = r23.first_trial(items, fhd=fhd, uhd=uhd)
+    trial = r23.first_trial(items, fhd=fhd, uhd=uhd, sixty=sixty)
     notes = trial['findings']
     check_pair(items, ('对照', '试录'), notes)
     # The R23 start-time regression leaves exactly 160 muted stereo slots.
@@ -253,8 +253,8 @@ def main():
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--require-422', action='store_true', help='Reject 4:2:0, 8-bit and center previews')
     parser.add_argument('--require-audio', action='store_true', help='Require signal on both of the first two PCM channels')
-    parser.add_argument('--trial', choices=('fhd', '2656', 'uhd', 'hdmi'),
-                        help='OFF then ON, 80 Mbps, 2 s, or FHD SD then HDMI at 29.97p')
+    parser.add_argument('--trial', choices=('fhd', '2656', 'uhd', 'fhd60', 'uhd60', 'hdmi'),
+                        help='FHD control then 2s trial (60p 160 Mbps, 29.97p 80 Mbps), or SD then HDMI')
     args = parser.parse_args()
     if args.trial and (len(args.files) != 2 or args.require_422 or args.require_audio):
         parser.error('首轮已包含对照、4:2:2 和音频检查，请只选两段原片。')
@@ -269,6 +269,8 @@ def main():
             if args.trial and not dual and item.get('slices'):
                 before = movie.stamp(path)
                 item['center'] = r23.measure_center(path, item['frames'])
+                if args.trial.endswith('60') and Fraction(item['fps']) == 60:
+                    item['picture_check'] = r23.picture_check(path, item)
                 need(movie.stamp(path) == before, '信号检查期间副本发生变化。')
             items.append(item)
             if not args.json:
@@ -278,7 +280,8 @@ def main():
                 if 'center' in item:
                     print(r23.center_summary(item['center']), flush=True)
     if args.trial:
-        report = dual_pair(items) if dual else field_pair(items, args.trial == 'fhd', args.trial == 'uhd')
+        report = dual_pair(items) if dual else field_pair(
+            items, args.trial.startswith('fhd'), args.trial.startswith('uhd'), sixty=args.trial.endswith('60'))
         if args.json:
             print(json.dumps(report, indent=2, ensure_ascii=False))
         elif dual and report['files_ready']:

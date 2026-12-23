@@ -3,7 +3,7 @@
 .arch armv7-a
 .fpu neon
 .equ ACTIVE, 0x86fc40
-.macro alt name, ret, reg, off:vararg
+.macro alt name, ret, reg, dim, off:vararg
 .global \name
 \name:
  push {r0,ip}
@@ -12,6 +12,14 @@
  ldr ip,[ip]
  cmp ip,#1
  bne 1f
+#ifdef XLAB_VIDEO_SIXTY
+ .if \dim
+  ldr ip,=0x86fc3c
+  ldr ip,[ip]
+  cmp ip,#2
+  beq 1f
+ .endif
+#endif
  \off
  b 2f
 1:
@@ -22,20 +30,20 @@
  ldr pc,=\ret
 .endm
 #ifdef XLAB_VIDEO_UHD
-alt in_w,0x2501094,0xe3a03d1e,movw r3,#3840
-alt in_h,0x250109c,0xe3003438,movw r3,#2160
-alt dma_pitch,0x2370300,0xe5963040,movw r3,#3840
-alt resz_pitch,0x2505ae8,0xe5943008,movw r3,#3840
+alt in_w,0x2501094,0xe3a03d1e,1,movw r3,#3840
+alt in_h,0x250109c,0xe3003438,1,movw r3,#2160
+alt dma_pitch,0x2370300,0xe5963040,1,movw r3,#3840
+alt resz_pitch,0x2505ae8,0xe5943008,1,movw r3,#3840
 #else
-alt in_w,0x2501094,0xe3a03d1e,movw r3,#2658
-alt in_h,0x250109c,0xe3003438,movw r3,#1494
-alt dma_pitch,0x2370300,0xe5963040,movw r3,#2688
-alt resz_pitch,0x2505ae8,0xe5943008,movw r3,#2688
+alt in_w,0x2501094,0xe3a03d1e,1,movw r3,#2658
+alt in_h,0x250109c,0xe3003438,1,movw r3,#1494
+alt dma_pitch,0x2370300,0xe5963040,1,movw r3,#2688
+alt resz_pitch,0x2505ae8,0xe5943008,1,movw r3,#2688
 #endif
-alt get_a,0x233cecc,0xe51b10fc,ldr r1,=0x80402
-alt get_b,0x233dbd8,0xe51b10fc,ldr r1,=0x80402
-alt get_c,0x233dcec,0xe51b10fc,ldr r1,=0x80402
-alt get_d,0x233df18,0xe51b20fc,ldr r2,=0x80402
+alt get_a,0x233cecc,0xe51b10fc,0,ldr r1,=0x80402
+alt get_b,0x233dbd8,0xe51b10fc,0,ldr r1,=0x80402
+alt get_c,0x233dcec,0xe51b10fc,0,ldr r1,=0x80402
+alt get_d,0x233df18,0xe51b20fc,0,ldr r2,=0x80402
 .global begin_software
 begin_software:
  @ 2.12 already reset the AVC header store. Select the software session
@@ -140,7 +148,18 @@ table get_lookup,ip,0x229e364
  ldr ip,=ACTIVE
  ldr ip,[ip]
  cmp ip,#1
+#ifdef XLAB_VIDEO_SIXTY
+ bne 2f
+ ldr ip,=0x86fc3c
+ ldr ip,[ip]
+ cmp ip,#2
+ movweq r0,#(\dim/2)
+ movwne r0,#\dim
+ b 1f
+2:
+#else
  movweq r0,#\dim
+#endif
  ldrne r0,[r3,r0,lsl #2]
 1: ldr pc,=\ret
 .endm
@@ -168,3 +187,175 @@ clamp:
  pop {r1,r2}
  ldr pc,=0x234099c
 .ltorg
+
+#ifdef XLAB_VIDEO_SIXTY
+ @ Standby draws the resolution and cadence separately. A movie
+ @ mode preview changes neither the control block nor the time base.
+ @ Answer the UI's fps * 100 predicate only for a virtual 60P choice.
+.global live_rate
+live_rate:
+ ldr ip,=0x86fc80
+ ldr ip,[ip]
+ cmp ip,#14
+ cmpne ip,#50
+ bne 1f
+ movw ip,#6000
+ cmp r0,ip
+ moveq r0,#1
+ movne r0,#0
+ bx lr
+1:
+ str fp,[sp,#-4]!
+ add fp,sp,#0
+ ldr pc,=0x0382e258
+
+ @ The factory reader classifies nominal fps*100. Preserve 59.94
+ @ and route exact 60 through the same 60-picture playback class.
+.global player_rate
+player_rate:
+ movw r3,#6000
+ cmp r0,r3
+ movwne r3,#5994
+ cmpne r0,r3
+ ldr pc,=0x03f180f8
+
+ @ Only the selected integer movie uses one non-drop label per picture.
+.macro clock name, ret, old, new:vararg
+.global \name
+\name:
+ push {r1,ip}
+ mrs r1,apsr
+ ldr ip,=0x86fc3c
+ ldr ip,[ip]
+ cmp ip,#0
+ beq 1f
+ \new
+ b 2f
+1: .word \old
+2: msr apsr_nzcvq,r1
+ pop {r1,ip}
+ ldr pc,=\ret
+.endm
+
+ @ Sample MOVDC0 after the original interrupt acknowledgement.
+.global capture_irq
+capture_irq:
+ push {r0-r3,ip,lr}
+ mrs r0,apsr
+ push {r0,r1}
+ bl capture_stamp
+ pop {r0,r1}
+ msr apsr_nzcvq,r0
+ pop {r0-r3,ip,lr}
+ movw r3,#0xc3d0
+ ldr pc,=0x11bd2a4
+.ltorg
+
+ @ The four maps are made once, after the original layout check.
+ @ Each store emits ten consecutive 64-byte line addresses. Clean the
+ @ list before eventually returning the same region to stock DMA.
+.global line_map
+line_map:
+ push {r4-r10,lr}
+ mov r2,r1
+ add r3,r1,#64
+ add r4,r1,#128
+ add r5,r1,#192
+ add r6,r1,#256
+ add r7,r1,#320
+ add r8,r1,#384
+ add r9,r1,#448
+ add r10,r1,#512
+ add ip,r1,#576
+ movw r1,#34560
+1:
+ stmia r0!,{r2-r10,ip}
+ add r2,r2,#640
+ add r3,r3,#640
+ add r4,r4,#640
+ add r5,r5,#640
+ add r6,r6,#640
+ add r7,r7,#640
+ add r8,r8,#640
+ add r9,r9,#640
+ add r10,r10,#640
+ add ip,ip,#640
+ subs r1,r1,#1
+ bne 1b
+ movw r1,#21600
+2:
+ sub r0,r0,#64
+ mcr p15,0,r0,c7,c10,1
+ subs r1,r1,#1
+ bne 2b
+ dsb sy
+ pop {r4-r10,pc}
+
+ @ Read ten addresses at a time. 5760 x 6 x 10 = 345600 invalidations.
+ @ The caller verifies the frame slot and issues DSB before reading it.
+.global line_read
+line_read:
+ push {r4-r10,lr}
+ movw r1,#5760
+1:
+ .rept 6
+ ldmia r0!,{r2-r10,ip}
+ mcr p15,0,r2,c7,c6,1
+ mcr p15,0,r3,c7,c6,1
+ mcr p15,0,r4,c7,c6,1
+ mcr p15,0,r5,c7,c6,1
+ mcr p15,0,r6,c7,c6,1
+ mcr p15,0,r7,c7,c6,1
+ mcr p15,0,r8,c7,c6,1
+ mcr p15,0,r9,c7,c6,1
+ mcr p15,0,r10,c7,c6,1
+ mcr p15,0,ip,c7,c6,1
+ .endr
+ subs r1,r1,#1
+ bne 1b
+ pop {r4-r10,pc}
+
+clock clock_pcm,0x2333730,0xe30b2bb0,movw r2,#48000
+ @ The final REC RUN conversion happens after finish has restored
+ @ the live selection. This switch still receives timing ID minus
+ @ one. Count row 06 at 60 and leave row 04 at 30 even at teardown.
+.global clock_counter
+clock_counter:
+ push {r1,ip}
+ mrs ip,apsr
+ cmp r0,#5
+ moveq r0,#60
+ movne r0,#30
+ msr apsr_nzcvq,ip
+ pop {r1,ip}
+ ldr pc,=0x2331858
+ @ The native muxer discards the trailing UHD work request, while
+ @ REC RUN includes it in its next label. Reconcile the one clean
+ @ drain at the final conversion. r3 is the last label before wrap.
+.global close_label
+close_label:
+ push {r1,r4,ip,lr}
+ mrs r4,apsr
+ ldr ip,=0x86fc58
+ ldr r1,[ip]
+ cmp r1,#1
+ bne 1f
+ mov r1,#0
+ str r1,[ip]
+ ldrb r1,[r2,#0xfa6]
+ cmp r1,#6
+ bne 1f
+ cmp r0,#0
+ moveq r0,r3
+ subne r0,r0,#1
+1:
+ msr apsr_nzcvq,r4
+ pop {r1,r4,ip,lr}
+ str r0,[r2,#0xf98]
+ ldr pc,=0x23364d8
+.ltorg
+clock clock_step,0x2336a34,0xe2033001,mov r3,#0
+clock clock_nondrop,0x2343004,0xe5d53ce5,mov r3,#1
+clock clock_label,0x234367c,0xe3a0201e,mov r2,#60
+.ltorg
+#endif

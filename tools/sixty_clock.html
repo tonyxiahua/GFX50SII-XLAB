@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>拍摄计时条 · GFX50S II</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#101213;color:#f4f3ed;font:16px/1.64 system-ui,-apple-system,"PingFang SC",sans-serif}
+body,h1,p{margin:0}
+main{max-width:1040px;padding:clamp(18px,4vw,56px);margin:auto}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+header,.tag{font:600 .78rem/1.4 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#b9c1be}
+header{padding-bottom:1.2em;border-bottom:1px solid #3b4142}
+h1{font-weight:620;letter-spacing:-.035em;font-size:clamp(2rem,6vw,4rem);line-height:1.1;margin:.73em 0 .4em}
+p{color:#ccd0cd;max-width:48em}
+#rate{font:600 1.4rem/1.5 ui-monospace,Menlo,monospace;letter-spacing:0;color:#f1f2ef}
+#box{padding:1.1em 1.35em 1.35em;background:#1d2122;border:1px solid #353b3c;border-radius:14px;margin:1.6rem 0}
+#box p{font-size:.93rem;color:#c2c7c6}
+#signal{color:#f7c789;font-weight:600}
+.ready #signal{color:#8ce8c0}
+button{font:inherit;font-weight:630;border:none;cursor:pointer;border-radius:9px;background:#ecf0e9;color:#16191a;padding:.6em 1.1em}
+button:hover{background:#fff}
+button:focus-visible{outline:3px solid #9ef6ce;outline-offset:5px}
+#preview{margin:1.15em 0;background:#0e0f10;border-radius:8px;padding:clamp(20px,4.5vw,52px) 6%}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+footer{color:#99a19e;font-size:.87rem;border-top:1px solid #3b4142;padding-top:1em;margin-top:1.6em}
+ol{list-style:decimal-leading-zero;padding-left:2em}
+li{padding:0 0 .45em .5em}
+li::marker{color:#83d9b4;font:500 .84rem ui-monospace,Menlo,monospace}
+body.on{background:#101010;overflow:hidden;cursor:none}
+.on main{visibility:hidden}
+.on #strip{visibility:visible;position:fixed;left:8vw;top:50%;width:84vw;transform:translateY(-50%);z-index:3;cursor:none}
+@media(max-width:640px){#box{padding:.95rem}#begin{width:100%}.line{gap:.45rem}header{gap:.5em}#preview{margin:.85em 0}}
+</style>
+<main>
+<header><span>GFX50S II &nbsp;/&nbsp; R23 VIDEO 1.4</span><span>60P &nbsp; · &nbsp; 2 秒</span></header>
+<h1>拍摄计时条</h1>
+<p>用另一块屏幕上的时钟核对拍摄速度。白条记录的是这台设备经过的毫秒数。相机每拍一帧，就拍下一个可供回读的时间值。</p>
+<div id="box">
+<div class="line"><span class="tag">浏览器绘制频率</span><output id="rate">— Hz</output></div>
+<div id="preview"><canvas id="strip" width="1440" height="90" aria-label="供相机拍摄的毫秒计时条"></canvas></div>
+<div class="line"><span id="signal" role="status">正在测量，请稍候</span><button id="begin">显示计时条</button></div>
+<p id="hint">请用横屏，在前台打开本页。点击画面或按 Esc 返回。</p>
+</div>
+<ol>
+<li>让屏幕铺满取景框，白条横放在正中，占画宽约七到九成，两边留黑边。固定相机并对焦。</li>
+<li>选择 FULL HD 1080/60P 或 4K 2160/60P，160 Mbps。先录 2 秒，通过后再选 5 或 10 秒。显示计时条后等两秒再开录。若有拖影，请缩短曝光。</li>
+<li>将原始 MOV 复制到 Mac 内置盘，运行「核对拍摄时间」。两秒的 120 张画面首尾相隔 119 个间隔，约 1,983 毫秒。</li>
+</ol>
+<footer>建议使用 120 Hz 屏幕。工具仅在浏览器稳定绘制至少 90 次/秒时判读。屏幕扫描、快门和浏览器调度均会影响结果。本测试可排查明显变速和重复画面，无法精确区分 59.94 和 60.000，也无法验证机内回放。</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const ctx = get('strip').getContext('2d', {alpha:false});
+let running = false, historyMs = [], lastReport = -Infinity, previousReady = null;
+function cells(ms, ready) {
+  const word = (Math.floor(ms) & 32767) | (ready ? 32768 : 0);
+  let crc = 0;
+  for (const byte of [word >> 8, word & 255]) {
+    crc ^= byte;
+    for (let k=0; k<8; k++) crc = ((crc << 1) ^ ((crc & 128) ? 7 : 0)) & 255;
+  }
+  const bits = ((word << 8) | crc).toString(2).padStart(24,'0');
+  return '111010'+Array.from(bits, x => x === '1' ? '10' : '01').join('')+'011001';
+}
+function draw(ms, ready) {
+  ctx.fillStyle='#101010'; ctx.fillRect(0,0,1440,90);
+  ctx.fillStyle='#e6e6e6';
+  const pattern = cells(ms,ready);
+  for(let i=0;i<60;i++) if(pattern[i]==='1') ctx.fillRect(i*24,0,24,90);
+}
+function frame() {
+  const now = performance.now();
+  historyMs.push(now);
+  while (historyMs.length > 1 && now-historyMs[0] > 1100) historyMs.shift();
+  const span = now-historyMs[0];
+  const hz = span > 0 ? 1000*(historyMs.length-1)/span : 0;
+  const stable = span >= 900 && hz >= 90 && historyMs.every((t,i) => i===0 || t-historyMs[i-1]<16);
+  if (running) draw(now,stable);
+  else if(now-lastReport >= 250 || stable !== previousReady) {
+    lastReport = now; previousReady = stable;
+    get('rate').textContent = (span >= 600 ? hz.toFixed(1) : '—')+' Hz';
+    get('box').classList.toggle('ready',stable);
+    get('signal').textContent = stable ? '刷新稳定，可以试拍' : span < 900 ? '正在测量，请稍候' :
+      hz < 90 ? '刷新不足，仅供构图' : '刷新不稳定，请稍候';
+    get('hint').textContent = stable ? '开始后只显示计时条。点击画面或按 Esc 返回。' :
+      '建议用 120 Hz 横屏，关闭低电量模式。点击画面或按 Esc 返回。';
+    get('begin').textContent = stable ? '显示计时条' : '预览构图';
+  }
+  requestAnimationFrame(frame);
+}
+function show(active) {
+  running = active;
+  document.body.classList.toggle('on', active);
+  if(active) {
+    historyMs = [];
+    document.activeElement.blur();
+    window.scrollTo(0,0);
+    draw(performance.now(), false);
+  } else {
+    draw(13579,false);lastReport=-Infinity;
+    get('begin').focus({preventScroll:true});
+  }
+}
+get('begin').addEventListener('click', e => {e.stopPropagation();show(true)});
+document.addEventListener('click',()=>{if(running)show(false)});
+document.addEventListener('keydown', e => {
+  if(running && (e.key==='Escape'||e.key===' '||e.key==='Enter')){e.preventDefault();show(false)}
+});
+document.addEventListener('visibilitychange',()=>{historyMs=[];if(document.hidden && running)show(false)});
+draw(13579,false);
+requestAnimationFrame(frame);
+</script>
+</html>

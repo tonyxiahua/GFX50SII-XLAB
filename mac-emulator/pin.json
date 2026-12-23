@@ -82,5 +82,12 @@
     "crates/emulator-xp4-board/src/catalog.rs": "4ad3714b15d513d2fddc110547071595d86c37d93f6537feb40d90ca6696d444",
     "crates/emulator-xp4-display/src/movdc.rs": "a7857b4417fe9ae1f5171c0656068d0d6d535f1c0f4d17ed701ec0809f5accb9",
     "crates/emulator-xp4-video/src/mali_v61.rs": "a0d2309243dad9747a72e11cb6cfbfafebe0ebae477af99c96a6e8c2de47e66e"
+  },
+  "sixty_patch_sha256": "f900867da89c3cd11fe3e142c3a9811f659d28ecab165a22bce4279c7b855b88",
+  "sixty_files": {
+    "crates/emulator-cli/src/bin/fujimod-emulator.rs": "e7e4fe39e0ed52993cf954db7c95d5843774110c5bb3da99ade005aefe90cef0",
+    "crates/emulator-xp4-board/src/catalog.rs": "28d8bb1d4068801a80da494d2d729079eba00d0551805851bf7d2364d8d334d6",
+    "crates/emulator-xp4-board/src/still.rs": "b5aaa95b10617a608a15bf9b0c5dabad5aa97e2dd48d42ebbbda30b312a634b5",
+    "crates/emulator-xp4-display/src/movdc.rs": "4d4acb49bf1d579d9c7778d2c48523c0da888f2bbfca74fad3f20ae7dd1ae2bb"
   }
 }

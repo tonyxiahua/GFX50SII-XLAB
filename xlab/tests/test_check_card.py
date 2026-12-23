@@ -89,6 +89,17 @@ class CardRoot(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'FFBOOT.BIN'):
                 check_card.check(self.root, video_uhd=True)
 
+    def test_sixty_requires_its_own_pair(self):
+        with patch.object(check_card, 'VIDEO_SIXTY_FILES', check_card.FILES):
+            with contextlib.redirect_stdout(io.StringIO()):
+                check_card.check(self.root, video_sixty=True)
+            for flag in ('video_v1', 'video_v1_1', 'video_v1_2', 'video_fhd', 'video_uhd'):
+                with self.assertRaisesRegex(ValueError, 'Choose one'):
+                    check_card.check(self.root, video_sixty=True, **{flag: True})
+            (self.root/'FFINIT.BIN').write_bytes(b'other version')
+            with self.assertRaisesRegex(ValueError, 'FFINIT.BIN'):
+                check_card.check(self.root, video_sixty=True)
+
     def test_preserve_existing_data_directories(self):
         for folder, name in (('DCIM', 'file.JPG'), ('FFDB', 'data.DAT'), ('XLAB50S', 'SAMPLE.ZIP')):
             (self.root / folder).mkdir()

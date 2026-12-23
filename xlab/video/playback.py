@@ -364,7 +364,18 @@ def no_recording(trace):
          and not vpu.get('encoded'), 'Unexpected recording activity in PLAY')
 
 
-def reopen(exe, d, out, entries, index, sound, *, lead_ms=0):
+def playback_budget(env, item, budget):
+    """Use the unmodified 1x cold boot by default, or the 4x recording allowance."""
+    need(budget in (1, 4), 'Unknown playback CPU budget')
+    if budget == 4:
+        env.update(GFX50S2_FRAME_ID='1', GFX50S2_ARM422='1', GFX50S2_MOVIE_AT_MS='24100')
+        if item['width'] == 1920:
+            env['GFX50S2_FHD422'] = '1'
+        else:
+            env['GFX50S2_MOVIE_SIZE'] = f"{item['width']}x{item['height']}"
+
+
+def reopen(exe, d, out, entries, index, sound, *, lead_ms=0, budget=1):
     """Cold application process, same sparse FAT image, no file import or snapshot."""
     name, report = entries[index]
     previous = index != len(entries)-1
@@ -375,6 +386,7 @@ def reopen(exe, d, out, entries, index, sound, *, lead_ms=0):
     cfg.write_text(json.dumps(reopen_config(camera, raw)))
     env = run.session_env('record')
     env['GFX50S2_RECORD'] = '1'
+    playback_budget(env, report, budget)
     if sound:
         env['GFX50S2_PCM'] = '1'
     actions, start, length = buttons(report['seconds'], False, False, previous=previous, lead_ms=lead_ms)
@@ -401,7 +413,7 @@ def reopen(exe, d, out, entries, index, sound, *, lead_ms=0):
                        adjacent=adjacent, previous=previous)
     except ValueError as error:
         details = failure_details(trace, units, start, shot)
-        details.update(raw_card=True, cpu_budget=1, extra_play_delay_ms=lead_ms, preserved_movie_sha256=report['sha256'])
+        details.update(raw_card=True, cpu_budget=budget, extra_play_delay_ms=lead_ms, preserved_movie_sha256=report['sha256'])
         raise ReplayRejected(str(error), details) from error
     if 'same_session' in report:
         for metric in ('panel_sha256', 'sequence_sha256', 'display_sha256'):
@@ -422,7 +434,7 @@ def reopen(exe, d, out, entries, index, sound, *, lead_ms=0):
         screen['stereo'] = proof
     if len(entries) > 1:
         screen.update(previous_selected=previous, movies_preserved=list(found.values()))
-    return dict(raw_card=True, cpu_budget=1, extra_play_delay_ms=lead_ms, preserved_movie_sha256=report['sha256'],
+    return dict(raw_card=True, cpu_budget=budget, extra_play_delay_ms=lead_ms, preserved_movie_sha256=report['sha256'],
                 screen_sha256=pack.sha(shot.read_bytes()), **screen)
 
 
@@ -465,12 +477,7 @@ def play(opts):
         # Reproduce the same virtual CPU allowance as a warm recording.
         # The default cold boot runs at one instruction per reference tick.
         # These switches must never introduce encoder work or patch writes.
-        if opts.record_budget:
-            env.update(GFX50S2_FRAME_ID='1', GFX50S2_ARM422='1', GFX50S2_MOVIE_AT_MS='24100')
-            if item['width'] == 1920:
-                env['GFX50S2_FHD422'] = '1'
-            else:
-                env['GFX50S2_MOVIE_SIZE'] = f"{item['width']}x{item['height']}"
+        playback_budget(env, item, 4 if opts.record_budget else 1)
         cli = [exe, 'boot', '--camera', cfg, '--cpu-backend', 'dynarmic',
                '--seconds', str(length/1000), '--wall-seconds', '600',
                '--screenshot', shot, '--actions', json.dumps(actions)]

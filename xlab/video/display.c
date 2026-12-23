@@ -12,7 +12,11 @@ _Static_assert(sizeof(Display) == 128 && __builtin_offsetof(Display, center) == 
 static const Glyph *const titles[][3] = {
     {u"LAST CLIP",          u"上次录制",           u"上次錄製"},
     {u"LAST CLIP  FULL",    u"上次录制  全画面",   u"上次錄製  全畫面"},
+#ifdef XLAB_VIDEO_SIXTY
+    {u"60P TIMING  E0",     u"60P 时序异常  E0",   u"60P 時序異常  E0"},
+#else
     {u"LAST CLIP  CENTER",  u"上次录制  中心预览", u"上次錄製  中心預覽"},
+#endif
     {u"FRAME ERROR  E1",    u"画面输入异常  E1",   u"畫面輸入異常  E1"},
     {u"ENCODE ERROR  E2",   u"编码失败  E2",       u"編碼失敗  E2"},
     {u"BUFFER ERROR  E3",   u"编码缓冲异常  E3",   u"編碼緩衝異常  E3"},
@@ -40,8 +44,16 @@ static unsigned result(const Glyph *s) {
     if (s[2] != ' ' || s[6] != 'F' || s[7] != 0) return 0;
     for (unsigned k = 3; k < 6; k++)
         if (s[k] < '0' || s[k] > '9') return 0;
+#ifdef XLAB_VIDEO_SIXTY
+    if (s[3] > '6' || (s[3] == '6' && (s[4] != '0' || s[5] != '0'))) return 0;
+#else
     if (s[3] > '3' || (s[3] == '3' && (s[4] != '0' || s[5] != '0'))) return 0;
+#endif
+#ifdef XLAB_VIDEO_SIXTY
+    if (s[0] == 'E' && s[1] == '0') return 2;
+#else
     if (s[0] == 'D' && s[1] == 'C') return 2;
+#endif
     if (s[0] != 'E') return 0;
     if (s[1] == 'X') return 1;
     if (s[1] >= '1' && s[1] <= '9') return 2 + s[1] - '0';

@@ -35,12 +35,25 @@ read_mode:
  blx ip
  ldr ip,=GUI
  ldr ip,[ip]
+#ifdef XLAB_VIDEO_SIXTY
+ cmp ip,#14
+ cmpne ip,#50
+ cmpeq r0,#56
+ moveq r0,ip
+#endif
  match_four ip,56
  cmpeq r0,ip
  subeq r0,r0,#36
  pop {r4,pc}
 set_mode:
  movie_key 0x215a348
+#ifdef XLAB_VIDEO_SIXTY
+ cmp r1,#14
+ cmpne r1,#50
+ moveq ip,r1
+ moveq r1,#56
+ beq 2f
+#endif
  match_four r1,20
  beq 1f
  match_four r1,56
@@ -59,6 +72,11 @@ set_mode:
  ldr pc,=0x215a348
 valid_mode:
  movie_key 0x216d50c
+#ifdef XLAB_VIDEO_SIXTY
+ cmp r1,#14
+ cmpne r1,#50
+ moveq r1,#56
+#endif
  match_four r1,20
  addeq r1,r1,#36
  ldr pc,=0x216d50c
@@ -71,14 +89,24 @@ movie_info:
  cmp r3,#0
  bne 1f
  match_four r2,20
+#ifdef XLAB_VIDEO_SIXTY
+ cmpne r2,#14
+ cmpne r2,#50
+#endif
  bne 1f
  ldr r0,=FOOTERS
  ldr ip,=GUI
+#ifndef XLAB_VIDEO_SIXTY
  ldr r2,[ip,#12]
+#endif
  ldr ip,[ip,#8]
  cmp ip,#2
  movhi ip,#0
+#ifdef XLAB_VIDEO_SIXTY
+ cmp r2,#50
+#else
  cmp r2,#1
+#endif
  moveq ip,#3
  add r0,r0,ip,lsl #6
  add r0,r0,ip,lsl #4

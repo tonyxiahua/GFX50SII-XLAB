@@ -49,7 +49,11 @@ set_pref:
 #else
  cmp ip,#0
 #endif
+#ifdef XLAB_VIDEO_SIXTY
+ moveq r2,#0
+#else
  moveq r2,#1
+#endif
  cmp r1,r2
  strls r1,[r0,ip,lsl #2]
  dmb ish

@@ -10,12 +10,13 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 RATE = Fraction(30000, 1001)
-UHD_RATES = (RATE, Fraction(25), Fraction(24), Fraction(24000, 1001))
+UHD_RATES = (RATE, Fraction(25), Fraction(24), Fraction(24000, 1001), Fraction(60))
 FIELDS = ('stream=index,codec_name,width,height,pix_fmt,field_order,time_base,avg_frame_rate,'
           'duration_ts,nb_frames,bits_per_raw_sample,bit_rate:'
           'frame=stream_index,key_frame,pts,duration,pkt_duration,width,height,pix_fmt,interlaced_frame')
 RECORDS = ('record-checks', 'hfr-checks', 'movie-limits', 'movie-422', 'movie-arm422',
-           'movie-r23-video', 'movie-r23-menu', 'movie-r23-playback', 'movie-r23-uhd')
+           'movie-r23-video', 'movie-r23-menu', 'movie-r23-playback', 'movie-r23-uhd',
+           'movie-r23-sixty')
 
 
 def need(ok, message):
@@ -34,7 +35,7 @@ def simulator_hashes():
         report = json.loads(path.read_bytes())
         if name == 'movie-r23-video':
             known.add(report['overflow']['recovery']['movie']['sha256'])
-        if name == 'movie-r23-uhd':
+        if name in ('movie-r23-uhd', 'movie-r23-sixty'):
             known.update(report['other_simulator_sha256'])
         if name == 'movie-r23-playback':
             known.update(item['sha256'] for item in report.get('stress', {}).values())
@@ -108,7 +109,8 @@ def analyze(text):
                 seconds=round(float(duration), 6), codec=stream['codec_name'], pixel_format=fmt,
                 progressive=progressive, constant_fps=constant, regular_2997=cadence,
                 fhd_baseline=valid and (width, height) == (1920, 1080) and fmt in ('yuv420p', 'yuvj420p'),
-                fhd_422=valid and (width, height, fmt) == (1920, 1080, 'yuv422p10le'),
+                fhd_422=constant and progressive and avg in (RATE, 60) and stream['codec_name'] == 'h264'
+                        and (width, height, fmt) == (1920, 1080, 'yuv422p10le'),
                 uhd_422=constant and progressive and avg in UHD_RATES and stream['codec_name'] == 'h264'
                         and (width, height, fmt) == (3840, 2160, 'yuv422p10le'),
                 target_format=valid and (width, height, fmt) == (2656, 1494, 'yuv422p10le'))
@@ -163,7 +165,7 @@ def summary(item):
     elif item['target_format']:
         label = '文件格式符合 2656×1494 29.97p 10-bit 4:2:2。'
     elif item.get('fhd_422'):
-        label = '文件格式符合 1920×1080 29.97p 10-bit 4:2:2。'
+        label = '文件格式符合 1920×1080 10-bit 4:2:2。'
     elif item['fhd_baseline']:
         label = '符合 FHD 29.97p 8-bit 4:2:0 对照规格。没有达到 4:2:2 内录目标。'
     else:

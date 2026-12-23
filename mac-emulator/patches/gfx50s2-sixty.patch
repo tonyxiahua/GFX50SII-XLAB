@@ -1,0 +1,266 @@
+--- a/crates/emulator-cli/src/bin/fujimod-emulator.rs
++++ b/crates/emulator-cli/src/bin/fujimod-emulator.rs
+@@ -1336,5 +1336,10 @@
+             .and_then(|ms| ms.checked_mul(54000))
+             .ok_or("Missing or invalid ARM422 standby time")?;
+-        movie_clock = Some((at, 4));
++        let budget = match std::env::var("GFX50S2_FAST_DIAG").as_deref() {
++            Err(std::env::VarError::NotPresent) => 4,
++            Ok("8") if std::env::var("GFX50S2_UHD_RATE").as_deref() == Ok("60") => 8,
++            _ => return Err("Unexpected diagnostic clock".into()),
++        };
++        movie_clock = Some((at, budget));
+     }
+     session.board.set_execution_policy(policy)?;
+@@ -1739,5 +1744,7 @@
+     if std::env::var_os("GFX50S2_UHD_RATE").is_some()
+         && (std::env::var("GFX50S2_ARM422").as_deref() != Ok("1")
+-            || std::env::var("GFX50S2_MOVIE_SIZE").as_deref() != Ok("3840x2160"))
++            || (std::env::var("GFX50S2_MOVIE_SIZE").as_deref() != Ok("3840x2160")
++                && !(std::env::var("GFX50S2_FHD422").as_deref() == Ok("1")
++                     && matches!(std::env::var("GFX50S2_UHD_RATE").as_deref(), Ok("60" | "59.94")))))
+     {
+         return Err("UHD chart clock requires a guest UHD recording".into());
+--- a/crates/emulator-xp4-board/src/catalog.rs
++++ b/crates/emulator-xp4-board/src/catalog.rs
+@@ -723,4 +723,6 @@
+                     let ticks = match std::env::var("GFX50S2_UHD_RATE").as_deref() {
+                         Err(std::env::VarError::NotPresent) | Ok("29.97") => ticks,
++                        Ok("60") => 900_000,
++                        Ok("59.94") => 900_900,
+                         Ok("25") => 2_160_000,
+                         Ok("24") => 2_250_000,
+@@ -728,5 +730,6 @@
+                         _ => return Err("Unknown UHD input clock".into()),
+                     };
+-                    if ticks > 1_801_800 {
++                    if ticks > 1_801_800 || (matches!(ticks, 900_000 | 900_900)
++                        && matches!(std::env::var("GFX50S2_UHD_RATE").as_deref(), Ok("60" | "59.94"))) {
+                         let at = std::env::var("GFX50S2_MOVIE_AT_MS")
+                             .ok()
+--- a/crates/emulator-xp4-board/src/still.rs
++++ b/crates/emulator-xp4-board/src/still.rs
+@@ -1551,4 +1551,7 @@
+                 &rows, spitch, active.1, active.0,
+             )?;
++            if matches!(std::env::var("GFX50S2_UHD_RATE").as_deref(), Ok("60" | "59.94")) {
++                eprintln!("GFX READ60 {} {source} {output}", cx.now());
++            }
+             eprintln!("GFX SOURCE422 {} {digest}", self.state.jobs);
+             for y in 0..oh {
+--- a/crates/emulator-xp4-display/src/movdc.rs
++++ b/crates/emulator-xp4-display/src/movdc.rs
+@@ -13,4 +13,6 @@
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     movie_dst: Option<u64>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    last_uhd: Option<u64>,
+     pending: bool,
+     frames: u64,
+@@ -121,4 +123,23 @@
+         }
+     }
++    // At close 2.12 can restore FHD size before the ring is retired.
++    // The next address can still come from the cached UHD descriptors.
++    // Permit only known slots. The host verifies close, continuity and
++    // the latched address. These transfers are never capture receipts.
++    fn stock_after_uhd(&self, width: u32, height: u32) -> bool {
++        let dst = self.r(0xc4);
++        self.base == 0xfff72000
++            && matches!(self.movie_ticks, Some(900_000 | 900_900))
++            && self.numbered
++            && self.chroma_target
++            && self.chart_size == Some([3840, 2160])
++            && self.state.last_uhd.is_some_and(|id| id < self.state.frames)
++            && self.r(8) == 0x101
++            && (width, height, self.r(0xd0)) == (1920, 1080, 6144)
++            && self.r(0xc0) == 0
++            && (0x705a3000..0x77863000).contains(&dst)
++            && ((dst - 0x705a3000).is_multiple_of(0x72c000)
++                || (dst < 0x75da3000 && (dst - 0x705a3000).is_multiple_of(0x1600000)))
++    }
+     fn produce(&mut self, cx: &mut Cx<'_>) -> Result<(), String> {
+         // 011117ac selects +d4[18:16] by divisibility of the output width
+@@ -153,4 +174,5 @@
+         let width = (size & mask) + 1;
+         let height = (size >> 16) + 1;
++        let standby = packed10 && self.stock_after_uhd(width, height);
+         let factor = if packed10 { 6 } else { 8 };
+         if !(self.r(8) == 0x100 || packed10)
+@@ -160,5 +182,5 @@
+             || !width.is_multiple_of(factor << exponent)
+             || size & !(mask | mask << 16) != 0
+-            || (packed10 && chart_dma.is_some_and(|s| s != [width, height]))
++            || (packed10 && !standby && chart_dma.is_some_and(|s| s != [width, height]))
+             || self.r(0xc0) > 3
+             || self.r(0xc8) != 0
+@@ -173,5 +195,5 @@
+         }
+         if packed10 {
+-            return self.packed10_rows(cx, address, width, height);
++            return self.packed10_rows(cx, address, width, height, standby);
+         }
+         if !frame::paint_scene(
+@@ -255,5 +277,10 @@
+         width: u32,
+         height: u32,
++        standby: bool,
+     ) -> Result<(), String> {
++        // Render the actual returned geometry. Do not stretch the 4K
++        // chart or carry a 3840-wide noise region into 1920-wide DMA.
++        let chart = if standby { None } else { self.chart_size };
++        let grain = if standby { 0 } else { self.grain_side };
+         let stride = self.r(0xd0);
+         let line = width / 6 * 16;
+@@ -277,5 +304,5 @@
+         // black so the last partial group cannot import another row.
+         let (w, h) = (
+-            self.chart_size.map_or(width, |s| s[0]) as usize,
++            chart.map_or(width, |s| s[0]) as usize,
+             height as usize,
+         );
+@@ -286,14 +313,14 @@
+             return Err("GFX movie input expects the virtual colour bars".into());
+         }
+-        if self.numbered && self.chart_size.is_none() && (w, h) != (1920, 1080) {
++        if self.numbered && chart.is_none() && (w, h) != (1920, 1080) {
+             return Err("Frame numbering requires a known chart".into());
+         }
+         let mut seed = Self::grain_seed(self.state.frames);
+         let chroma = self.numbered && self.chroma_target;
+-        let arm_grain = (self.chart_size == Some([2656, 1494]) && self.grain_side > 0)
+-            || (self.chart_size == Some([3840, 2160])
+-                && matches!(self.grain_side, 48 | 96 | 144 | 192 | 240 | 3840))
+-            || (self.chart_size.is_none() && matches!(self.grain_side, 48 | 96 | 144 | 192 | 240 | 1920));
+-        let grain_top = if self.grain_side == w {
++        let arm_grain = (chart == Some([2656, 1494]) && grain > 0)
++            || (chart == Some([3840, 2160])
++                && matches!(grain, 48 | 96 | 144 | 192 | 240 | 3840))
++            || (chart.is_none() && matches!(grain, 48 | 96 | 144 | 192 | 240 | 1920));
++        let grain_top = if grain == w {
+             0
+         } else if arm_grain {
+@@ -302,14 +329,14 @@
+             h / 4
+         };
+-        let color_grain = arm_grain || matches!(self.grain_side, 180 | 264 | 384);
++        let color_grain = arm_grain || matches!(grain, 180 | 264 | 384);
+         for y in 0..h {
+             // Render one additional clean row after the square. Otherwise
+             // the cached packed scanline would repeat the last row of noise.
+             let textured =
+-                self.grain_side > 0 && (grain_top..=grain_top + self.grain_side).contains(&y);
++                grain > 0 && (grain_top..=grain_top + grain).contains(&y);
+             let tile_y = (y + 1080).saturating_sub(h);
+             let id_row =
+                 self.numbered && (920..=1032).contains(&tile_y) && (tile_y - 920) % 16 == 0;
+-            let detail_row = self.chart_size.is_some() && (h - 48..=h - 16).contains(&y);
++            let detail_row = chart.is_some() && (h - 48..=h - 16).contains(&y);
+             if self.movie_ticks.is_some()
+                 && (y == 0
+@@ -323,5 +350,5 @@
+                 let marker = (self.state.frames % w as u64) as usize * 8 % w;
+                 frame::render_422_row(&frame::Scene::Bars, y, w, h, Some(marker), pairs);
+-                if textured && y < grain_top + self.grain_side && !color_grain {
++                if textured && y < grain_top + grain && !color_grain {
+                     self.grain_row(pairs, &mut seed);
+                 }
+@@ -344,9 +371,9 @@
+                 }
+             }
+-            if color_grain && textured && y < grain_top + self.grain_side {
++            if color_grain && textured && y < grain_top + grain {
+                 Self::color_grain_row(
+                     &mut row,
+                     w,
+-                    self.grain_side,
++                    grain,
+                     self.state.frames,
+                     y - grain_top,
+@@ -366,4 +393,18 @@
+             }
+         }
++        if matches!(self.movie_ticks, Some(900_000 | 900_900)) && self.numbered && self.chroma_target {
++            if standby {
++                eprintln!(
++                    "GFX STANDBY60 {} {} {address} {}",
++                    self.state.frames, cx.now(), self.r(0xc4)
++                );
++            } else {
++                if chart == Some([3840, 2160]) {
++                    self.state.last_uhd = Some(self.state.frames);
++                }
++                let kind = if self.movie_ticks == Some(900_000) { "CAPTURE60" } else { "DRIFT60" };
++                eprintln!("GFX {kind} {} {} {address}", self.state.frames, cx.now());
++            }
++        }
+         self.state.frames += 1;
+         self.state.pending = true;
+@@ -494,6 +535,7 @@
+     pub fn with_arm_grain(mut self, side: usize) -> Result<Self, String> {
+         let uhd = self.chart_size == Some([3840, 2160])
+-            && matches!(self.movie_ticks, Some(1_801_800 | 2_160_000 | 2_250_000 | 2_252_250));
+-        if !(uhd || (matches!(self.chart_size, None | Some([2656, 1494]))
++            && matches!(self.movie_ticks, Some(900_000 | 1_801_800 | 2_160_000 | 2_250_000 | 2_252_250));
++        let fhd60 = self.chart_size.is_none() && self.movie_ticks == Some(900_000);
++        if !(uhd || fhd60 || (matches!(self.chart_size, None | Some([2656, 1494]))
+             && self.movie_ticks == Some(1_801_800)))
+             || !self.numbered
+@@ -642,4 +684,9 @@
+             || self.grain_side != saved.grain_side
+             || self.numbered != saved.numbered
++            || s.last_uhd.is_some_and(|id| {
++                id >= s.frames || self.chart_size != Some([3840, 2160])
++                    || !matches!(self.movie_ticks, Some(900_000 | 900_900))
++                    || !self.numbered || !self.chroma_target
++            })
+             || s.regs.len() != 0x10c / 4
+             || s.movie_dst.is_some()
+@@ -1302,4 +1349,47 @@
+ 
+     #[test]
++    fn standby_after_uhd60_requires_exact_stock_geometry_and_pool() {
++        let mut d = Movdc::new(0xfff72000, 108, 3, 20, 81)
++            .unwrap()
++            .accept_packed10()
++            .with_movie_bars(900_000, true)
++            .unwrap()
++            .with_chroma_target(true)
++            .with_chart_size([3840, 2160])
++            .unwrap();
++        d.state.regs[2] = 0x101;
++        d.state.regs[0xd0/4] = 6144;
++        d.state.regs[0xc4/4] = 0x705a3000;
++        assert!(!d.stock_after_uhd(1920, 1080));
++        d.state.last_uhd = Some(256);
++        d.state.frames = 257;
++        assert!(d.stock_after_uhd(1920, 1080));
++        for (w,h) in [(3840,2160), (1920,1088), (1920,2160), (1950,1080)] {
++            assert!(!d.stock_after_uhd(w,h));
++        }
++        for (offset, bad) in [(8,0x100), (0xd0,10240), (0xc0,1), (0xc4,0x705a3008), (0xc4,0x77863000)] {
++            let saved=d.r(offset);
++            d.state.regs[offset/4]=bad;
++            assert!(!d.stock_after_uhd(1920, 1080));
++            d.state.regs[offset/4]=saved;
++        }
++        d.state.regs[0xc4/4]=0x705a3000 + 15*0x72c000;
++        assert!(d.stock_after_uhd(1920, 1080));
++        // After native close the FHD transfer at 0x705a3000 still
++        // programs 0x71ba3000 for the next slot on 2.12.
++        for i in 0..4 {
++            d.state.regs[0xc4/4] = 0x705a3000 + i*0x1600000;
++            assert!(d.stock_after_uhd(1920, 1080));
++            d.state.regs[0xc4/4] += 8;
++            assert!(!d.stock_after_uhd(1920, 1080));
++        }
++        d.state.regs[0xc4/4] = 0x75da3000;
++        assert!(!d.stock_after_uhd(1920, 1080));
++        d.state.regs[0xc4/4] = 0x71ba3000;
++        d.movie_ticks=Some(1_801_800);
++        assert!(!d.stock_after_uhd(1920, 1080));
++    }
++
++    #[test]
+     fn gfx_movie_latches_the_first_buffer_and_isolates_the_packed_clock() {
+         for period in [

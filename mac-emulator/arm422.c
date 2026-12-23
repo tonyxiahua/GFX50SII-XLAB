@@ -15,6 +15,13 @@ enum { W = 1920, H = 1080, PITCH = 6144 / 4, COLS = W / 16, BANDS = (H + 15) / 1
 #else
 enum { W = 2656, H = 1494, PITCH = 7168 / 4, COLS = W / 16, BANDS = (H + 15) / 16 };
 #endif
+#ifdef XLAB_VIDEO_SIXTY
+#define FRAME_HEIGHT (SHORT_FRAME ? 1080 : H)
+#define FRAME_PITCH (SHORT_FRAME ? 1536 : PITCH)
+#else
+#define FRAME_HEIGHT H
+#define FRAME_PITCH PITCH
+#endif
 #define INLINE static inline __attribute__((always_inline))
 
 /* The card build also uses PCM in the independent detail slices. Keep
@@ -28,6 +35,9 @@ enum { W = 2656, H = 1494, PITCH = 7168 / 4, COLS = W / 16, BANDS = (H + 15) / 1
 typedef struct {
     u8 *p;
     u32 bits, count;
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+    u8 *scratch;
+#endif
 } Bits;
 
 INLINE void byte(Bits *b, u32 value) {
@@ -73,7 +83,11 @@ SHARED void sps(Bits *b) {
     start(b, 0x67);
     put(b, 8, 122); /* High 4:2:2 */
     put(b, 8, 16);  /* constraint_set3_flag, intra only */
+#ifdef XLAB_VIDEO_SIXTY
+    put(b, 8, SHORT_FRAME ? 42 : SESSION->reserved[0] == 6 ? 52 : 51);
+#else
     put(b, 8, W == 1920 ? 41 : 51);
+#endif
     ue(b, 0);
     ue(b, 2);
     ue(b, 2);
@@ -83,13 +97,22 @@ SHARED void sps(Bits *b) {
     ue(b, 2);
     ue(b, 1); /* 4-bit frame_num, POC type 2 */
     put(b, 1, 0);
+#ifdef XLAB_VIDEO_SIXTY
+    ue(b, SHORT_FRAME ? 119 : COLS - 1);
+    ue(b, SHORT_FRAME ? 67 : BANDS - 1);
+#else
     ue(b, COLS - 1);
     ue(b, BANDS - 1);
+#endif
     put(b, 3, 7); /* progressive, direct 8x8, crop */
     ue(b, 0);
     ue(b, 0);
     ue(b, 0);
+#ifdef XLAB_VIDEO_SIXTY
+    ue(b, SHORT_FRAME ? 8 : 0);
+#else
     ue(b, 16 * BANDS - H);
+#endif
     put(b, 1, 1); /* VUI */
     put(b, 1, 1);
     put(b, 8, 1); /* square pixels */
@@ -101,8 +124,13 @@ SHARED void sps(Bits *b) {
      * clocks distinct in the H.264 VUI as well as the MOV time base. */
     unsigned i = SESSION->reserved[0];
     put(b, 16, (i == 4 || i == 1) ? 1001 : 1000);
+#ifdef XLAB_VIDEO_SIXTY
+    put(b, 16, i == 6);
+    put(b, 16, i == 6 ? 120000 - 65536 : i == 4 ? 60000 : i == 3 ? 50000 : 48000);
+#else
     put(b, 16, 0);
     put(b, 16, i == 4 ? 60000 : i == 3 ? 50000 : 48000);
+#endif
 #else
     put(b, 16, 1001);
     put(b, 16, 0);
@@ -141,7 +169,10 @@ SHARED void slice(Bits *b, u32 seq) {
     ue(b, 1); /* disable filtering across PCM and prediction boundaries */
 }
 
-INLINE const u32 *line(const u32 *src, unsigned y) { return src + (y < H ? y : H - 1) * PITCH; }
+INLINE const u32 *line(const u32 *src, unsigned y) {
+    unsigned h = FRAME_HEIGHT;
+    return src + (y < h ? y : h - 1) * FRAME_PITCH;
+}
 
 /* The packed words carry Cb Y Cr Y ... with two unused high bits. */
 INLINE u32 sample(const u32 *row, unsigned n) { return (row[n / 3] >> ((n % 3) * 10)) & 1023; }
@@ -233,7 +264,7 @@ INLINE int vertical(const u32 *src, unsigned x, unsigned y) {
     if (!y) return 0;
     unsigned start = (x * 2) / 3, stop = ((x + 16) * 2 + 2) / 3;
     const u32 *above = line(src, y - 1);
-    for (unsigned j = 0; j < 16 && j + y < H; ++j) {
+    for (unsigned j = 0; j < 16 && j + y < FRAME_HEIGHT; ++j) {
         const u32 *row = line(src, y + j);
         if (same16(row, above, x)) continue;
         for (unsigned i = start; i < stop; ++i)
@@ -271,11 +302,11 @@ INLINE int horizontal_row(const u32 *row, unsigned x) {
 
 INLINE int horizontal(const u32 *src, unsigned x, unsigned y) {
     if (!x) return 0;
-    for (unsigned j = 0; j < 16 && j + y < H; ++j) {
+    for (unsigned j = 0; j < 16 && j + y < FRAME_HEIGHT; ++j) {
         const u32 *row = line(src, y + j);
-        if (j && same16(row, row - PITCH, x) &&
-            row[(x * 2 - 4) / 3] == (row - PITCH)[(x * 2 - 4) / 3] &&
-            row[(x * 2 - 1) / 3] == (row - PITCH)[(x * 2 - 1) / 3])
+        if (j && same16(row, row - FRAME_PITCH, x) &&
+            row[(x * 2 - 4) / 3] == (row - FRAME_PITCH)[(x * 2 - 4) / 3] &&
+            row[(x * 2 - 1) / 3] == (row - FRAME_PITCH)[(x * 2 - 1) / 3])
             continue;
         if (!horizontal_row(row, x)) return 0;
     }
@@ -307,6 +338,88 @@ SHARED void four(Bits *b, u32 a, u32 c, u32 d, u32 e) {
     byte(b, e);
 }
 
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+/* A PCM row is 20 Y bytes and two 10-byte chroma rows. Try the
+ * unescaped layout within the already checked 976-byte reservation.
+ * If any group could require emulation prevention, restart this
+ * macroblock after its header with the byte-wise writer. */
+INLINE unsigned raw_group(u8 *p, u32 a, u32 c, u32 d, u32 e) {
+    u32 high = (a << 22) | (c << 12) | (d << 2) | (e >> 8);
+    u32 word = __builtin_bswap32(high);
+    __builtin_memcpy_inline(p, &word, 4);
+    p[4] = e;
+    return (a < 16) | ((high & 0xff00) == 0);
+}
+
+/* The first sample has only three phases in a packed v210 word.
+ * Specialize each shift and lane at compile time, once per changed row. */
+INLINE u32 row_payload(const u32 *row, unsigned phase, u8 *luma, u8 *cb, u8 *cr) {
+    u32 slow = 0;
+#pragma clang loop unroll(full)
+    for (unsigned k = 0; k < 4; k++) {
+        unsigned i = phase + 8*k + 1;
+        slow |= raw_group(luma + 5*k, sample(row, i), sample(row, i + 2),
+                           sample(row, i + 4), sample(row, i + 6));
+    }
+#pragma clang loop unroll(full)
+    for (unsigned k = 0; k < 2; k++) {
+        unsigned i = phase + 16*k;
+        slow |= raw_group(cb + 5*k, sample(row, i), sample(row, i + 4),
+                           sample(row, i + 8), sample(row, i + 12));
+        slow |= raw_group(cr + 5*k, sample(row, i + 2), sample(row, i + 6),
+                           sample(row, i + 10), sample(row, i + 14));
+    }
+    return slow;
+}
+
+INLINE unsigned raw_pcm(u8 *start, const u32 *src, unsigned x, unsigned y, u32 changes) {
+    while (changes) {
+        unsigned j = __builtin_ctz(changes);
+        changes &= changes - 1;
+        unsigned end = __builtin_ctz(changes | 0x10000);
+        const u32 *row = line(src, y + j);
+        u8 *luma = start + 20 * j;
+        u8 *cb = start + 320 + 10 * j;
+        u8 *cr = cb + 160;
+        u32 slow = 0;
+        unsigned first = x*2/3;
+        switch (x*2 - 3*first) {
+        case 2: slow = row_payload(row+first, 2, luma, cb, cr); break;
+        case 1: slow = row_payload(row+first, 1, luma, cb, cr); break;
+        default: slow = row_payload(row+first, 0, luma, cb, cr); break;
+        }
+        if (slow) return 0;
+        for (unsigned k = 1; k < end-j; k++) {
+            __builtin_memcpy_inline(luma + 20*k, luma, 20);
+            __builtin_memcpy_inline(cb + 10*k, cb, 10);
+            __builtin_memcpy_inline(cr + 10*k, cr, 10);
+        }
+    }
+    return 1;
+}
+
+SHARED void pcm(Bits *b, const u32 *src, unsigned x, unsigned y, u32 changes) {
+    ue(b, 25);
+    align_bits(b);
+    /* Stage only the blocks spanning two pages. The 4K-aligned
+     * scratch belongs to this frame handle, outside the payload. */
+    int crossing = ((uintptr_t)b->p & 4095) > 4096-640;
+    if (raw_pcm(crossing ? b->scratch : b->p, src, x, y, changes)) {
+        if (crossing) {
+            u8 *from = b->scratch, *to = b->p;
+            while ((uintptr_t)to & 3) *(volatile u8 *)to++ = *from++;
+            while (to <= b->p + 636) {
+                __builtin_memcpy_inline(to, from, 4);
+                from += 4;
+                to += 4;
+            }
+            while (to != b->p + 640) *(volatile u8 *)to++ = *from++;
+        }
+        b->p += 640;
+        return;
+    }
+    u32 same = crossing ? 0 : ~changes;
+#else
 SHARED void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
     ue(b, 25);
     align_bits(b);
@@ -314,6 +427,7 @@ SHARED void pcm(Bits *b, const u32 *src, unsigned x, unsigned y) {
     for (unsigned j = 1; j < 16; ++j) {
         if (same16(line(src, y + j), line(src, y + j - 1), x)) same |= 1u << j;
     }
+#endif
 #pragma clang loop unroll(full)
     for (unsigned plane = 0; plane < 3; ++plane) {
         unsigned delta = plane ? 4 : 2, base = plane ? 2 * (plane - 1) : 1;
@@ -354,6 +468,10 @@ u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
     packet[1] = seq;
     u8 *base = (u8 *)packet, *prev = base + 32;
     Bits b = {prev, 0, 0};
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+    _Static_assert(WORKSPACE % 4096 == 0 && WORKSPACE+640 <= SLOT_BYTES, "PCM scratch page");
+    b.scratch = base + WORKSPACE;
+#endif
     sps(&b);
     packet[2] = (u32)(b.p - prev);
     prev = b.p;
@@ -362,15 +480,47 @@ u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
     prev = b.p;
     slice(&b, seq);
     u8 top[COLS];
+#ifdef XLAB_VIDEO_SIXTY
+    const unsigned h = FRAME_HEIGHT, columns = SHORT_FRAME ? 120 : COLS;
+    const unsigned bands = (h + 15)/16;
+#else
+    const unsigned columns = COLS, bands = BANDS;
+#endif
     u32 n_pcm = 0, n_v = 0;
-    for (unsigned row = 0; row < BANDS; ++row) {
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+    _Static_assert(COLS % 3 == 0 && H % 16 == 0, "Complete 48x16 bands");
+    unsigned first_pcm = COLS, last_pcm = 0;
+    u32 changes = 0;
+#endif
+    for (unsigned row = 0; row < bands; ++row) {
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+        unsigned first_top = first_pcm, last_top = last_pcm;
+        first_pcm = COLS;
+        last_pcm = 0;
+#endif
         unsigned left = 0;
         unsigned run = 0;
-        for (unsigned col = 0; col < COLS; ++col) {
+        for (unsigned col = 0; col < columns; ++col) {
             /* I_PCM, alignment, worst-case emulation prevention, stop bit. */
             if ((u32)(b.p - base) > cap - 976) return 0;
             unsigned x = col * 16, y = row * 16;
 #if defined(__ARM_NEON) && defined(__arm__)
+#ifdef XLAB_VIDEO_SIXTY
+            if (col >= run && col % 3 == 0) {
+                changes = 0;
+                if (row && y+16 <= h) {
+                    unsigned n = vertical_run(src, col, y, columns);
+                    run = col + n;
+                    if (n && !left && (run <= first_top || col >= last_top) &&
+                        (u32)(b.p - base) + n <= cap - 976) {
+                        put_vertical(&b, n);
+                        n_v += n;
+                        col += n-1;
+                        continue;
+                    }
+                }
+            }
+#else
             if (col % 3 == 0 && col + 3 <= COLS && row && same48(src, col, y)) {
                 run = col + 3;
                 if (!(left | top[col] | top[col + 1] | top[col + 2])) {
@@ -387,8 +537,19 @@ u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
                 }
             }
 #endif
+#endif
             int v = col < run || vertical(src, x, y);
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+            int pred = v;
+            if (!v) {
+                if (!changes) changes = changed_rows(src, col, y);
+                pred = x != 0;
+                for (u32 rows = changes; pred && rows; rows &= rows-1)
+                    pred = horizontal_row(line(src, y + __builtin_ctz(rows)), x);
+            }
+#else
             int pred = v || horizontal(src, x, y);
+#endif
             if (pred) {
                 /* I_16x16, chroma prediction, qp_delta=0. nC >= 8 next
                  * to I_PCM, 0 everywhere else. No residual AC or DC. */
@@ -399,8 +560,16 @@ u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
                     put(&b, 8, header);
                 n_v += v;
             } else {
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+                pcm(&b, src, x, y, changes);
+#else
                 pcm(&b, src, x, y);
+#endif
                 ++n_pcm;
+#if defined(XLAB_VIDEO_SIXTY) && defined(__ARM_NEON) && defined(__arm__)
+                if (first_pcm == COLS) first_pcm = col;
+                last_pcm = col+1;
+#endif
             }
             top[col] = left = !pred;
         }
@@ -409,7 +578,7 @@ u32 arm422(const u32 *src, u32 *packet, u32 cap, u32 seq) {
     packet[4] = (u32)(b.p - prev);
     packet[5] = n_pcm;
     packet[6] = n_v;
-    packet[7] = COLS * BANDS - n_pcm - n_v;
+    packet[7] = columns * bands - n_pcm - n_v;
     packet[0] = 0x32323447;
     return (u32)(b.p - base);
 }

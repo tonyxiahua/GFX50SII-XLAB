@@ -12,7 +12,16 @@ static Session session;
 static u32 source[PITCH * H], packet[SLOT_BYTES / 4];
 
 int main(int argc, char **argv) {
-    if (argc != 4 || fread(source, sizeof(source), 1, stdin) != 1 || getchar() != EOF) return 2;
+    size_t size = sizeof(source);
+#ifdef XLAB_VIDEO_SIXTY
+    if (argc == 5 && !strcmp(argv[4], "1920")) {
+        session.reserved[1] = 2;
+        size = 6144 * 1080;
+        --argc;
+    }
+#endif
+    if (argc != 4) return 2;
+    if (fread(source, size, 1, stdin) != 1 || getchar() != EOF) return 2;
     u32 mode = atoi(argv[1]), limit = atoi(argv[2]);
     if (limit > CAP160) return 3;
     session.reserved[0] = atoi(argv[3]);

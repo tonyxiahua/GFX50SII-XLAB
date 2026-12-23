@@ -68,6 +68,7 @@ UHD_HOOKS = {
     0x01f38df8: (0xeb08d1c3, 'valid_mode'),
 }
 UHD_BADGE = '\uf305'  # 2.12 UHD 4K filmstrip, same size as the native FULL HD badge.
+FHD_BADGE = '\uf1b2'
 UHD_RATES = ('29.97P', '25P', '24P', '23.98P')
 # Caption, main-page value and expanded value are separate native fields.
 # Use the same translation order as the three R23 tables (English, SC, TC).
@@ -116,7 +117,7 @@ def utility(name):
     raise ValueError('Cannot find ' + name + '. Install Clang, LLVM and LLD.')
 
 
-def compile_code(directory, menu=False, *, fhd=False, playback=False, uhd=False):
+def compile_code(directory, menu=False, *, fhd=False, playback=False, uhd=False, sixty=False):
     """Link only freestanding ARM sources, with no host transport or C library."""
     clang = utility('clang')
     flags = ['--target=armv7-none-eabi', '-mcpu=cortex-a7', '-marm']
@@ -124,9 +125,11 @@ def compile_code(directory, menu=False, *, fhd=False, playback=False, uhd=False)
               '-fno-jump-tables', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables',
               '-mfpu=neon', '-mfloat-abi=softfp', '-fno-vectorize', '-fno-slp-vectorize',
               '-munaligned-access', '-Wall', '-Werror']
+    if sixty:
+        flags.append('-DXLAB_VIDEO_SIXTY')
     if fhd:
         flags.append('-DXLAB_VIDEO_FHD')
-    if uhd:
+    if uhd or sixty:
         flags.append('-DXLAB_VIDEO_UHD')
     if fhd or playback:
         flags.append('-DXLAB_VIDEO_SINGLE')
@@ -190,8 +193,9 @@ class Application:
         self.changes.append((address, data))
 
 
-def menu_records(app, *, fhd=False, uhd=False):
+def menu_records(app, *, fhd=False, uhd=False, sixty=False):
     """Extend the two original tables. Keep the R23 text indices 0..39."""
+    uhd = uhd or sixty
     buf, alias = bytearray(), bytearray(app.read(0x891000, 80))
     tables = {a: bytearray(app.read(a, 40 * 8)) for a in (0x8910d0, 0x891260, 0x8913f0)}
     names = {}
@@ -246,8 +250,12 @@ def menu_records(app, *, fhd=False, uhd=False):
                 and fhd_labels == b''.join(words(0, 0xff000a88+i, 0x72d+i)+bytes(36)
                                            for i in range(4)), 'Unexpected FHD movie list')
         opts = b''.join(words(0, text(UHD_BADGE+' '+r), text(UHD_BADGE+' 2160/'+r))+bytes(36)
-                        for r in UHD_RATES)
-        values = store(words(20, 0, 23, 0, 26, 0, 29, 0)+fhd_values)
+                        for r in (('60P',) if sixty else ()) + UHD_RATES)
+        modes = words(20, 0, 23, 0, 26, 0, 29, 0)
+        if sixty:
+            opts += words(0, text(FHD_BADGE+' 60P'), text(FHD_BADGE+' 1080/60P')) + bytes(36)
+            modes = words(14, 0) + modes + words(50, 0)
+        values = store(modes + fhd_values)
         labels = store(opts + fhd_labels)
         items[4:8] = words(store(desc[:20]+words(values, labels)+desc[28:]))
         footer = app.read(0x3c8a250, 84)
@@ -260,7 +268,8 @@ def menu_records(app, *, fhd=False, uhd=False):
         # The trial can also test otherwise intractable, noisy input. Always
         # show its reduced detail in the mode picker, never the usual footer.
         diag = ('TEST   CENTER ONLY 160×160', '诊断  仅中心 160×160', '診斷  僅中心 160×160')
-        footers.extend(footer[:4]+words(text(diag))+footer[8:])
+        extra = '1920×1080  10-bit 4:2:2  60P' if sixty else diag
+        footers.extend(footer[:4]+words(text(extra))+footer[8:])
         require(DISPLAY + len(live) + len(footers) <= 0x870000, 'UHD footer overflow')
         app.add(DISPLAY + len(live), bytes(footers))
         # Do not add a second resolution toggle on page three.
@@ -272,6 +281,10 @@ def menu_records(app, *, fhd=False, uhd=False):
             (('CENTER', '中心预览', '中心預覽'),
              ('CENTER 160×160', '仅中心 160×160', '僅中心 160×160')),
         ])
+        if sixty:
+            rows[1] = (('MOVIE RATE LIMIT', '视频码率上限', '短片位元率上限'), rows[1][1])
+            rows[2] = (('MOVIE AUTO STOP', '视频自动停止', '短片自動停止'), rows[2][1])
+            rows[3] = (('MOV 10-bit 4:2:2',)*3, [rows[3][1][0]])
         rows = rows[1:]
     if fhd:
         rows[0] = (('MOVIE 1920×1080', '视频内录 1920×1080', '短片內錄 1920×1080'),
@@ -319,7 +332,7 @@ def menu_records(app, *, fhd=False, uhd=False):
             'Menu allocation overflow')
     app.add(ALIAS, bytes(alias))
     app.add(TEXT, bytes(buf))
-    app.add(PREFS, bytes(20 if uhd else 16))
+    app.add(PREFS, words(0, 2, 0, 0, 0) if sixty else bytes(20 if uhd else 16))
     app.add(LAST, '-- 000F\0'.encode('utf-16le'))
 
 
@@ -417,14 +430,36 @@ LARGE_FRAME_HOOKS = frozenset(('wd', 'ht', 'height', 'bit_width', 'in_w', 'in_h'
                                'dma_pitch', 'resz_pitch'))
 
 
-def assemble(original, app, directory, *, fhd=False, playback=False, uhd=False):
-    require(sum((fhd, playback, uhd)) <= 1, 'Choose one geometry')
-    video, symbols = compile_code(directory, fhd=fhd, playback=playback, uhd=uhd)
-    menu, prefs = compile_code(directory, menu=True, uhd=uhd)
+def integer_clock(app, symbols):
+    """Use the FHD 06 timebase exclusively for the new integer 60p session."""
+    app.add(0x0382e250, words(0xe51ff004), 0xe52db004)
+    app.add(0x0382e254, words(symbols['live_rate']), 0xe28db000)
+    app.add(0x03f180f0, words(0xe51ff004), 0xe301376a)
+    app.add(0x03f180f4, words(symbols['player_rate']), 0xe1500003)
+    for address, old, value in (
+            (0x02894ab0, 5994 << 16, 6000 << 16),
+            (0x02894adc, 1001, 1000), (0x02894ae4, 48048, 48000)):
+        app.add(address, words(value), old)
+    for address, old, name in (
+            (0x011bd2a0, 0xe30c33d0, 'capture_irq'),
+            (0x02333584, 0xebbe77fb, 'enter_sixty'),
+            (0x0233372c, 0xe30b2bb0, 'clock_pcm'),
+            (0x02336a30, 0xe2033001, 'clock_step'),
+            (0x02331854, 0xe3a0001e, 'clock_counter'),
+            (0x023364d4, 0xe5820f98, 'close_label'),
+            (0x02343000, 0xe5d53ce5, 'clock_nondrop'),
+            (0x02343678, 0xe3a0201e, 'clock_label')):
+        app.add(address, branch(address, symbols[name], old), old)
+
+
+def assemble(original, app, directory, *, fhd=False, playback=False, uhd=False, sixty=False):
+    require(sum((fhd, playback, uhd, sixty)) <= 1, 'Choose one geometry')
+    video, symbols = compile_code(directory, fhd=fhd, playback=playback, uhd=uhd, sixty=sixty)
+    menu, prefs = compile_code(directory, menu=True, uhd=uhd, sixty=sixty)
     symbols.update(prefs)
     app.add(CODE, video)
     app.add(UI, menu)
-    app.add(STATE, bytes(72))
+    app.add(STATE, bytes(92 if sixty else 72))
     for address, (old, name) in HOOKS.items():
         if fhd and name in LARGE_FRAME_HOOKS:
             continue
@@ -432,7 +467,7 @@ def assemble(original, app, directory, *, fhd=False, playback=False, uhd=False):
         # above. Ordinary menu reads retain their original fast path.
         condition = 2 if name in ('get_pref', 'set_pref') else None
         app.add(address, branch(address, symbols[name], old, condition), old)
-    if uhd:
+    if uhd or sixty:
         require(app.word(0x11bd52c) == 0xe7da1813, 'Unexpected MOVDC height field')
         for addr, (old, name) in UHD_HOOKS.items():
             app.add(addr, branch(addr, symbols[name], old), old)
@@ -441,8 +476,10 @@ def assemble(original, app, directory, *, fhd=False, playback=False, uhd=False):
         app.add(0x38e014c, words(symbols['movie_info']), 0xe1923003)
     if playback:
         player_tables(app, symbols['playback_pitch'])
-    menu_records(app, fhd=fhd, uhd=uhd)
-    frame_tables(app, fhd=fhd, uhd=uhd)
+    if sixty:
+        integer_clock(app, symbols)
+    menu_records(app, fhd=fhd, uhd=uhd, sixty=sixty)
+    frame_tables(app, fhd=fhd, uhd=uhd or sixty)
     records = overlay(original.records, app.changes)
     # The record pool is larger than RC1's tested size. Keep pack.py's
     # default guard in place for other builds. No loader or file size changes.
@@ -462,7 +499,7 @@ def assemble(original, app, directory, *, fhd=False, playback=False, uhd=False):
                        symbols={name: hex(addr) for name, addr in symbols.items()})
 
 
-def build(dat, base, tree, destination, *, fhd=False, playback=False, uhd=False):
+def build(dat, base, tree, destination, *, fhd=False, playback=False, uhd=False, sixty=False):
     destination = pack.local_path(destination)
     require(destination.suffix.lower() == '.zip' and not destination.exists(), 'Choose a new ZIP path')
     require(not Path(base).is_symlink() and not Path(dat).is_symlink(), 'Use regular local inputs')
@@ -478,7 +515,7 @@ def build(dat, base, tree, destination, *, fhd=False, playback=False, uhd=False)
         # Full DAT, catalog and original RAM validation, including menu preimages.
         images.prepare(dat, copy, tree, scratch)
         files, receipt = assemble(original, Application(scratch), scratch,
-                                  fhd=fhd, playback=playback, uhd=uhd)
+                                  fhd=fhd, playback=playback, uhd=uhd, sixty=sixty)
         data = pack.make_zip(files)
         trial = scratch / 'trial.zip'
         trial.write_bytes(data)
@@ -501,12 +538,13 @@ def main():
     parser.add_argument('--out', required=True, type=Path)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--playback', action='store_true', help='Build the 2656x1494 V1.2 trial')
+    modes.add_argument('--sixty', action='store_true', help='Build the 60.000 fps V1.4 trial')
     modes.add_argument('--uhd', action='store_true', help='Build the 3840x2160 V1.3 trial')
     modes.add_argument('--fhd', action='store_true', help='Build the separate 1920x1080 trial')
     args = parser.parse_args()
     require(not args.out.is_symlink(), 'Choose a new local path')
     print(json.dumps(build(args.dat, args.base, args.build / 'src', args.out,
-                           fhd=args.fhd, playback=args.playback, uhd=args.uhd),
+                           fhd=args.fhd, playback=args.playback, uhd=args.uhd, sixty=args.sixty),
                      indent=2, sort_keys=True))
 
 

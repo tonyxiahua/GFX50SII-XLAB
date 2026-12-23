@@ -10,6 +10,20 @@
 #define XLAB_CARD_422 1
 #include "../../mac-emulator/arm422.c"
 
+#ifdef XLAB_VIDEO_SIXTY
+/* Only exact full pictures. AVC samples are length-prefixed in this MOV. */
+u32 xlab_encode(const u32 *src, u32 *packet, u32 cap, u32 seq, u32 policy, void *workspace) {
+    (void)workspace;
+    if (policy || cap > CAP160) return 0;
+    u32 n = arm422(src, packet, cap, seq);
+    if (n) {
+        u8 *d = (u8 *)(packet + 8) + packet[2] + packet[3];
+        u32 len = __builtin_bswap32(packet[4]-4);
+        __builtin_memcpy_inline(d, &len, sizeof(len));
+    }
+    return n;
+}
+#else
 /* Write aligned 32-bit words to the packet. An unfinished row may leave
  * 1..3 preceding bytes in the same aligned word. Carry them into the next row.
  * Only the compact DC slices use this writer. Their coefficient tokens end
@@ -335,4 +349,5 @@ u32 xlab_encode(const u32 *src, u32 *packet, u32 cap, u32 seq, u32 policy, void 
     }
     return policy == 1 ? 0 : bounded(src, packet, cap, seq, (Workspace *)workspace);
 }
+#endif
 #endif

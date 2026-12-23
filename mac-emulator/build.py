@@ -16,6 +16,7 @@ PATCH = HERE / 'patches/gfx50s2-212.patch'
 PLAY = HERE / 'patches/gfx50s2-playback.patch'
 SOUND = HERE / 'patches/gfx50s2-sound.patch'
 UHD = HERE / 'patches/gfx50s2-uhd.patch'
+SIXTY = HERE / 'patches/gfx50s2-sixty.patch'
 REV = '093d258828ea5d9e388f7f08c9e5d95a998b2b00'
 URL = 'https://github.com/justjake/fujimod.git'
 
@@ -61,7 +62,9 @@ def main():
     parser.add_argument('--playback',action='store_true',help='add the optional GFX playback model')
     parser.add_argument('--sound', action='store_true', help='include playback plus the optional test microphone')
     parser.add_argument('--uhd', action='store_true', help='include stereo and UHD input/playback')
+    parser.add_argument('--sixty', action='store_true', help='include guest 60 fps input and source timing')
     args=parser.parse_args()
+    args.uhd = args.uhd or args.sixty
     args.sound = args.sound or args.uhd
     args.playback = args.playback or args.sound
     need(platform.system()=='Darwin' and platform.machine()=='arm64','Use an Apple Silicon Mac with native tools.')
@@ -116,6 +119,13 @@ def main():
         for f,expected in PIN['uhd_files'].items():
             need(sha(tree/f)==expected, 'UHD source mismatch '+f)
         print('Optional UHD clock and playback verified.',flush=True)
+    if args.sixty:
+        need(sha(SIXTY) == PIN['sixty_patch_sha256'], '60p patch checksum mismatch')
+        run(apply+['--check',SIXTY],tree,env)
+        run(apply+[SIXTY],tree,env)
+        for f,expected in PIN['sixty_files'].items():
+            need(sha(tree/f)==expected, '60p source mismatch '+f)
+        print('60.000 fps input and timing probes verified.',flush=True)
     print('Pinned FujiMod sources, submodules and',len(PIN['files']),'changed files verified.',flush=True)
     if args.prepare_only:
         return
@@ -132,10 +142,10 @@ def main():
     if args.offline:
         cmd.append('--offline')
     run(cmd,tree,env)
-    finish(out,tree,env,playback=args.playback,sound=args.sound,uhd=args.uhd)
+    finish(out,tree,env,playback=args.playback,sound=args.sound,uhd=args.uhd,sixty=args.sixty)
 
 
-def finish(out,tree,env,*,playback=False,sound=False,uhd=False):
+def finish(out,tree,env,*,playback=False,sound=False,uhd=False,sixty=False):
     exe=out/'target/release/fujimod-emulator'
     result=subprocess.run([exe,'--help'],cwd=tree,env=env,capture_output=True,text=True,check=True)
     need('--camera' in result.stdout and '--screenshot' in result.stdout,'Unexpected command line')
@@ -143,7 +153,7 @@ def finish(out,tree,env,*,playback=False,sound=False,uhd=False):
     need(not output.exists() and not output.is_symlink(),'Refusing to replace an existing executable')
     shutil.copyfile(exe,output)
     output.chmod(0o755)
-    patch = UHD if uhd else SOUND if sound else PLAY if playback else PATCH
+    patch = SIXTY if sixty else UHD if uhd else SOUND if sound else PLAY if playback else PATCH
     (out/'build.json').write_text(json.dumps(dict(commit=REV,patch=sha(patch),executable=sha(output)),indent=2)+'\n')
     print('CLI ready:',output)
 

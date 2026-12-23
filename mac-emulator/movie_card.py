@@ -15,10 +15,11 @@ def movie_from_card(card):
     return next(movies_from_card(card, 1))
 
 
-def movies_from_card(card, expected, arm=False):
+def movies_from_card(card, expected, arm=False, *, optional=False):
     """Follow directory entries and FAT chains. Never mount or repair the image."""
-    # Only the explicit ARM overflow test expects the card to contain no
-    # recording. Positive runs must still find exactly their requested takes.
+    # Only the explicit timing-abort diagnostic permits zero or one
+    # MOV. Positive recordings and the zero-file controls stay strict.
+    need(not optional or (arm and expected == 1), 'Optional MOV is for one stopped ARM take')
     need(expected in (1, 2) or (arm and expected == 0), 'Expected one or two takes')
     length = card.seek(0, 2)
 
@@ -80,6 +81,8 @@ def movies_from_card(card, expected, arm=False):
             if not is_subdir and re.fullmatch(rb'[A-Z0-9_]{8}MOV', name):
                 path = b'DCIM/' + folder[:8] + b'/' + name[:8] + b'.MOV'
                 matches.append((path.decode('ascii'), n, length_bytes))
+    if optional and not matches:
+        return
     need(len(matches) == len({p.rsplit('/', 1)[1] for p, _, _ in matches}) == expected,
          f'Expected {expected} distinct MOV file(s) in DCIM')
     for path, first, length_bytes in sorted(matches):

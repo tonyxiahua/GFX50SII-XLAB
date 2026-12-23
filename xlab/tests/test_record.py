@@ -79,6 +79,28 @@ class RecordTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             movie_from_card(BytesIO(card))
 
+    def test_only_drift_diagnostics_allow_one_stopped_take_or_none(self):
+        card = virtual_card()
+        from movie_card import movies_from_card as files
+        self.assertEqual(list(files(BytesIO(card), 1, True, optional=True)),
+                         list(files(BytesIO(card), 1, True)))
+        for n, arm in [(1, False), (2, True), (0, True)]:
+            with self.assertRaises(ValueError):
+                list(files(BytesIO(card), n, arm, optional=True))
+        pos = 5*512
+        card[pos+32:pos+64] = card[pos:pos+32]
+        card[pos+32:pos+43] = b'DSCF0002MOV'
+        with self.assertRaises(ValueError):
+            list(files(BytesIO(card), 1, True, optional=True))
+        card[pos+32] = 0
+        struct.pack_into('<I', card, pos+28, 0)
+        with self.assertRaises(ValueError):
+            list(files(BytesIO(card), 1, True, optional=True))
+        card[pos] = 0
+        self.assertEqual(list(files(BytesIO(card), 1, True, optional=True)), [])
+        with self.assertRaises(ValueError):
+            list(files(BytesIO(card), 1, True))
+
     def test_fragmented_clip_exact_size(self):
         path, data = movie_from_card(BytesIO(virtual_card()))
         self.assertEqual(path, 'DCIM/100_FUJI/DSCF0001.MOV')

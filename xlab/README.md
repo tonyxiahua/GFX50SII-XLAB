@@ -64,6 +64,55 @@ python3 -IB xlab/emu.py --dat input/GXUP0005.DAT --package out/some-build.zip --
 
 没有验证过：`FFINIT.BIN` 的行为（内存初始化、读卡、CRC）、真机冷启动、任何改过的包在真机上的表现。模拟器从已装入的程序开始，不执行加载器。
 
+## R23 Video V1.4 60P
+
+[试录说明](../docs/R23-60P.md) · [逐帧证据及失败记录](../mac-emulator/examples/movie-r23-sixty.json) · [机主回执](../docs/R23-FIELD-REPORT.md)
+
+在项目根目录执行，依赖同 V1.3。模拟器、ARM 包、菜单和试录都选 `--sixty`。依赖已缓存时，可在首条命令加 `--offline --source mac-emulator/build/reference`。每次新建输出目录。编译缓存、镜像和长片会同时占用数 GB 内置盘空间。
+
+```sh
+python3 -IB mac-emulator/build.py --sixty --out out/movie-sixty
+model=out/movie-sixty
+pkg=out/GFX50SII-212-R23-Video-V1.4-60P.zip
+python3 -IB xlab/video/build.py --sixty --build "$model" --out "$pkg"
+python3 -IB tools/check_card.py --video-sixty "$pkg"
+.venv/bin/python -IB xlab/loader_check.py "$pkg" --against input/r23/GFX50SII-2.12-R23-800T-RC1.zip
+python3 -IB xlab/video/check_menu.py --sixty --package "$pkg" --build "$model" --out out/check-sixty
+```
+
+可先查 `--case fhd60 --case uhd60 --case fhd2398 --case canceltohd`。`--existing` 重新检查已有输出。比对补丁、可执行文件、启动记录、按键、整屏摘要和选项像素。不同工具链的构建须先复核差异。
+
+```sh
+run_sixty_trial() {
+    local folder="$1"
+    shift
+    python3 -IB xlab/video/replay.py --sixty --build "$model" --package "$pkg" --out "out/$folder" "$@"
+}
+run_sixty_trial control-fhd --stock --same-session --sound --shutter-delay-ms 137 --same-session-delay-ms 1000 --reboot
+run_sixty_trial fhd60 --fhd --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000 --reboot
+run_sixty_trial uhd60 --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000 --reboot --play-delay-ms 2250
+run_sixty_trial fhd60-ten --fhd --seconds 10 --settle-options --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000
+# Expected failures at the normal recording budget. Do not discard the logs.
+run_sixty_trial uhd60-five --seconds 5 --settle-options --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000 --write-settle-ms 5000
+run_sixty_trial uhd60-ten --seconds 10 --settle-options --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000
+# CPU comparisons only. Keep the initial silent lead-in failure separate.
+run_sixty_trial uhd60-fast-five-first --seconds 5 --settle-options --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000 --fast-diagnostic
+run_sixty_trial uhd60-fast-five --seconds 5 --settle-options --same-session --sound --shutter-delay-ms 137 --same-session-delay-ms 1000 --fast-diagnostic
+run_sixty_trial uhd60-fast-ten --seconds 10 --settle-options --same-session --sound --shutter-delay-ms 1500 --same-session-delay-ms 1000 --fast-diagnostic
+run_sixty_trial fhd60-pair --fhd --pair --last-take --shutter-delay-ms 1500
+run_sixty_trial uhd60-pair --pair --last-take --shutter-delay-ms 1500
+run_sixty_trial fhd60-slow --fhd --reject-timing 29.97 --shutter-delay-ms 1500
+run_sixty_trial uhd60-slow --reject-timing 25 --shutter-delay-ms 1500
+run_sixty_trial fhd60-over --fhd --reject-overflow --shutter-delay-ms 1500
+run_sixty_trial uhd60-over --reject-overflow --shutter-delay-ms 1500
+python3 -IB tools/check_r23_video.py --sixty --signal out/fhd60/DSCF0001.MOV out/uhd60/DSCF0001.MOV
+python3 -IB tools/check_playback.py --require-422 --require-audio out/fhd60/DSCF0001.MOV out/uhd60/DSCF0001.MOV
+```
+
+- 单用 `--sixty` 选 4K/60P，加 `--fhd` 选 1080/60P，加 `--uhd 29.97` 选 V1.4 的 4K/29.97P。`--stock` 做普通对照。`--return-fhd` 先选 4K/60P 再改回普通 FHD。两档 60P 默认 160 Mbps、2 秒、全画面。`--pair` 的独立录制试验采用静音输入，核对两次录制间的帧号和时间码。加 `--last-take` 检查第 3/3 页的实际结果画面。
+- 快门、菜单等待和 PLAY 延时只用于复现实验，单位为模拟毫秒。`--same-session` 在同一次开机中回放。`--reboot` 从原虚拟卡重新启动，默认回放 CPU 预算为 1，增加 `--reboot-budget 4` 可与录制预算对齐。`--fast-diagnostic` 仅研究双倍 CPU 预算，未用于正式的每秒 60 帧录制证据。
+- 用 `tools/check_r23_video.py --sixty --fhd --first-trial` 或 `--sixty --uhd --first-trial` 检查两段原片，第一段普通 1080/29.97P，第二段 160 Mbps、2 秒、60P。带入已知模拟片应返回 2。`python3 -IB tools/check_optical_60.py FILE.MOV` 检查实拍[屏幕计时条](../tools/sixty_clock.html)的 2、5 或 10 秒文件，核对每 60 个间隔和首尾总时差。此检查需要稳定高刷新屏幕，不能单独测定精确帧率。
+
 ## R23 Video V1.3 UHD 4K
 
 [试录说明](../docs/R23-UHD.md) · [模拟与反例](../mac-emulator/examples/movie-r23-uhd.json)。仅用内置盘的新目录。本地输入为 2.12 DAT 和 R23 RC1 ZIP。需要 LLVM、LLD、Rust、CMake、Ninja、Python 3.9+、Unicorn、FFmpeg 及其开发库、pkg-config 和 Swift。已有固定仓库、子模块和 Cargo 缓存时为第一条命令增加 `--offline --source mac-emulator/build/reference`。

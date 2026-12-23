@@ -1,4 +1,4 @@
-"""Read-only R23 Video V1 through V1.3 MOV check. Use a local, unmodified copy."""
+"""Read-only R23 Video V1 through V1.4 MOV check. Use a local, unmodified copy."""
 import argparse
 from collections import Counter
 from fractions import Fraction
@@ -17,6 +17,7 @@ import check_camera_movie as movie
 # 16-line band in the center. These identify the layout, not provenance.
 SHAPES = {1: 'EX', 114: 'DC160', 126: 'DC256', 134: 'DC320'}
 FHD_SHAPES = {1: 'EX', 88: 'DC160', 100: 'DC256', 108: 'DC320'}
+FHD60_AVCC_HASH = 'SHA256:0a06c4490331703cc0b3a787474ef65a255c999db4cafd0e471eb96aafeac20f'
 FHD_AVCC_HASH = 'SHA256:2b8f07f373fe37d8dbb75c81b5b5ba408fbe7fded318e622b0376593f357adde'
 DETAIL = {'EX': '全画面', 'DC160': '中心预览 160×160', 'DC256': '中心预览 256×256',
           'DC320': '中心预览 320×320'}
@@ -28,8 +29,14 @@ UHD_AVCC = {
     Fraction(25): 'SHA256:b95897dca949b07413039aa8f68d465ec9ce997087345a609f94a13b447ef1b9',
     Fraction(24): 'SHA256:ad9a2035d750c8c8ec8b1c9c364cea783e3c3a32f9aff73ec88f98ea602164ff',
     Fraction(24000, 1001): 'SHA256:ac53ebe514be62aef3bf46c18f9713979b5a3c737007138f7839818a2ea4fe3a',
+    Fraction(60): 'SHA256:6e4902af0ba19872feb5235fba2b501e6a5d9c658942a152a61d5ceda7d23453',
 }
 PACKET_OVERHEAD = 32 + (4 + 23) + (4 + 4)
+
+
+def packet_budget(rate, limit):
+    bits = (limit or 160) * 1_000_000
+    return bits // 480 if rate == 60 else bits * 1001 // 240000
 
 
 def packet_overhead(item):
@@ -114,15 +121,16 @@ def analyze_packets(path, report, limit=None, *, modes=None):
                '视频轨不是预期的 AVC 长度格式。')
     fhd = report.get('fhd_422', False)
     uhd = report.get('uhd_422')
-    rate = Fraction(report['fps']) if uhd else movie.RATE
+    rate = Fraction(report.get('fps', movie.RATE)) if uhd or fhd else movie.RATE
     movie.need(not uhd or rate in UHD_AVCC, '未识别的 4K 帧率。')
-    avcc = UHD_AVCC[rate] if uhd else FHD_AVCC_HASH if fhd else AVCC_HASH
+    avcc = (UHD_AVCC[rate] if uhd else FHD60_AVCC_HASH if fhd and rate == 60 else
+            FHD_AVCC_HASH if fhd else AVCC_HASH)
     movie.need(video[0].get('extradata_hash') == avcc, '视频参数集与内录格式不符。')
     duration = report['frames'] / rate
     movie.need(all(int(t['duration_ts'])*Fraction(t['time_base']) == duration
                    for t in (video[0], audio[0], tc[0])), '音视频和时间码时长不一致。')
     histogram, peak, timecodes = Counter(), 0, []
-    cap = (limit or 160) * 1_000_000 * 1001 // 240000
+    cap = packet_budget(rate, limit)
     total = path.stat().st_size
     elapsed = {track['index']: 0 for track in tracks}
     video_index = 0
@@ -159,9 +167,12 @@ def analyze_packets(path, report, limit=None, *, modes=None):
                '轨道实际长度与封装不符。')
     movie.need(sum(histogram.values()) == len(timecodes) == report['frames'], '帧数或时间码数量不一致。')
     movie.need(all(b == a+1 for a, b in zip(timecodes, timecodes[1:])), '时间码不连续。')
-    if uhd:
-        movie.need(set(histogram) in ({'EX'}, {'DC160'}), '4K 全画面和诊断帧不可混用。')
-        movie.need(report['frames'] <= round(rate)*10, '录像超过 4K 试录的 10 秒限制。')
+    if rate == 60:
+        movie.need(set(histogram) == {'EX'}, '60P 仅接受逐帧全画面。')
+        movie.need(elapsed[audio[0]['index']] == report['frames'] * 800, '60P 每帧需 800 个双声道采样。')
+    if uhd or rate == 60:
+        movie.need(set(histogram) in ({'EX'}, {'DC160'}), '全画面和诊断帧不可混用。')
+        movie.need(report['frames'] <= round(rate)*10, '录像超过 10 秒试录限制。')
     else:
         movie.need(report['frames'] <= 300, '时长超出最长 300 帧的试录限制。')
     movie.need(len(set(histogram) - {'EX'}) <= 1, '同一次试录出现多个中心预览尺寸。')
@@ -175,7 +186,7 @@ def analyze_packets(path, report, limit=None, *, modes=None):
 def uhd_chart(raw, frames):
     """Identify the simulated 96x32 tile, including temporal phase, before any conversion."""
     size = 96*32*4
-    movie.need(2 <= frames <= 300 and len(raw) == size*frames, '4K 测试区的解码帧数不符。')
+    movie.need(2 <= frames <= 600 and len(raw) == size*frames, '4K 测试区的解码帧数不符。')
     luma = b''.join(value.to_bytes(2, 'little')*24 for value in range(448, 452))*32
 
     def plane(even, odd):
@@ -192,7 +203,8 @@ def uhd_chart(raw, frames):
 def identify_uhd_chart(path, item):
     # Compare the complete decoded tile even when different container metadata
     # would prevent the known-file digest from matching a simulator clip.
-    if not item.get('uhd_422') or item.get('slices') != {'EX': item['frames']}:
+    if (not item.get('uhd_422') and not (item.get('fhd_422') and Fraction(item['fps']) == 60)
+            or item.get('slices') != {'EX': item['frames']}):
         return
     args = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-err_detect', 'explode',
             '-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-i', path,
@@ -263,7 +275,32 @@ def center_summary(signal):
     return ''.join(notes)
 
 
-def inspect(path, known, limit=None, signal=False, *, modes=None):
+def picture_check(path, item):
+    """Check every decoded component. Changing timecodes or IDR parity cannot hide repeats."""
+    n = item['frames']
+    movie.need(2 <= n <= 600, '60P 的检查范围为 2 至 600 帧。')
+    cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-err_detect', 'explode',
+           '-protocol_whitelist', 'file', '-f', 'mov', '-enable_drefs', '0', '-i', path,
+           '-map', '0:V:0', '-pix_fmt', '+yuv422p10le', '-fps_mode', 'passthrough',
+           '-frames:v', str(n+1), '-c:v', 'rawvideo', '-threads', '1',
+           '-f', 'framehash', '-hash', 'sha256', '-']
+    rows = subprocess.check_output(cmd).decode('ascii').splitlines()
+    movie.need('#tb 0: 1/60' in rows, '逐帧输出的时基不是精确的 1/60 秒。')
+    frames = [line for line in rows if line and not line.startswith('#')]
+    movie.need(len(frames) == n, '逐帧解码数量与视频轨不符。')
+    seen, repeated = set(), []
+    for i, line in enumerate(frames):
+        fields = [x.strip() for x in line.split(',')]
+        movie.need(len(fields) == 6 and tuple(map(int, fields[:5])) ==
+                   (0, i, i, 1, 4*item['width']*item['height']) and len(fields[5]) == 64 and
+                   all(c in '0123456789abcdef' for c in fields[5]), '逐帧时间、大小或摘要异常。')
+        if fields[5] in seen:
+            repeated.append(i+1)
+        seen.add(fields[5])
+    return dict(unique=len(seen), repeated=repeated)
+
+
+def inspect(path, known, limit=None, signal=False, *, modes=None, motion=False):
     path = movie.local_path(path)
     before = movie.stamp(path)
     item = movie.inspect(path, known)
@@ -271,14 +308,35 @@ def inspect(path, known, limit=None, signal=False, *, modes=None):
         movie.need(item['first_keyframe'], '首帧不是关键帧。')
         item.update(analyze_packets(path, item, limit, modes=modes))
         identify_uhd_chart(path, item)
+        if motion and Fraction(item['fps']) == 60:
+            item['picture_check'] = picture_check(path, item)
         if signal:
             item['center'] = measure_center(path, item['frames'])
     movie.need(movie.stamp(path) == before, '检查期间文件发生变化。')
     return item
 
 
+def sixty_duration(item, seconds=None):
+    """An E0 abort can leave a short MOV. Keep track validity separate from duration."""
+    n = item['frames']
+    expected = [seconds*60] if seconds else [120, 300, 600]
+    complete = bool((item.get('fhd_422') or item.get('uhd_422')) and Fraction(item['fps']) == 60
+                    and n in expected and item['seconds'] == n/60
+                    and item.get('pcm_samples') == n*800 and item.get('timecodes') == n
+                    and item.get('slices') == {'EX': n})
+    return dict(expected_frames=expected, complete=complete)
+
+
 def summary(item):
     result = movie.summary(item)
+    if 'automatic_60p' in item:
+        check = item['automatic_60p']
+        if check['complete']:
+            result += f"\n轨道长度符合 {item['frames']//60} 秒自动停录。仍需核对画面、停录提示和拍摄时钟。"
+        else:
+            expected = '、'.join(map(str, check['expected_frames']))
+            result += f"\n未通过 60P 自动停录检查。预期全画面 {expected} 帧，实有 {item['frames']} 帧。"
+            result += '请核对是否手动停录、出现 E0 或 E2，以及声轨和时间码是否完整。'
     if 'slices' in item:
         counts = '，'.join(f'{DETAIL[k]} {n} 帧' for k, n in item['slices'].items())
         result += f"\n{counts}。最大视频帧 {item['peak_video_bytes']:,} 字节。"
@@ -288,6 +346,11 @@ def summary(item):
         result += f"\n时间码 {item['timecodes']} 个，PCM {item['pcm_samples']:,} 个采样。"
         if any(name.startswith('DC') for name in item['slices']):
             result += '\n中心预览帧只保留标出的中心范围，外围细节不可恢复。'
+        if 'picture_check' in item:
+            proof = item['picture_check']
+            result += f"\n整幅像素不同的画面共 {proof['unique']} 张，完全重复 {len(proof['repeated'])} 帧。"
+            if proof['repeated']:
+                result += f"首次重复出现在第 {proof['repeated'][0]} 帧。"
         if 'simulator_chart' in item:
             result += '\n' + chart_summary(item['simulator_chart'])
         if 'center' in item:
@@ -296,8 +359,32 @@ def summary(item):
     return result
 
 
-def first_trial(items, *, fhd=False, uhd=False):
-    """Evaluate OFF then 80M / two seconds. Files cannot establish menu state or device origin."""
+def first_trial(items, *, fhd=False, uhd=False, sixty=False):
+    """Check the original FHD control and a two-second trial at the selected cadence."""
+    if sixty:
+        movie.need(len(items) == 2 and bool(fhd) != bool(uhd), '先选普通 1080/29.97P 对照，再选 60P 原片。')
+        off, take = items
+        notes = []
+        size = '3840×2160' if uhd else '1920×1080'
+        simulated = any(x['source'] in ('known_simulator', 'generated_pattern') for x in items)
+        if simulated:
+            notes.append('模拟或生成的样片不能作为相机实录。')
+        if not off['fhd_baseline'] or off['sha256'] == take['sha256']:
+            notes.append('第一段需要单独录制的普通 1080/29.97P 对照。')
+        if not (take.get('uhd_422' if uhd else 'fhd_422') and Fraction(take['fps']) == 60):
+            notes.append(f'第二段须为 {size} 60.000P 10-bit 4:2:2。')
+        else:
+            if (take['frames'], take['seconds'], take.get('timecodes'), take.get('pcm_samples')) != (
+                    120, 2, 120, 96000):
+                notes.append('两秒需 120 帧、120 个连续时间码和每声道 96,000 个音频采样。')
+            if take.get('picture_check') != dict(unique=120, repeated=[]):
+                notes.append('需对照连续运动的目标，确认两秒有 120 张不同画面。静止画面请换运动目标复试。')
+            if take.get('slices') != {'EX': 120}:
+                notes.append('两秒需全程保留 120 个全画面。')
+            if take['peak_video_bytes'] + packet_overhead(take) > packet_budget(60, 160):
+                notes.append('第二段超出 60P、160 Mbps 的单帧预算。')
+        return dict(off=off, video=take, expected_size=size, expected_fps=60,
+                    files_match=not notes, findings=notes, contains_known_simulator=simulated)
     movie.need(len(items) == 2, '先选 1080/29.97P 对照，再选 4K 2160/29.97P 原始 MOV。' if uhd else
                '先选关闭时的 FHD，再选开启内录后的原始 MOV。')
     baseline, take = items
@@ -309,7 +396,7 @@ def first_trial(items, *, fhd=False, uhd=False):
         notes.append('第一段不符合普通 FHD 29.97P 对照规格，请检查顺序和原机视频设置。')
     size = '3840×2160' if uhd else '1920×1080' if fhd else '2656×1494'
     if not take.get('uhd_422' if uhd else 'fhd_422' if fhd else 'target_format') or (
-            uhd and Fraction(take['fps']) != movie.RATE):
+            (uhd or fhd) and Fraction(take.get('fps', movie.RATE)) != movie.RATE):
         option = '摄像模式 → 4K 2160/29.97P' if uhd else '视频内录'
         notes.append(f'第二段仍是 8-bit 4:2:0 的 FHD，请核对「{option}」及原机设置。' if take['fhd_baseline'] else
                      f'第二段未达到 {size} 29.97p 10-bit 4:2:2。')
@@ -329,7 +416,8 @@ def trial_summary(trial):
     lines = ['第一段 · 普通 FHD 对照', movie.summary(trial['off']), '',
              f'第二段 · 目标 {label} 内录', summary(trial['video']), '']
     if trial['files_match']:
-        lines.append('这两段符合首轮文件要求。第二段共 60 帧，符合 80 Mbps 档上限。')
+        lines.append('第二段为 60.000P，两秒 120 帧，符合 160 Mbps 档上限。' if trial.get('expected_fps') == 60
+                     else '第二段为 29.97P，两秒约 60 帧，符合 80 Mbps 档上限。')
     else:
         lines.extend(trial['findings'])
     if trial['contains_known_simulator']:
@@ -343,24 +431,41 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', type=Path, nargs='+')
     parser.add_argument('--limit', type=int, choices=(80, 120, 160))
+    parser.add_argument('--seconds', type=int, choices=(2, 5, 10),
+                        help='Expected 60P automatic stop time. Otherwise check any supported duration')
     parser.add_argument('--signal', action='store_true', help='Measure the decoded 160x160 center with FFmpeg')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--first-trial', action='store_true',
-                        help='Compare the OFF control and the first 80M 2s trial, in that order')
+                        help='Compare ordinary FHD and the first 2s trial (160M with --sixty, otherwise 80M)')
     format_group = parser.add_mutually_exclusive_group()
     format_group.add_argument('--uhd', action='store_true', help='Require full-detail 3840x2160 R23 10-bit 4:2:2')
     format_group.add_argument('--fhd', action='store_true', help='Expect an R23 FHD 10-bit 4:2:2 file')
+    parser.add_argument('--sixty', action='store_true', help='Require a full 2/5/10 s take of distinct 60/1 pictures at 1080 or 2160. Specify --fhd or --uhd to restrict the size')
     args = parser.parse_args()
-    if args.first_trial and (len(args.files) != 2 or args.limit not in (None, 80)):
-        parser.error('首轮检查只接受 FHD 和 80 Mbps / 2 秒 两段原片。')
+    if args.seconds and (not args.sixty or (args.first_trial and args.seconds != 2)):
+        parser.error('--seconds 仅用于 60P 自动停录，首轮试录固定为 2 秒。')
+    if args.first_trial and args.sixty and not (args.uhd or args.fhd):
+        parser.error('首轮请同时选择 --fhd 或 --uhd，明确要检查的 60P 规格。')
+    limit = 160 if args.sixty else 80
+    if args.first_trial and (len(args.files) != 2 or args.limit not in (None, limit)):
+        parser.error(f'首轮检查只接受 FHD 对照和 {limit} Mbps / 2 秒 两段原片。')
     known = movie.simulator_hashes()
-    results = [inspect(path, known, args.limit, args.signal) for path in args.files]
+    results = [inspect(path, known, args.limit, args.signal, motion=args.sixty) for path in args.files]
+    if args.sixty:
+        for item in results[1:] if args.first_trial else results:
+            item['automatic_60p'] = sixty_duration(item, 2 if args.first_trial else args.seconds)
     if args.first_trial:
-        trial = first_trial(results, fhd=args.fhd, uhd=args.uhd)
+        trial = first_trial(results, fhd=args.fhd, uhd=args.uhd, sixty=args.sixty)
         print(json.dumps(trial, ensure_ascii=False, indent=2) if args.json else trial_summary(trial))
         return 0 if trial['files_match'] else 2
     print(json.dumps(results, ensure_ascii=False, indent=2) if args.json else
           '\n\n'.join(map(summary, results)))
+    if args.sixty and not all(x['automatic_60p']['complete']
+                              and x.get('picture_check') == dict(unique=x['frames'], repeated=[])
+                              for x in results):
+        return 2
+    if args.sixty and not (args.fhd or args.uhd):
+        return 0 if all(x['fhd_422'] or x['uhd_422'] for x in results) else 2
     if args.uhd:
         return 0 if all(x['uhd_422'] and x.get('slices') == {'EX': x['frames']} for x in results) else 2
     return 0 if all(x['fhd_422' if args.fhd else 'target_format'] for x in results) else 2

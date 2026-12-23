@@ -41,8 +41,9 @@ def buttons(keys, start, step=1060):
     return events
 
 
-def movie_ready():
+def movie_ready(*, setup_delay=0):
     actions, end = timeline('menu', '')
+    end += setup_delay
     # Setup > Button/Dial > Shoot without lens > On (virtual settings).
     seq = 'ldddd....r.dddr..dddddddd..ruo........s'
     actions += buttons(seq, end + 700, 1250)
@@ -130,7 +131,7 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
         lines = result.stderr.decode('utf-8', errors='replace').splitlines()
         for line in lines:
             if env.get('GFX50S2_ARM422') == '1' and line.startswith(
-                    ('GFX SOURCE422 ', 'GFX ARM422 ', 'GFX CENTER422 ', 'FUJIMOD patch: 0x')):
+                    ('GFX SOURCE422 ', 'GFX ARM422 ', 'GFX CAPTURE60 ', 'GFX DRIFT60 ', 'GFX READ60 ', 'GFX STANDBY60 ', 'GFX CENTER422 ', 'FUJIMOD patch: 0x')):
                 continue
             if env.get('GFX50S2_PLAY') == '1' and line.startswith(
                     ('GFX DISPLAY ', 'GFX SCALER ', 'GFX SCALED ', 'GFX PANEL ', 'GFX PCMTX ')):
@@ -143,6 +144,10 @@ def replay(cli, directory, env, timeout=480, pass_fds=()):
             result = json.load(data)
         if env.get('GFX50S2_ARM422') == '1':
             result['arm_lines'] = [s for s in lines if s.startswith(('GFX SOURCE422 ', 'GFX ARM422 '))]
+            if env.get('GFX50S2_UHD_RATE') in ('60', '59.94'):
+                for name in ('CAPTURE60', 'DRIFT60', 'READ60', 'STANDBY60'):
+                    result[name.lower()] = [list(map(int, s.split()[2:])) for s in lines
+                                            if s.startswith('GFX '+name+' ')]
             result['arm_writes'] = [s for s in lines if s.startswith('FUJIMOD patch: 0x')]
             result['centers'] = [s.split()[2:] for s in lines if s.startswith('GFX CENTER422 ')]
         if env.get('GFX50S2_PLAY') == '1':
@@ -199,7 +204,8 @@ def check_build(build, scene):
     meta=json.loads((build/'build.json').read_bytes())
     exe=build/'fujimod-emulator'
     legacy = meta['patch'] == spec['previous_patch_sha256']
-    uhd = meta['patch'] == spec['uhd_patch_sha256']
+    sixty = meta['patch'] == spec['sixty_patch_sha256']
+    uhd = sixty or meta['patch'] == spec['uhd_patch_sha256']
     sound = uhd or meta['patch'] == spec['sound_patch_sha256']
     playback = sound or meta['patch'] == spec['playback_patch_sha256']
     current = playback or meta['patch'] == spec['patch_sha256']
@@ -217,6 +223,7 @@ def check_build(build, scene):
     need(scene != 'record' or recorder, 'Recording requires a build with the GFX50S II recording model.')
     need(scene != 'hfr' or hfr, 'High-speed recording requires the new clock model.')
     need(scene != 'extended' or extended, 'Rebuild for extended movie profiles.')
+    need(scene != 'sixty' or sixty, 'Rebuild with --sixty for 60.000 fps timing.')
     need(scene != 'uhd' or uhd, 'Rebuild with --uhd for the UHD movie test.')
     need(scene != 'sound' or sound, 'Rebuild with --sound for the stereo test.')
     need(scene != 'playback' or playback, 'Rebuild with --playback for the GFX playback model.')

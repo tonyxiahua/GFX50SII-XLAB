@@ -1,4 +1,4 @@
-"""Replay a Video V1.1 / V1.3 menu selection and compare the native display to its reviewed capture.
+"""Replay a Video V1.1 / V1.3 / V1.4 menu selection and compare the native display to its reviewed capture.
 
 No firmware or screenshots are distributed. Supply the same local inputs as for
 replay.py. Only the 1024 x 768 emulator's unfiltered RGBA output is accepted.
@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT/'xlab'))
 from pack import local_path, read_regular, require, sha
 
 REFERENCE = ROOT/'mac-emulator/examples/movie-r23-menu.json'
+SIXTY_REFERENCE = REFERENCE.with_name('movie-r23-sixty.json')
 UHD_REFERENCE = REFERENCE.with_name('movie-r23-uhd.json')
 ROWS = (97, 174, 250, 326, 403, 480, 557)
 
@@ -78,19 +79,22 @@ def check(directory, ref, case, *, uhd=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--package', type=Path, required=True, help='Local Video V1.1 or V1.3 ZIP')
-    parser.add_argument('--uhd', action='store_true', help='V1.3 eight-row Movie Mode list')
+    parser.add_argument('--package', type=Path, required=True, help='Local Video V1.1, V1.3 or V1.4 ZIP')
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument('--sixty', action='store_true', help='V1.4 ten choices, eight visible at a time')
+    profile.add_argument('--uhd', action='store_true', help='V1.3 eight-row Movie Mode list')
     parser.add_argument('--dat', type=Path, default=ROOT/'input/GXUP0005.DAT')
     parser.add_argument('--build', type=Path)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--case', action='append', help='Default: all screens')
     parser.add_argument('--existing', action='store_true', help='Check saved captures without a new boot')
     args = parser.parse_args()
-    ref = json.loads((UHD_REFERENCE if args.uhd else REFERENCE).read_bytes())
+    mode_list = args.uhd or args.sixty
+    ref = json.loads((SIXTY_REFERENCE if args.sixty else UHD_REFERENCE if args.uhd else REFERENCE).read_bytes())
     cases = ref['menu_screens']
-    scene = 'movie-mode' if args.uhd else 'movie-menu'
+    scene = 'movie-mode' if mode_list else 'movie-menu'
     if not args.build:
-        args.build = ROOT / ('out/movie-uhd' if args.uhd else 'out/movie-arm')
+        args.build = ROOT / ('out/movie-sixty' if args.sixty else 'out/movie-uhd' if args.uhd else 'out/movie-arm')
     package = local_path(args.package)
     require(sha(read_regular(package, 274078)) == ref['zip_sha256'], 'Wrong R23 Video ZIP for this profile')
     root = local_path(args.out)
@@ -104,7 +108,7 @@ def main():
                             '--build', local_path(args.build), '--package', package,
                             '--scene', scene, '--keys', case['keys'], '--out', folder],
                            check=True)
-        check(folder, ref, case, uhd=args.uhd)
+        check(folder, ref, case, uhd=mode_list)
         print('PASS', name, ' / '.join(case['choices']) or case.get('view', '3/3'), flush=True)
 
 
