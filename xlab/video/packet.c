@@ -76,9 +76,14 @@ int submit(const u32 *frame, Callback done) {
     SESSION->attempts++;
     const u32 index = (src - RESIZED) / OUT_STEP;
     const u32 handle = (id - FIRST_HANDLE) >> 16;
+    /* 2.12 caller 0x23411bc writes frame[0]=id and frame[2..3]=(u64)src;
+     * frame[1] at [fp,#-0x18] is uninitialized 8-byte alignment padding. */
     if (frame[3] || (u32)done != 0x0233ebc4 || index >= SLOTS || GROUP >= 2 ||
-        src != RESIZED + index * OUT_STEP || frame[1] != id + 0x128 || handle >= HANDLES ||
-        id != FIRST_HANDLE + (handle << 16))
+        src != RESIZED + index * OUT_STEP ||
+#ifndef XLAB_VIDEO_SIXTY
+        frame[1] != id + 0x128 ||
+#endif
+        handle >= HANDLES || id != FIRST_HANDLE + (handle << 16))
         return fail(1);
 #ifdef XLAB_VIDEO_SIXTY
     if (SESSION->reserved[0] == 6) {
