@@ -11,6 +11,7 @@
 *.JPG
 *.jpg
 *.png
+!docs/images/*.png
 *.heic
 *.img
 *.MOV
