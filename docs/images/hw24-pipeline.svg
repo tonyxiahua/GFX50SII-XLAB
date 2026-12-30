@@ -72,7 +72,7 @@
   <text x="516" y="187" class="sans box-b">• 16:9 标准 1920×1080</text>
   <text x="516" y="205" class="sans box-b">• 4:3 Open Gate 1920×1440</text>
   <text x="516" y="223" class="sans box-b">• 3:2 中画幅 1920×1280</text>
-  <text x="516" y="247" class="mono-f mono-warn">硬 11-bit 宽上限 ≤2048px</text>
+  <text x="516" y="247" class="mono-f mono-warn">单路 11-bit 宽 ≤2048px</text>
 
   <!-- Arrow 3A (to Mali-V61) -->
   <line class="arrow" x1="718" y1="162" x2="740" y2="162" />
@@ -132,7 +132,7 @@
   <rect class="badge-amber" x="42" y="452" width="104" height="20" rx="4" />
   <text x="94" y="466" text-anchor="middle" class="sans badge-txt">实锤芯片边界</text>
   <text x="158" y="466" class="sans box-b" style="fill:#f0f6fc; font-weight:700;">以下硬件物理上限均经原厂 2.12 固件反汇编 + 真实机身实拍验证，坚持工程诚实、绝不虚标：</text>
-  <text x="44" y="492" class="sans muted">① 无机内 4K / 2.7K：MOVDC 宽度寄存器物理硬限 11-bit（≤ 2048px），机内物理分辨率上限为 1920×1440 (4:3 Open Gate)</text>
+  <text x="44" y="492" class="sans muted">① HW24 最高 1920×1440：单路 MOVDC 宽 ≤ 2048px；后续试验版双路拼接已真机录成 2.7K（2688×1512）；24 帧以上无真 4K</text>
   <text x="44" y="513" class="sans muted">② 无机内 10-bit 4:2:2：Mali-V61 HEVCENC 微码仅支持 Main / Main 10 4:2:0（Y0L2），真 10-bit 4:2:2 需走机身 HDMI 2.0 外录</text>
   <text x="44" y="534" class="sans muted">③ 无 H.264 10-bit：Mali-V61 H264ENC 硬件不支持 10-bit 位深（HW22 实机已实锤并移除），10-bit 内录请使用 H.265 Main 10</text>
   <text x="44" y="555" class="sans muted">④ 传感器读出位深：静态拍照（Slot 0–2）为 IMX161 真 14-bit ADC；视频（Slot 3–11）为 12-bit ADC 读出，进入 XP4 后 14-bit 内部运算</text>
